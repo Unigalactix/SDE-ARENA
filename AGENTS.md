@@ -211,3 +211,54 @@ pills etc UI designs."
   element (CAREER LADDER exists only inside the Profile panel); local HTTP
   serve returns 200 for /, arena4.css, arena4.js. Visual layout verified
   by code, not by a browser screenshot.
+
+## Decisions (2026-12-07, v5 — Triage-ARENA gameplay & professional architecture upgrade)
+
+Rajesh's direction: "Update this Game play based on Triage-ARENA. make it more
+professional" (and commit/push as `Unigalactix`).
+
+- **Modular ES-module architecture (zero build step, zero runtime deps):**
+  Replaced monolithic `arena4.css` / `arena4.js` with `index.html`,
+  `styles.css`, `assets/favicon.svg`, and `src/{content,engine,office,academy,
+  onboarding,assistant,sfx,app}.js`. Local tooling (`tools/serve.mjs`,
+  `playwright.config.js`, `tests/engine.test.mjs`, `tests/browser/game.spec.js`,
+  `.github/workflows/pages.yml`) matches `Triage-ARENA`'s verification standard.
+- **Full-screen command-center & workstation shell:** `100vw × 100dvh` layout
+  with a dark slate/teal command HUD, collapsible right Office Mission & Queue
+  drawer, bottom 8-station dock (`1`–`8`), native Fullscreen (`F`), Plain-English
+  beginner toggle, WebAudio SFX toggle, reduced-motion support, accessible
+  landmarks, `aria-live` announcer, and native `<dialog>` modals.
+- **Isometric walkable SVG office (`src/office.js`):** Crisp vector isometric
+  office floor transforming visually across all 6 career ranks (QA Lab ->
+  Principal Executive Office), animated SVG avatars for the player and 3
+  coworkers (Priya, Marco, Ana) with emotes, 5 clickable/walk-to stations
+  (WASD/Arrows + click-to-walk + `E` to interact), and 4 interactive office props.
+- **Gameplay upgrades modeled on Triage-ARENA:**
+  - **Sprint Board Kanban (`Backlog -> In Progress -> In Review -> Done`):**
+    Drag-and-drop plus accessible buttons, workflow guards with coaching debriefs,
+    Plain-English step tracker & everyday analogies, and concept mastery on all
+    36 preserved tickets.
+  - **Code & CLI Lab:** Interactive simulated developer CLI (`help`, `status`,
+    `npm test`, `git status`, `git bisect`, `explain query`, `kubectl get pods`,
+    `tail app.log`, `feature-flag status`, `sop <cat>`, `explain <term>`, `hint`)
+    paired with all 6 PR Code Review practice snippets.
+  - **Trade-Off Lab:** 25-second timed engineering decision drills (8 scenarios,
+    +15 XP once per career, no XP farming).
+  - **5-Tab SDE Academy:** Interactive 6-Layer Engineering Stack blueprint
+    (L1 SDET -> L6 Principal), SOP Handbook + Cheat Sheets + Interview Corner,
+    15 interactive lessons (+5 XP checks), 12 Certification Quizzes (+10 XP each),
+    and searchable 40-term glossary.
+  - **Onboarding Tour & Multi-Level Shadow Mode:** 5-step interactive onboarding
+    (+20 XP) and 3-track Shadow Mode (Priya SDET, Ana Senior SDE, David Principal
+    SDE) with Auto-Play, mentor thought bubbles, common mistakes, and +15 XP
+    Shadow Checks.
+  - **Live SDE Mentor:** Floating context-aware assistant watching the live
+    workday, active ticket, promotion gap, and glossary/architecture links.
+- **Persistence & compatibility:** Primary save key `sde-arena.career.v5` with
+  strict corrupt-save validation (never overwrites corrupt saves) and automatic
+  non-destructive migration from legacy `sde-arena-save-v2` careers. Restored
+  active workdays pause automatically until resumed.
+- **Verification (v5):** 9/9 Node unit tests (`npm test`) and 8/8 Playwright
+  Microsoft Edge (`channel: 'msedge'`) E2E tests (`npm run test:browser`),
+  covering desktop and mobile (`390×844`) zero-overflow rendering plus visual
+  screenshot inspection.
