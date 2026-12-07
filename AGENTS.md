@@ -142,3 +142,72 @@ interactive" — plus "And educational": a real learning layer, not just flavor.
   6 offices / pathing avoids obstacles / day-recap renders), and a local
   HTTP serve returning 200 for /, arena3.css, arena3.js. Visual layout was
   verified by code, not by a browser screenshot.
+
+## Decisions (2026-12-06, v4 — full-screen pill + hamburger UX)
+
+Rajesh's direction: "Make UX more professional. I need full screen office,
+Role promotes once in a while, keep it in profile only, only show pop up when
+promotes or emotes. In short make it a full screen game. Use hamburger menus,
+pills etc UI designs."
+
+- **File bump (v4):** assets are now `arena4.css` / `arena4.js`; `index.html`
+  references only those. `arena3.*` were deleted from the local project in
+  this change (parent removes the remote copies too — the snapshot push does
+  not delete files by itself).
+- **Full-screen game:** `#app` is `position:fixed; inset:0`, body never
+  scrolls, and there is no page chrome or side panel. The canvas is fitted by
+  JS (`fitCanvas`, on resize) to the largest 8:5 box inside the viewport over
+  a professional radial backdrop (letterbox). A fullscreen toggle (top bar
+  pill + drawer Settings) uses the Fullscreen API. The start screen is a
+  full-screen overlay too.
+- **Pills + hamburger are the whole chrome:** the top bar is a floating
+  overlay (pointer-events only on its controls): hamburger button, wordmark
+  pill, and status pills — Day, Clock, Role (current role ONLY), XP (mini
+  progress bar inside the pill, pulses on change), Reputation, Concepts, and
+  the fullscreen button. One floating pill at the bottom carries the context
+  hint (nearest station/prop/NPC, else the controls summary). Toasts are
+  small floating pills, bottom-right, auto-dismissing.
+- **Hamburger drawer:** slide-in from the left with a backdrop; opening it
+  pauses the game clock (it sets `modalOpen`). It holds Profile, SOP
+  Handbook, Badges, Learn Academy (walks you to the laptop and opens the
+  Learn app), How to Play, GO TO station shortcuts, Settings (pause, sound,
+  fullscreen, replay tutorial, reset save), and the Event Log. SOP / Badges /
+  Profile / How-to open as right slide-over panels.
+- **Profile-only career info:** the Profile view (drawer, or tapping the
+  Role pill) is the ONLY place with the career ladder, next-role progress,
+  and stats (tickets, concepts, badges, days, events, lessons, quizzes,
+  promotions, reputation). It also charts reputation history — `S.repHistory`
+  (new save field, day-end reputation, last 30 kept, chart shows last 14).
+  The always-visible ladder panel and the HUD "next role at N XP" text are
+  GONE from the main screen; promotions are occasional milestones with no
+  persistent nagging. The start screen's ladder preview was removed too.
+- **Popups only for promotions and emotes:** the promotion celebration
+  (with CSS confetti + new-office note; the win sheet follows at Principal)
+  is the only centered popup besides the start screen and the full-screen
+  day-summary state. Emotes are the other popup form: brief glyph bubbles
+  over heads (`!` on event fire for player + NPCs, `★` on resolve/promotion,
+  ambient ♪/?/♥/Zzz emotes on NPCs). Sudden-event alerts are a slim pulsing
+  pill at the top (+ red screen-edge glow for outage/security Sevs), never a
+  modal. Station tasks, props, and event resolution use a bottom-docked
+  action sheet with the office visible behind it (light scrim), not a
+  centered modal. NPC talk no longer opens a dialog: it shows an emote on
+  the NPC, the line as a toast pill, and a log entry (+2 XP first chat/day
+  as before). NPC ambient speech is emote-first and occasional (17–32s
+  cadence); short text bubbles are the minority case.
+- **Tutorial:** the banner is now a floating pill above the hint pill with
+  the same 4 steps; replayable from drawer Settings.
+- **Laptop:** restyled as a full-screen app window (min(1120px, 98vw) ×
+  min(94dvh, 860px)); all six apps and content unchanged.
+- **Persistence:** save key stays `sde-arena-save-v2`; v4 only ADDS
+  `repHistory` (defaulted by the existing freshState merge in `load()`), so
+  v2/v3 saves load unchanged and keep their careers.
+- **Verification (v4):** `node --check arena4.js`; a DOM-stub harness
+  (29/29: 36 tickets with concepts + glossary terms, 15 lessons with
+  quizzes, 40 glossary terms, 8 events, 6 offices, thresholds, 5 stations,
+  4 props, 9 badges, 6 interview entries, 8 SOP categories, save key,
+  plus updateHUD/renderProfile/renderAlert/renderTutorial/fitCanvas/
+  startGame/drawer/fireEvent/showEmote smoke tests); grep confirms
+  index.html references arena4.* only and has no main-screen ladder
+  element (CAREER LADDER exists only inside the Profile panel); local HTTP
+  serve returns 200 for /, arena4.css, arena4.js. Visual layout verified
+  by code, not by a browser screenshot.
