@@ -4,59 +4,101 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>SDE ARENA — SDET to Principal</title>
-<link rel="stylesheet" href="arena2.css">
+<link rel="stylesheet" href="arena3.css">
 </head>
 <body>
 <div id="app">
   <header id="hud">
-    <div class="hud-title">🕹️ SDE ARENA</div>
-    <div class="hud-item">📅 Day <b id="hDay">1</b></div>
-    <div class="hud-item">🕘 <b id="hTime">9:00 AM</b></div>
-    <div class="hud-item">🎓 <b id="hLevel">SDET</b></div>
-    <div class="hud-item hud-xp">⭐ <b id="hXp">0</b> XP
+    <div class="hud-title">SDE ARENA</div>
+    <div class="hud-item">Day <b id="hDay">1</b></div>
+    <div class="hud-item"><b id="hTime">9:00 AM</b></div>
+    <div class="hud-item"><b id="hLevel">SDET</b></div>
+    <div class="hud-item hud-xp"><b id="hXp">0</b> XP
       <span class="xpbar"><span id="hXpFill"></span></span>
       <small id="hXpNext"></small>
     </div>
-    <div class="hud-item">💚 Rep <b id="hRep">70</b></div>
-    <div class="hud-item">🎫 <b id="hClosed">0</b> closed</div>
+    <div class="hud-item">Rep <b id="hRep">70</b>
+      <span class="repbar"><span id="hRepFill"></span></span>
+    </div>
+    <div class="hud-item"><b id="hClosed">0</b> closed</div>
+    <div class="hud-item">Concepts <b id="hConcepts">0</b></div>
     <div class="hud-btns">
-      <button class="btn small" id="pauseBtn" type="button">⏸ Pause</button>
-      <button class="btn small" id="sopBtn" type="button">📖 SOP</button>
-      <button class="btn small ghost" id="restartBtn" type="button">↺ Restart</button>
+      <button class="btn small" id="pauseBtn" type="button">Pause</button>
+      <button class="btn small" id="sopBtn" type="button">SOP Handbook</button>
+      <button class="btn small" id="badgeBtn" type="button">Badges</button>
+      <button class="btn small" id="soundBtn" type="button">Sound: On</button>
+      <button class="btn small ghost" id="restartBtn" type="button">Restart</button>
     </div>
   </header>
 
   <div id="alertBanner" class="hidden"></div>
+  <div id="tutBanner" class="hidden"><span id="tutText"></span>
+    <button class="btn small hidden" id="tutDone" type="button">Finish tutorial</button>
+    <button class="btn small ghost" id="tutSkip" type="button">Skip</button>
+  </div>
 
   <main id="stage">
     <div id="officeWrap">
-      <div id="officeName">QA Lab — Level: SDET</div>
-      <canvas id="office" width="960" height="600"></canvas>
+      <div id="officeName">QA Lab · SDET</div>
+      <div id="canvasWrap">
+        <canvas id="office" width="960" height="600"></canvas>
+        <div id="hoverLabel" class="hidden"></div>
+      </div>
       <div id="stationHint" class="hidden"></div>
+      <div id="controlsBar">Move: <b>WASD / Arrows</b> or click · <b>E</b> interact · <b>L</b> laptop · <b>Space</b> pause · <b>Esc</b> close · Click coworkers and objects — the office is alive.</div>
     </div>
     <aside id="side">
       <div class="panel">
-        <h3>🚶 GO TO</h3>
+        <h3>GO TO</h3>
         <div id="stationBtns"></div>
-        <p class="hint">Click a station in the office (or a button) and you will walk there. WASD / arrow keys also move — press <b>E</b> near a station to use it. Tap works too.</p>
+        <p class="hint">Click a station in the office (or a button) and you will walk there. Talk to coworkers, water the plant, respect the coffee machine.</p>
       </div>
       <div class="panel">
-        <h3>🧗 CAREER LADDER</h3>
+        <h3>CAREER LADDER</h3>
         <div id="ladder"></div>
       </div>
       <div class="panel grow">
-        <h3>📜 EVENT LOG</h3>
+        <h3>EVENT LOG</h3>
         <div id="log"></div>
       </div>
     </aside>
   </main>
+  <footer id="statusBar">SDE ARENA v3</footer>
+</div>
+
+<!-- START SCREEN -->
+<div id="startScreen" class="overlay">
+  <div class="sheet center start-sheet">
+    <div class="logo">SDE<span>ARENA</span></div>
+    <p class="pitch">A pixel-office career simulator. Start as an SDET in the QA lab, close tickets, survive Sev incidents, learn real engineering concepts — and climb to Principal SDE, one promotion (and one new office) at a time.</p>
+    <div class="start-btns">
+      <button class="btn big" id="newGameBtn" type="button">New Game</button>
+      <button class="btn big ghost" id="continueBtn" type="button">Continue</button>
+    </div>
+    <div class="howto">
+      <div><b>Walk</b>Click stations, desks, people and objects — or WASD / arrows. Press E to interact.</div>
+      <div><b>Work</b>Open the laptop at your desk: tickets, code practice, terminal, chat, email — and the Learn academy.</div>
+      <div><b>React</b>Sudden outages and urgent pings arrive on timers. Beat them for bonus XP; ignore them and reputation pays.</div>
+      <div><b>Learn</b>Every ticket teaches a concept. Lessons and quizzes in the Learn app turn play into interview prep.</div>
+    </div>
+    <h4 class="start-ladder-h">THE LADDER</h4>
+    <div id="startLadder"></div>
+  </div>
 </div>
 
 <!-- SOP PANEL -->
 <div id="sopPanel" class="overlay hidden">
   <div class="sheet">
-    <div class="sheet-head"><h3>📖 SOP HANDBOOK</h3><button class="btn small" data-close="sopPanel" type="button">✖</button></div>
+    <div class="sheet-head"><h3>SOP HANDBOOK</h3><button class="btn small" data-close="sopPanel" type="button">Close</button></div>
     <div id="sopBody"></div>
+  </div>
+</div>
+
+<!-- BADGES PANEL -->
+<div id="badgePanel" class="overlay hidden">
+  <div class="sheet">
+    <div class="sheet-head"><h3>ACHIEVEMENTS</h3><button class="btn small" data-close="badgePanel" type="button">Close</button></div>
+    <div id="badgeGrid"></div>
   </div>
 </div>
 
@@ -64,23 +106,24 @@
 <div id="laptop" class="overlay hidden">
   <div class="laptop-frame">
     <div class="laptop-screen">
-      <div class="desk-topbar"><span>💻 WorkOS — <span id="lapUser">you@sdarena</span></span><span id="lapClock">9:00 AM</span></div>
+      <div class="desk-topbar"><span>WorkOS — <span id="lapUser">you@sdarena</span></span><span id="lapClock">9:00 AM</span></div>
       <div class="desk-body">
         <nav class="desk-apps">
-          <button class="app-icon" data-app="tickets" type="button">🎫<span>Tickets</span></button>
-          <button class="app-icon" data-app="code" type="button">⌨️<span>Code</span></button>
-          <button class="app-icon" data-app="term" type="button">🖥️<span>Terminal</span></button>
-          <button class="app-icon" data-app="chat" type="button">💬<span>Chat</span><span class="app-badge hidden" id="chatBadge">!</span></button>
-          <button class="app-icon" data-app="mail" type="button">✉️<span>Email</span></button>
+          <button class="app-icon" data-app="tickets" type="button"><i>▤</i><span>Tickets</span></button>
+          <button class="app-icon" data-app="code" type="button"><i>⌨</i><span>Code</span></button>
+          <button class="app-icon" data-app="term" type="button"><i>▸</i><span>Terminal</span></button>
+          <button class="app-icon" data-app="chat" type="button"><i>✎</i><span>Chat</span><span class="app-badge hidden" id="chatBadge">!</span></button>
+          <button class="app-icon" data-app="mail" type="button"><i>✉</i><span>Email</span></button>
+          <button class="app-icon" data-app="learn" type="button"><i>✦</i><span>Learn</span></button>
         </nav>
         <section class="desk-view" id="lapView"></section>
       </div>
     </div>
-    <div class="laptop-base"><button class="btn small" data-close="laptop" type="button">⏏ Close laptop</button></div>
+    <div class="laptop-base"><button class="btn small" data-close="laptop" type="button">Close laptop</button></div>
   </div>
 </div>
 
-<!-- GENERIC DIALOG (station tasks + event resolutions) -->
+<!-- GENERIC DIALOG -->
 <div id="dialog" class="overlay hidden">
   <div class="sheet">
     <div class="sheet-head"><h3 id="dlgTitle">Dialog</h3><span id="dlgTimer" class="dlg-timer"></span></div>
@@ -93,35 +136,35 @@
 <!-- DAY SUMMARY -->
 <div id="dayModal" class="overlay hidden">
   <div class="sheet center">
-    <h3>🌆 DAY <span id="sumDay">1</span> COMPLETE</h3>
+    <h3>DAY <span id="sumDay">1</span> COMPLETE</h3>
     <div id="sumBody"></div>
-    <button class="btn" id="nextDayBtn" type="button">Start next day ▶</button>
+    <button class="btn" id="nextDayBtn" type="button">Start next day</button>
   </div>
 </div>
 
 <!-- PROMOTION / OFFICE MOVE -->
 <div id="promoModal" class="overlay hidden">
   <div class="sheet center">
-    <h3 id="promoTitle">🎉 PROMOTION!</h3>
+    <h3 id="promoTitle">PROMOTION</h3>
     <div id="promoBody"></div>
-    <div class="moving">🚚 MOVING OFFICE… 📦🖥️🪴</div>
-    <button class="btn" id="promoBtn" type="button">Enter your new office ▶</button>
+    <div class="moving">MOVING OFFICE…</div>
+    <button class="btn" id="promoBtn" type="button">Enter your new office</button>
   </div>
 </div>
 
 <!-- WIN -->
 <div id="winModal" class="overlay hidden">
   <div class="sheet center">
-    <h3>🏆 PRINCIPAL SDE!</h3>
+    <h3>PRINCIPAL SDE</h3>
     <p>You climbed the whole ladder — from SDET in the QA lab to a Principal office. The Arena is yours.</p>
     <div id="winBody"></div>
-    <button class="btn" id="keepPlayingBtn" type="button">Keep playing ▶</button>
-    <button class="btn ghost" id="winRestartBtn" type="button">Play again ↺</button>
+    <button class="btn" id="keepPlayingBtn" type="button">Keep playing</button>
+    <button class="btn ghost" id="winRestartBtn" type="button">Play again</button>
   </div>
 </div>
 
 <div id="toasts"></div>
 
-<script src="arena2.js"></script>
+<script src="arena3.js"></script>
 </body>
 </html>

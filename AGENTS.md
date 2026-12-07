@@ -83,3 +83,62 @@ outages. All art/code/text remains original (no other game's assets or wording).
   not migrated (different game shape) and are left untouched.
 - **NPCs:** Three seated coworkers with rotating ambient speech bubbles;
   flavor only, no interaction beyond the teammate-desk station tasks.
+
+## Decisions (2026-12-06, v3 — polish + education layer)
+
+Rajesh's direction: "Make it look more professional, smooth, immersive and
+interactive" — plus "And educational": a real learning layer, not just flavor.
+
+- **File bump (v3):** assets are now `arena3.css` / `arena3.js`; `index.html`
+  references only those. `arena2.*` were deleted from the local project in
+  this change (the snapshot push does not delete remote files, so copies may
+  linger unused in the GitHub repo until removed by another route — they are
+  not referenced by the site).
+- **Design system:** one palette (deep slate/indigo panels, warm amber
+  accent, soft paper text), consistent 3px pixel borders, hard offset
+  shadows, 6–12px radii, system-ui typography for UI text (mono kept for the
+  logo/canvas). No emoji iconography in the v3 UI — text/CSS glyphs only.
+  A title/start screen (logo, pitch, New Game/Continue, how-to-play, ladder
+  preview) gates the game; a status bar closes the page.
+- **Movement/camera:** all motion runs on one `requestAnimationFrame` loop
+  with delta timing (the 1s interval now only advances the game clock).
+  Player has velocity with acceleration/deceleration, 4-direction sprite
+  frames, and BFS grid pathfinding (20px cells) around desk/meeting/sofa
+  obstacle blocks — click-to-walk never crosses furniture. The world renders
+  through a lerped camera (800×500 view of the 960×600 office at 1.2 zoom).
+- **Ambience:** NPCs type (keyboard bob), take trips to the coffee machine /
+  whiteboard / printer and return; monitors animate code, server lights
+  blink, a wall clock shows game time, window sky + office light shift
+  morning → noon → golden evening with a vignette. Sound is WebAudio-synth
+  only (click/success/alert/footsteps), toggle in the HUD, default on,
+  persisted in the save. Each day opens with a weather line + standup note
+  in the log; the day summary is the wrap-up.
+- **Interactivity:** hover highlights + cursor labels for stations, props,
+  and NPCs. Four interactive props beyond the 5 stations, each once/day:
+  coffee machine (+3 Rep, Coffee Powered badge at 3 days), sofa (rest:
+  +20 min, +4 Rep — a deliberate time trade), printer (+3 XP + a random SOP
+  tip), plant (+1 Rep). Clicking a coworker walks you over for a chat
+  (rotating lines per NPC, alert hints during events, +2 XP first chat per
+  NPC per day). Keys: WASD/arrows, E interact, L laptop, Space pause,
+  Esc close. A 4-step first-day tutorial (skippable, new players only)
+  teaches walk → laptop → ticket → alerts.
+- **Achievements:** 9 badges (First Steps, Incident Hero, Flawless Day,
+  Climber, Coffee Powered, Mentor, Bookworm, Quiz Ace, Scholar) tracked in
+  the save and shown in the Badges panel.
+- **Education layer:** every ticket carries a Concept lesson + Key term
+  (the CONCEPTS table, keyed by ticket title), shown in the feedback panel
+  as "What you learned"; mastered terms accumulate in `S.concepts` and the
+  day's new terms in `S.learnedToday`, which the day summary recaps.
+  The laptop gains a **Learn** app (SDE Academy): 15 lessons (2–3 per
+  level, <1 minute each) each with a 1-question quiz paying +5 XP once, a
+  searchable 40-term glossary (every concept key term is in it — enforced
+  by the sanity check), and an Interview Corner rotating one question per
+  day with a model-answer outline. HUD shows "Concepts mastered: N".
+- **Persistence:** save key stays `sde-arena-save-v2` on purpose — v3 loads
+  a v2 save and merges in the new fields (badges, stats, concepts, props,
+  tutorial, mute) with defaults, so existing careers survive the upgrade.
+- **Verification (v3):** `node --check`, a DOM-stub sanity harness (36
+  tickets / concepts for all 36 / 15 lessons / 40 glossary terms / 8 events /
+  6 offices / pathing avoids obstacles / day-recap renders), and a local
+  HTTP serve returning 200 for /, arena3.css, arena3.js. Visual layout was
+  verified by code, not by a browser screenshot.
