@@ -20,6 +20,7 @@
     <div class="wordmark">SOMEHOW<span>WE MANAGE</span></div>
     <div class="pills">
       <button class="pill accent-pill" id="pillAcademy" type="button" title="Open the Visual Learning Guide & SDE Academy"><b>Visual Guide</b></button>
+      <button class="pill pill-btn" id="pillSwitchDuo" type="button" title="Switch active character between Tim and Dale"><b id="pSwitchText">Tim ⇄ Dale</b></button>
       <span class="pill">Day <b id="pDay">1</b></span>
       <span class="pill"><b id="pTime">9:00 AM</b></span>
       <button class="pill pill-btn" id="pillLevel" type="button" title="Open your profile"><b id="pLevel">SDET</b></button>
@@ -34,14 +35,19 @@
   <div id="alertPill" class="hidden"></div>
   <div id="sevGlow" class="hidden"></div>
 
-  <!-- Full-screen office stage + docked desktop Staff Directory -->
+  <!-- Full-screen office stage + collapsible desktop Staff Directory -->
   <main id="stage">
     <div id="canvasWrap">
       <canvas id="office" width="1280" height="800"></canvas>
       <div id="hoverLabel" class="hidden"></div>
+      <div id="roomBanner" class="hidden"></div>
+      <button id="staffDirOpen" class="pill pill-btn hidden" type="button" title="Show Staff Directory">Staff ◂</button>
     </div>
     <aside id="staffDir" aria-label="Office Staff Directory">
-      <div class="staff-dir-head">STAFF DIRECTORY</div>
+      <div class="staff-dir-head">
+        <span>STAFF DIRECTORY</span>
+        <button id="staffDirCollapse" class="staff-dir-btn" type="button" title="Collapse Staff Directory" aria-label="Collapse Staff Directory">✕</button>
+      </div>
       <div id="staffDirGrid" class="staff-dir-grid"></div>
     </aside>
   </main>
@@ -52,7 +58,7 @@
     <button class="btn small ghost" id="tutSkip" type="button">Skip</button>
   </div>
 
-  <!-- Compact floating Quick-Jump room pill bar -->
+  <!-- Compact floating Quick-Jump room pill bar + 360° Office Rotation -->
   <nav id="quickJump" aria-label="Quick room navigation">
     <button type="button" data-qjump="laptop">Desk</button>
     <button type="button" data-qjump="reception">Reception</button>
@@ -60,6 +66,8 @@
     <button type="button" data-qjump="whiteboard">Whiteboard</button>
     <button type="button" data-qjump="server">Servers</button>
     <button type="button" id="qWarRoom" class="qj-sev">Sev-1 Drill</button>
+    <button type="button" id="rotLeftBtn" title="Rotate office left (Q)">⟲</button>
+    <button type="button" id="rotRightBtn" title="Rotate office right (R)">⟳</button>
   </nav>
 
   <!-- Bottom floating hint pill -->
@@ -241,7 +249,8 @@
           <button class="app-icon" data-app="code" type="button"><i>⌨</i><span>Code</span></button>
           <button class="app-icon" data-app="term" type="button"><i>▸</i><span>Terminal</span></button>
           <button class="app-icon" data-app="chat" type="button"><i>✎</i><span>Chat</span><span class="app-badge hidden" id="chatBadge">!</span></button>
-          <button class="app-icon" data-app="mail" type="button"><i>✉</i><span>Email</span></button>
+          <button class="app-icon" data-app="mail" type="button"><i>✉</i><span>Email</span><span class="app-badge hidden" id="mailBadge">2</span></button>
+          <button class="app-icon" data-app="interview" type="button"><i>★</i><span>Promo</span></button>
           <button class="app-icon" data-app="learn" type="button"><i>✦</i><span>Guide</span></button>
         </nav>
         <section class="desk-view" id="lapView"></section>

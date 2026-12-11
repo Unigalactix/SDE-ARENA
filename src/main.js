@@ -8,15 +8,21 @@ import {
   academyModuleProgress,
   awardBadge,
   buildQueue,
+  checkJointPromotion,
   completeWarRoom,
   completeWhiteboard,
   conceptOf,
+  currentRoleIdx,
+  duoReadyStatus,
   esc,
   fmtTime,
   freshState,
   levelIdxFor,
   loadState,
+  passDuoInterview,
+  pushRandomHrEmail,
   recordConcept,
+  recordDuoTask,
   SAVE_KEY,
   saveState,
   timeCost,
@@ -36,6 +42,7 @@ import {
   MAIL_SEED,
   OFFICES,
   PLAYABLE_PERSONAS,
+  PROMO_INTERVIEWS,
   PROPS,
   QUESTS,
   SOP,
@@ -51,6 +58,7 @@ import {
   createWorldEntities,
   drawOfficeScene,
   isoToWorld,
+  roomAt,
   routePath,
   stepNpc,
   stepPlayer,
@@ -174,8 +182,9 @@ function renderBadges() {
 function renderProfile() {
   const el = $('profLadder');
   if (!el || !S) return;
-  const li = levelIdxFor(S.xp);
+  const li = currentRoleIdx(S);
   const next = LEVELS[li + 1];
+  const duo = duoReadyStatus(S);
   const persona = PLAYABLE_PERSONAS[S.persona] || PLAYABLE_PERSONAS.tim;
 
   $('profRole').textContent = `${persona.name} · ${LEVELS[li].name}`;
@@ -187,14 +196,29 @@ function renderProfile() {
   if (next) {
     const lo = LEVELS[li].xp; const span = next.xp - lo;
     $('profXpFill').style.width = `${Math.min(100, Math.max(0, ((S.xp - lo) / span) * 100))}%`;
-    $('profXpText').textContent = `${S.xp} XP total · ${next.xp - S.xp} XP to ${next.name}`;
+    $('profXpText').textContent = `${S.xp} / ${next.xp} XP · Tim tasks ${duo.timTasks}/${duo.reqTasks} · Dale tasks ${duo.daleTasks}/${duo.reqTasks} · Guide modules ${duo.guide.doneCount}/${duo.guide.totalCount}`;
   } else {
     $('profXpFill').style.width = '100%';
     $('profXpText').textContent = `${S.xp} XP total · Top of the ladder`;
   }
 
-  el.innerHTML = LEVELS.map((L, i) =>
+  const reqModsHtml = !duo.atMax
+    ? `<div class="wb-feedback" style="margin:8px 0 10px">
+        <b>Next Promotion Gate (${LEVELS[li].name} → ${next.name}):</b>
+        <ul style="margin:4px 0 6px">
+          <li>XP: <b>${S.xp} / ${duo.reqXp} XP</b> ${duo.xpOk ? '✓' : ''}</li>
+          <li>Tim: <b>${duo.timTasks}/${duo.reqTasks} tasks</b> · Interview ${duo.timInterviewOk ? '✓' : 'Pending'}</li>
+          <li>Dale: <b>${duo.daleTasks}/${duo.reqTasks} tasks</b> · Interview ${duo.daleInterviewOk ? '✓' : 'Pending'}</li>
+        </ul>
+        <div class="acad-filters" style="margin-top:4px">${duo.guide.modules.map(m => `<button class="acad-pill small${m.complete ? ' on' : ''}" data-open-mod="${m.id}" type="button">${m.complete ? '✓ ' : ''}${esc(m.title)} (${m.done}/${m.total})</button>`).join('')}</div>
+      </div>`
+    : '';
+
+  el.innerHTML = reqModsHtml + LEVELS.map((L, i) =>
     `<div class="rung${i < li ? ' done' : i === li ? ' now' : ''}"><span class="rung-dot"></span>${L.name}<small>${i < li ? 'Reached' : i === li ? 'Current role' : `${L.xp} XP`}</small></div>`).join('');
+  el.querySelectorAll('[data-open-mod]').forEach(b => {
+    b.onclick = () => { sClick(); $('profilePanel').classList.add('hidden'); academy.openModule(b.dataset.openMod); };
+  });
 
   const stats = [
     ['Tickets closed', S.closed],
@@ -249,7 +273,7 @@ function renderAlert() {
 }
 
 function updateHUD() {
-  const li = levelIdxFor(S.xp);
+  const li = currentRoleIdx(S);
   $('pDay').textContent = S.day;
   $('pTime').textContent = fmtTime(S.mins);
   $('pLevel').textContent = LEVELS[li].name;
@@ -289,13 +313,15 @@ function walkToPoint(x, y, onArrive = null) {
 
 function walkToStation(st) {
   if (!st) return;
-  walkToPoint(st.x, st.y, () => openStation(st));
+  const tx = st.id === 'laptop' && S.persona === 'dale' ? 348 : st.x;
+  walkToPoint(tx, st.y, () => openStation(st));
 }
 
 function nearStation() {
   let best = null; let bd = 72;
   STATIONS.forEach(st => {
-    const d = Math.hypot(player.x - st.x, player.y - st.y);
+    const sx = st.id === 'laptop' && S.persona === 'dale' ? 348 : st.x;
+    const d = Math.hypot(player.x - sx, player.y - st.y);
     if (d < bd) { bd = d; best = st; }
   });
   return best;
@@ -377,11 +403,11 @@ function wireSeeAnimated(scope) {
 }
 
 function applyResult(ch, isTicket) {
-  const before = levelIdxFor(S.xp);
   S.xp += ch[1];
   S.rep = Math.max(0, Math.min(100, S.rep + ch[2]));
   S.mins += timeCost(ch[1]);
   if (ch[1] < 8) S.dayMistakes++;
+  if (ch[1] >= 10) recordDuoTask(S, S.persona, ch[1]);
   if (isTicket) {
     S.closed++;
     S.todayClosed++;
@@ -391,9 +417,10 @@ function applyResult(ch, isTicket) {
   }
   if (ch[1] >= 15) sGood();
   else if (ch[1] < 8) sBad();
+  const joint = checkJointPromotion(S);
   save();
   updateHUD();
-  if (levelIdxFor(S.xp) > before) { onPromotion(); return true; }
+  if (joint.promoted) { onPromotion(true); return true; }
   return false;
 }
 
@@ -479,20 +506,25 @@ function openStation(st) {
   }
 
   if (st.id === 'manager') {
-    const li = levelIdxFor(S.xp);
-    const next = LEVELS[li + 1];
-    if (S.usedManager) {
-      openDialog("Mitch's Office", 'Mitch raises his "World’s #1 Eng Manager" mug: "Already crushed our 1:1 today! Go ship something inspiring."', [['Back to work', 0, 0, '']], () => closeDialog());
-      return;
+    const duo = duoReadyStatus(S);
+    const activeName = PLAYABLE_PERSONAS[S.persona].name;
+    const desc = `1:1 with Mitch · Duo Promotion Check (${LEVELS[duo.curLv].name} -> ${LEVELS[Math.min(5, duo.curLv + 1)].name}):
+      Tim: Tasks ${duo.timTasks}/${duo.reqTasks} · Interview ${duo.timInterviewOk ? '✓' : 'Pending'} |
+      Dale: Tasks ${duo.daleTasks}/${duo.reqTasks} · Interview ${duo.daleInterviewOk ? '✓' : 'Pending'}.`;
+    const choices = [
+      [`Take Promotion Interview as ${activeName} ->`, 0, 0, ''],
+    ];
+    if (!S.usedManager) {
+      choices.push(
+        ['Share concrete wins, one honest blocker, and the next growth area you are targeting', 12, 4, 'Specific wins, a real blocker, and a growth plan — exactly what promotion packets quote later.'],
+        ["Say 'all good' to everything and leave in 90 seconds", 4, -2, 'Short 1:1s feel easy and starve your manager of evidence to advocate for you.'],
+      );
+    } else {
+      choices.push(['Back to the floor', 0, 0, '']);
     }
-    const desc = next
-      ? `1:1 with Mitch. You're at ${S.xp} XP — ${next.name} needs ${next.xp} XP. Mitch leans forward: "Hit me with the real sprint pulse."`
-      : '1:1 with Mitch. You reached Principal SDE — Mitch asks what multi-year bet you want to sponsor next.';
-    openDialog('1:1 With Mitch', desc, [
-      ['Share concrete wins, one honest blocker, and the next growth area you are targeting', 12, 4, 'Specific wins, a real blocker, and a growth plan — exactly what promotion packets quote later.'],
-      ["Say 'all good' to everything and leave in 90 seconds", 4, -2, 'Short 1:1s feel easy and starve your manager of evidence to advocate for you.'],
-      ['Spend the whole meeting venting about flaky tests without proposing a fix', 5, -2, 'Frustration is real, but pairing the problem with a scoped proposal turns venting into leadership.'],
-    ], ch => {
+    openDialog("1:1 & Promo Interview — Mitch's Office", desc, choices, ch => {
+      if (ch[0].startsWith('Take Promotion Interview')) { closeDialog(); openLaptop('interview'); return; }
+      if (ch[0] === 'Back to the floor') { closeDialog(); return; }
       S.usedManager = true;
       applyResult(ch, false);
       showDlgFeedback(feedbackHTML(ch), ch[1] >= 12, 'Done');
@@ -555,42 +587,163 @@ function openProp(p) {
   }
 }
 
+function taskDialogueFor(n) {
+  const duo = duoReadyStatus(S);
+  const activeName = PLAYABLE_PERSONAS[S.persona]?.name || 'Tim';
+  const reqMod = duo.guide.modules.find(m => !m.complete);
+  const unreadHr = (S.hrInbox || []).filter(m => !m.acked);
+
+  if (activeEvent) {
+    const st = stationById(activeEvent.ev.station);
+    return {
+      text: `Urgent Sev active: "${activeEvent.ev.t}"! Head straight to ${st.short} to resolve it before the timer runs out.`,
+      actionLabel: `Walk to ${st.short}`,
+      action: () => walkToStation(st),
+    };
+  }
+  switch (n.id) {
+    case 'mitch':
+      return {
+        text: duo.atMax
+          ? `Both Tim and Dale reached Principal SDE! You two run the engineering floor now.`
+          : `Promo briefing for ${activeName}: You need ${duo.reqXp} XP (currently ${S.xp}), ${duo.reqTasks} tasks each (Tim ${duo.timTasks}, Dale ${duo.daleTasks}), both interviews (${duo.timInterviewOk ? 'Tim ✓' : 'Tim pending'}, ${duo.daleInterviewOk ? 'Dale ✓' : 'Dale pending'}), and ${duo.guide.doneCount}/${duo.guide.totalCount} role Visual Guide modules.`,
+        actionLabel: 'Open Joint Promo Track',
+        action: () => openLaptop('interview'),
+      };
+    case 'penny':
+      return {
+        text: S.questProgress?.penny_demo !== 'done'
+          ? `Hey ${activeName}! The VP moved our live demo up — open Office Storylines to help me rescue the golden-path demo!`
+          : (!S.usedReception
+            ? `Morning ${activeName}! Swing by the Reception counter for today's sprint heads-up (+10 XP).`
+            : `Demo prep is locked in and Reception is smooth sailing! Check WorkOS Tickets or Visual Guide next.`),
+        actionLabel: S.questProgress?.penny_demo !== 'done' ? "Open Penny's Quest" : 'Open Visual Guide',
+        action: () => (S.questProgress?.penny_demo !== 'done' ? openPanel('questsPanel') : academy.open()),
+      };
+    case 'neil':
+      return {
+        text: unreadHr.length
+          ? `Hi ${activeName}… I sent ${unreadHr.length} HR email(s) to your WorkOS inbox (latest: "${unreadHr[0].subj}"). Please acknowledge them when you have a moment (+2 XP each).`
+          : `Thanks for acknowledging your payroll and HR memos, ${activeName}! I'll send another update later in the shift.`,
+        actionLabel: 'Open WorkOS HR Email',
+        action: () => openLaptop('mail'),
+      };
+    case 'renee': {
+      const p = academyModuleProgress(S, 'quality');
+      return {
+        text: p.done < p.total
+          ? `QA checklist for ${activeName}: finish the Quality & Testing Visual Guide module (${p.done}/${p.total} done) so flaky tests stop paging us at 3 AM.`
+          : `Awesome — you mastered all ${p.total} Quality & Testing lessons! Ready to pair on today's ticket queue?`,
+        actionLabel: p.done < p.total ? 'Open Quality & Testing' : 'Open WorkOS Tickets',
+        action: () => (p.done < p.total ? academy.openModule('quality') : openLaptop('tickets')),
+      };
+    }
+    case 'priya': {
+      const p = academyModuleProgress(S, 'data-sql');
+      return {
+        text: p.done < p.total
+          ? `Data task for ${activeName}: complete the Data Modeling & SQL module (${p.done}/${p.total}) — try the live SQL Join and MVCC sandboxes!`
+          : `All ${p.total} Data Modeling & SQL lessons mastered! Your query plans look clean.`,
+        actionLabel: 'Open Data & SQL Guide',
+        action: () => academy.openModule('data-sql'),
+      };
+    }
+    case 'marcus':
+      return {
+        text: (S.warRoomWins || 0) < 1
+          ? `SRE readiness check, ${activeName}: you haven't cleared a 60-Second Sev-1 War Room Drill yet! Run one now to earn +25 XP and the War Room Commander badge.`
+          : `Solid incident composure (${S.warRoomWins} War Room win(s))! Keep watching SLO burn rates in Incidents & AIOps.`,
+        actionLabel: 'Launch 60s Sev-1 War Room',
+        action: () => openWarRoom(),
+      };
+    case 'chloe':
+      return {
+        text: (S.whiteboardDone || []).length < 1
+          ? `Design task for ${activeName}: head to the Conference Room Whiteboard Lab and pass your first System Design architecture review (+15 XP)!`
+          : `Great architecture sketches (${S.whiteboardDone.length}/3 Whiteboards passed)! Want to tackle another system prompt?`,
+        actionLabel: 'Open Whiteboard Lab',
+        action: () => openWhiteboardLab(),
+      };
+    case 'devon': {
+      const p = academyModuleProgress(S, 'devops');
+      return {
+        text: p.done < p.total
+          ? `Cloud & Delivery task: complete the DevOps & Delivery Visual Guide (${p.done}/${p.total}) — test the Canary rollback & Kubernetes auto-heal sandbox!`
+          : `All ${p.total} DevOps & Delivery lessons complete — CI/CD and GitOps are humming!`,
+        actionLabel: 'Open DevOps Guide',
+        action: () => academy.openModule('devops'),
+      };
+    }
+    case 'omar':
+      return {
+        text: S.questProgress?.omar_rfc !== 'done'
+          ? `Architecture task for ${activeName}: three teams built incompatible queues. Join my Cross-Team RFC Sprint in Office Storylines!`
+          : `Thanks for aligning the RFC! Next up: finish ${reqMod ? `the ${reqMod.title} Guide module` : 'your remaining role tasks'} for promotion.`,
+        actionLabel: S.questProgress?.omar_rfc !== 'done' ? "Open Omar's RFC Quest" : 'Open Visual Guide',
+        action: () => (S.questProgress?.omar_rfc !== 'done' ? openPanel('questsPanel') : academy.openModule(reqMod?.id || 'architecture')),
+      };
+    case 'terry':
+      return {
+        text: S.questProgress?.dale_uptime !== 'done'
+          ? `Compliance task for ${activeName}: staging SQL still needs Private Endpoints + RBAC. Complete the Zero-Trust Audit in Office Storylines!`
+          : `Zero-Trust Audit signed off! Keep practicing OWASP & OAuth PKCE in the Protocols & Security module.`,
+        actionLabel: S.questProgress?.dale_uptime !== 'done' ? 'Open Security Audit Quest' : 'Open Protocols & Security',
+        action: () => (S.questProgress?.dale_uptime !== 'done' ? openPanel('questsPanel') : academy.openModule('protocols')),
+      };
+    default: { // Kev & any fallback
+      const solved = (S.codeChallengeDone || []).length;
+      return {
+        text: solved < CODE_CHALLENGES.length
+          ? `Backend task for ${activeName}: you have ${S.queue.length} open ticket(s) and ${CODE_CHALLENGES.length - solved} Spot-the-Bug Code/SQL challenge(s) waiting in WorkOS!`
+          : `All Spot-the-Bug challenges crushed! Grab a ticket from your WorkOS queue (${S.queue.length} remaining) to boost ${activeName}'s promotion count.`,
+        actionLabel: 'Open WorkOS Code Lab',
+        action: () => openLaptop('code'),
+      };
+    }
+  }
+}
+
 function talkTo(i) {
   const n = npcs[i];
-  const line = activeEvent
-    ? `Heads up — "${activeEvent.ev.t}" needs eyes at ${stationById(activeEvent.ev.station).short}! Bonus XP if you beat the timer.`
-    : n.lines[n.talkIdx++ % n.lines.length];
+  const dlg = taskDialogueFor(n);
   const key = `talk_${n.id}`;
   let bonus = 0;
   if (S.propsUsed[key] !== S.day) {
     S.propsUsed[key] = S.day;
     bonus = 2;
-    const before = levelIdxFor(S.xp);
     S.xp += 2;
+    const joint = checkJointPromotion(S);
     save();
-    if (levelIdxFor(S.xp) > before) onPromotion();
+    if (joint.promoted) onPromotion(true);
   }
   showEmote(i, '✎', 1500);
-  toast(`${n.name}: “${line}”${bonus ? ' (+2 XP)' : ''}`, false, 5400);
-  log(`${n.name} (${n.role}): ${line}`);
+  log(`${n.name} (${n.role}): ${dlg.text}`);
   sClick();
   updateHUD();
+  openDialog(`${n.name} — ${n.role}`, `${dlg.text}${bonus ? ' (+2 XP)' : ''}`, [
+    [dlg.actionLabel, 0, 0, ''],
+    ['Back to the floor', 0, 0, ''],
+  ], ch => {
+    closeDialog();
+    if (ch[0] === dlg.actionLabel && dlg.action) dlg.action();
+  });
 }
 
 /* ---------------- Promotions ---------------- */
-function onPromotion() {
-  const li = levelIdxFor(S.xp);
+function onPromotion(joint = false) {
+  const li = Math.max(levelIdxFor(S.xp), S.duoLevel || 0);
+  S.duoLevel = li;
   S.promos++;
   save();
   if (S.promos >= 3) giveBadge('climber');
-  log(`PROMOTED to ${LEVELS[li].name}! New office: ${OFFICES[li].name}`);
-  toast(`Promoted to ${LEVELS[li].name}!`);
+  log(`PROMOTED: Tim & Dale reached ${LEVELS[li].name}! New office: ${OFFICES[li].name}`);
+  toast(joint ? `JOINT PROMOTION! Both Tim & Dale promoted to ${LEVELS[li].name}!` : `Promoted to ${LEVELS[li].name}!`);
   showEmote('player', '★', 3200);
   if (li >= LEVELS.length - 1 && !S.won) { S.won = true; save(); }
   modalOpen = true;
   $('promoModal').classList.remove('hidden');
-  $('promoTitle').textContent = `PROMOTION — ${LEVELS[li].name}`;
-  $('promoBody').innerHTML = `<p>Boxes packed! Welcome to your new office: <b>${esc(OFFICES[li].name)}</b> — fresh space, bigger engineering problems.</p>${li >= LEVELS.length - 1 ? '<p><b>You reached Principal SDE — Somehow We Manage is yours!</b></p>' : ''}`;
+  $('promoTitle').textContent = joint ? `JOINT PROMOTION — ${LEVELS[li].name}` : `PROMOTION — ${LEVELS[li].name}`;
+  $('promoBody').innerHTML = `<p>${joint ? '<b>Both Tim and Dale</b> completed their tasks and passed their interviews! ' : ''}Boxes packed! Welcome to your new office: <b>${esc(OFFICES[li].name)}</b> — fresh space, bigger engineering problems.</p>${li >= LEVELS.length - 1 ? '<p><b>Tim &amp; Dale reached Principal SDE — Somehow We Manage is yours!</b></p>' : ''}`;
   const cf = $('confetti');
   cf.innerHTML = '';
   const cols = ['#d4a253', '#6ea37b', '#789bc0', '#c76f69', '#9c8ec0', '#ece7dc'];
@@ -606,13 +759,13 @@ function onPromotion() {
 }
 
 /* ---------------- Laptop (WorkOS) ---------------- */
-function openLaptop() {
+function openLaptop(forceApp = null) {
   modalOpen = true;
   $('laptop').classList.remove('hidden');
   requestAnimationFrame(() => $('laptop').classList.add('open'));
-  const start = (activeEvent && activeEvent.ev.station === 'laptop')
+  const start = forceApp || ((activeEvent && activeEvent.ev.station === 'laptop')
     ? (activeEvent.ev.type === 'chat' ? 'chat' : 'tickets')
-    : 'tickets';
+    : 'tickets');
   showApp(start);
 }
 
@@ -627,11 +780,15 @@ function showApp(app) {
   lapApp = app;
   document.querySelectorAll('.app-icon').forEach(b => b.classList.toggle('on', b.dataset.app === app));
   $('chatBadge').classList.toggle('hidden', !(activeEvent && activeEvent.ev.type === 'chat'));
+  const unreadHr = (S.hrInbox || []).filter(m => !m.read).length;
+  const mb = $('mailBadge');
+  if (mb) { mb.textContent = String(unreadHr); mb.classList.toggle('hidden', unreadHr === 0); }
   if (app === 'tickets') viewTickets();
   else if (app === 'code') viewCode();
   else if (app === 'term') viewTerm();
   else if (app === 'chat') viewChat();
   else if (app === 'mail') viewMail();
+  else if (app === 'interview') viewPromoInterview();
   else if (app === 'learn') academy.open();
 }
 
@@ -800,7 +957,121 @@ function viewChat() {
 }
 
 function viewMail() {
-  $('lapView').innerHTML = `<h4>Email</h4>${MAIL_SEED.map(m => `<div class="mail-row"><b>${esc(m.subj)}</b><br><small>from ${esc(m.from)}</small><br>${esc(m.body)}</div>`).join('')}`;
+  const v = $('lapView');
+  (S.hrInbox || []).forEach(m => { m.read = true; });
+  save();
+  const mb = $('mailBadge');
+  if (mb) mb.classList.add('hidden');
+
+  const hrHtml = (S.hrInbox || []).map((m, idx) => `<div class="mail-row">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+      <b>${esc(m.subj)}</b>
+      <span class="acad-pill small${m.tag === 'PAYROLL' ? ' gold' : ''}">HR · ${esc(m.tag || 'MEMO')}</span>
+    </div>
+    <small>from Neil (HR · ${esc(m.from)}) · ${esc(m.time || 'Today')}</small><br>
+    ${esc(m.body)}
+    ${m.acked ? '<br><small class="muted">✓ Acknowledged</small>' : `<br><button class="btn small ghost" data-hr-ack="${idx}" type="button" style="margin-top:6px">Acknowledge HR Email (+2 XP)</button>`}
+  </div>`).join('');
+
+  v.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+      <h4 style="margin:0">WorkOS Email &amp; HR Inbox (Neil)</h4>
+      <button class="btn small" id="hrFetchBtn" type="button">Check New HR Mail from Neil</button>
+    </div>
+    ${hrHtml}
+    <h5>General Office Mail</h5>
+    ${MAIL_SEED.map(m => `<div class="mail-row"><b>${esc(m.subj)}</b><br><small>from ${esc(m.from)}</small><br>${esc(m.body)}</div>`).join('')}`;
+
+  $('hrFetchBtn').onclick = () => {
+    sClick();
+    const mail = pushRandomHrEmail(S, fmtTime(S.mins));
+    mail.read = true;
+    save();
+    toast(`Neil (HR): ${mail.subj}`);
+    viewMail();
+  };
+  v.querySelectorAll('[data-hr-ack]').forEach(b => {
+    b.onclick = () => {
+      const m = S.hrInbox[+b.dataset.hrAck];
+      if (!m || m.acked) return;
+      m.acked = true;
+      S.xp += 2; S.todayXp += 2;
+      save(); updateHUD(); sGood();
+      toast('Acknowledged Neil’s HR email (+2 XP)');
+      viewMail();
+    };
+  });
+}
+
+function viewPromoInterview() {
+  const v = $('lapView');
+  const st = duoReadyStatus(S);
+  const activeId = S.persona === 'dale' ? 'dale' : 'tim';
+  const otherId = activeId === 'tim' ? 'dale' : 'tim';
+  const activeName = PLAYABLE_PERSONAS[activeId].name;
+  const otherName = PLAYABLE_PERSONAS[otherId].name;
+
+  if (st.atMax) {
+    v.innerHTML = `<h4>Joint Promotion — Principal SDE Achieved!</h4>
+      <p>Both <b>Tim</b> and <b>Dale</b> have climbed all the way to <b>Principal SDE</b> together! Keep solving tickets, sandboxes, and drills anytime.</p>`;
+    return;
+  }
+
+  const ivPack = PROMO_INTERVIEWS[Math.min(st.curLv, PROMO_INTERVIEWS.length - 1)];
+  const iv = ivPack[activeId];
+  const alreadyPassed = activeId === 'tim' ? st.timInterviewOk : st.daleInterviewOk;
+
+  v.innerHTML = `<h4>Joint Promotion Track (${LEVELS[st.curLv].name} → ${esc(ivPack.target)})</h4>
+    <p>Reach <b>${st.reqXp} XP</b>, complete <b>${st.reqTasks} tasks + interview</b> for <b>BOTH Tim &amp; Dale</b>, and complete this role's required <b>Visual Guide modules</b> — then both promote together!</p>
+    <div class="stat-grid" style="grid-template-columns:repeat(3,1fr);margin:10px 0">
+      <div class="stat"><b>XP Gate</b><small>${S.xp} / ${st.reqXp} XP ${st.xpOk ? '✓' : ''}</small></div>
+      <div class="stat"><b>Tim ${activeId === 'tim' ? '(Active)' : ''}</b><small>Tasks: ${st.timTasks}/${st.reqTasks} ${st.timTasksOk ? '✓' : ''} · IV: ${st.timInterviewOk ? '✓' : 'Pending'}</small></div>
+      <div class="stat"><b>Dale ${activeId === 'dale' ? '(Active)' : ''}</b><small>Tasks: ${st.daleTasks}/${st.reqTasks} ${st.daleTasksOk ? '✓' : ''} · IV: ${st.daleInterviewOk ? '✓' : 'Pending'}</small></div>
+    </div>
+    <div class="wb-feedback" style="margin:8px 0">
+      <b>Required Visual Guide Modules (${st.guide.doneCount}/${st.guide.totalCount} complete):</b>
+      <div class="acad-filters" style="margin-top:6px">${st.guide.modules.map(m => `<button class="acad-pill small${m.complete ? ' on' : ''}" data-iv-mod="${m.id}" type="button">${m.complete ? '✓ ' : ''}${esc(m.title)} (${m.done}/${m.total})</button>`).join('')}</div>
+    </div>
+    <div style="margin:8px 0 12px">
+      <button class="btn small ghost" id="ivSwitchChar" type="button">Switch Active Character to ${otherName} ⇄</button>
+    </div>
+    ${alreadyPassed
+      ? `<div class="feedback-box"><b>${activeName} passed the ${esc(ivPack.target)} interview!</b> Finish all checklist items above (XP, ${otherName}'s tasks/interview &amp; role Visual Guide modules) to trigger joint promotion!</div>`
+      : `<div class="mail-row"><b>${esc(iv.q)}</b></div>
+         ${iv.o.map((opt, idx) => `<button class="ticket-row" data-piv="${idx}" type="button">${esc(opt)}</button>`).join('')}
+         <div id="pivFb"></div>`}`;
+
+  v.querySelectorAll('[data-iv-mod]').forEach(b => {
+    b.onclick = () => { sClick(); closeLaptop(); academy.openModule(b.dataset.ivMod); };
+  });
+
+  $('ivSwitchChar').onclick = () => {
+    sClick();
+    setPersona(otherId);
+    toast(`Switched to ${otherName}!`);
+    viewPromoInterview();
+  };
+  v.querySelectorAll('[data-piv]').forEach(b => {
+    b.onclick = () => {
+      const pick = +b.dataset.piv;
+      const fb = $('pivFb');
+      if (pick === iv.a) {
+        sGood();
+        const res = passDuoInterview(S, activeId);
+        save(); updateHUD();
+        log(`${activeName} passed the ${ivPack.target} promotion interview!`);
+        if (res.promoted) {
+          closeLaptop();
+          onPromotion(true);
+        } else {
+          fb.innerHTML = `<div class="feedback-box"><b>Interview Passed!</b> ${esc(iv.x)}<br><button class="btn small" id="pivCont" type="button">Continue</button></div>`;
+          $('pivCont').onclick = () => viewPromoInterview();
+        }
+      } else {
+        sBad();
+        fb.innerHTML = '<div class="feedback-box bad"><b>Not quite!</b> Think like a production engineer and try again.</div>';
+      }
+    };
+  });
 }
 
 /* ---------------- Random Events ---------------- */
@@ -1163,6 +1434,14 @@ function renderStaffDirectory() {
 
 function setPersona(id) {
   if (!PLAYABLE_PERSONAS[id]) return;
+  const prev = S.persona;
+  if (prev && prev !== id && S.charPos) {
+    S.charPos[prev] = { x: player.x, y: player.y };
+    const nextPos = S.charPos[id] || (id === 'dale' ? { x: 348, y: 315 } : { x: 245, y: 315 });
+    player.x = nextPos.x;
+    player.y = nextPos.y;
+    player.vx = 0; player.vy = 0; walkPath = [];
+  }
   S.persona = id;
   save();
   document.querySelectorAll('[data-persona]').forEach(card => {
@@ -1170,6 +1449,8 @@ function setPersona(id) {
     card.classList.toggle('selected', on);
     card.setAttribute('aria-checked', String(on));
   });
+  const sw = $('pSwitchText');
+  if (sw) sw.textContent = id === 'tim' ? 'Tim ⇄ Dale' : 'Dale ⇄ Tim';
   updateHUD();
   renderStaffDirectory();
 }
@@ -1188,13 +1469,30 @@ function restartGame() {
   toast('Fresh start — good luck!');
 }
 
-/* ---------------- Canvas Input (Full-Viewport 2D Isometric Cutaway) ---------------- */
+/* ---------------- Canvas Input (Full-Viewport 360°-Rotatable 2D Isometric Cutaway) ---------------- */
 const cv = $('office');
 const ctx2d = cv.getContext('2d');
 const keys = { dx: 0, dy: 0 };
 let canvasCssW = 1200;
 let canvasCssH = 800;
 let canvasDpr = 1;
+let officeRot = 0; // 0, 1, 2, 3 -> 0°, 90°, 180°, 270°
+let lastRoomName = '';
+let roomBannerTimer = null;
+
+function showRoomBanner(name) {
+  const rb = $('roomBanner');
+  if (!rb || !name) return;
+  rb.textContent = name;
+  rb.classList.remove('hidden');
+  if (roomBannerTimer) clearTimeout(roomBannerTimer);
+  roomBannerTimer = setTimeout(() => rb.classList.add('hidden'), 2400);
+}
+
+function rotateOffice(delta) {
+  officeRot = (officeRot + delta + 4) % 4;
+  toast(`Rotated office view (${officeRot * 90}°)`);
+}
 
 function fitCanvas() {
   const wrap = $('canvasWrap');
@@ -1212,34 +1510,43 @@ function screenToWorld(e) {
   const r = cv.getBoundingClientRect();
   const sx = e.clientX - r.left;
   const sy = e.clientY - r.top;
-  const vp = computeIsoViewport(canvasCssW, canvasCssH, player);
+  const vp = computeIsoViewport(canvasCssW, canvasCssH, player, officeRot);
   return isoToWorld(sx, sy, vp);
 }
 
 cv.addEventListener('mousemove', e => {
-  if (!started || modalOpen) { hoverTarget = null; return; }
+  if (!started || modalOpen) { hoverTarget = null; $('hoverLabel').classList.add('hidden'); return; }
   const w = screenToWorld(e);
   let found = null;
-  npcs.forEach((n, i) => {
-    if (Math.hypot(w.x - n.x, w.y - n.y) < 42) found = { kind: 'npc', ref: i, label: `${n.name} (${n.role}) — talk`, x: n.x, y: n.y };
+  const partnerId = S.persona === 'dale' ? 'tim' : 'dale';
+  const partnerPos = S.charPos?.[partnerId] || (partnerId === 'dale' ? { x: 348, y: 315 } : { x: 245, y: 315 });
+  if (Math.hypot(w.x - partnerPos.x, w.y - partnerPos.y) < 42) {
+    found = { kind: 'partner', label: `${PLAYABLE_PERSONAS[partnerId].name} — click to switch`, x: partnerPos.x, y: partnerPos.y };
+  }
+  if (!found && Math.hypot(w.x - player.x, w.y - player.y) < 38) {
+    found = { kind: 'self', label: `${PLAYABLE_PERSONAS[S.persona].name} (You)`, x: player.x, y: player.y };
+  }
+  if (!found) npcs.forEach((n, i) => {
+    if (Math.hypot(w.x - n.x, w.y - n.y) < 42) found = { kind: 'npc', ref: i, label: `${n.name} (${n.role.split('·')[0].trim()}) — talk`, x: n.x, y: n.y };
   });
   if (!found) STATIONS.forEach(st => {
     if (Math.abs(w.x - st.x) < 58 && Math.abs(w.y - st.y) < 56) found = { kind: 'station', ref: st, label: st.label, x: st.x, y: st.y };
   });
   if (!found) PROPS.forEach(p => {
-    if (p.id === 'sofa' && !OFFICES[levelIdxFor(S.xp)].sofa) return;
+    if (p.id === 'sofa' && !OFFICES[currentRoleIdx(S)].sofa) return;
     if (Math.hypot(w.x - p.x, w.y - p.y) < 44) found = { kind: 'prop', ref: p, label: p.label, x: p.x, y: p.y };
   });
+  const hoveredRoom = !found ? roomAt(w.x, w.y) : null;
   hoverTarget = found;
   cv.style.cursor = found ? 'pointer' : 'default';
   const hl = $('hoverLabel');
-  if (found) {
+  if (found || hoveredRoom) {
     hl.classList.remove('hidden');
-    hl.textContent = found.label;
-    const vp = computeIsoViewport(canvasCssW, canvasCssH, player);
-    const sp = worldToIso(found.x, found.y, vp);
+    hl.textContent = found ? found.label : hoveredRoom;
+    const vp = computeIsoViewport(canvasCssW, canvasCssH, player, officeRot);
+    const sp = found ? worldToIso(found.x, found.y, vp) : { x: e.clientX - cv.getBoundingClientRect().left, y: e.clientY - cv.getBoundingClientRect().top };
     hl.style.left = `${sp.x}px`;
-    hl.style.top = `${sp.y - 24}px`;
+    hl.style.top = `${sp.y - (found ? 24 : 12)}px`;
   } else {
     hl.classList.add('hidden');
   }
@@ -1249,6 +1556,14 @@ cv.addEventListener('click', e => {
   if (!started || modalOpen) return;
   unlockAudio(); sClick();
   const w = screenToWorld(e);
+  // Clicking the other playable engineer (Tim or Dale) on the floor switches control to them instantly!
+  const partnerId = S.persona === 'dale' ? 'tim' : 'dale';
+  const partnerPos = S.charPos?.[partnerId] || (partnerId === 'dale' ? { x: 348, y: 315 } : { x: 245, y: 315 });
+  if (Math.hypot(w.x - partnerPos.x, w.y - partnerPos.y) < 42) {
+    setPersona(partnerId);
+    toast(`Switched control to ${PLAYABLE_PERSONAS[partnerId].name}!`);
+    return;
+  }
   for (let i = 0; i < npcs.length; i++) {
     const n = npcs[i];
     if (Math.hypot(w.x - n.x, w.y - n.y) < 40) { walkToPoint(n.x + 34, n.y + 8, () => talkTo(i)); return; }
@@ -1279,6 +1594,8 @@ document.addEventListener('keydown', e => {
   if (!started || modalOpen) return;
   if (k === ' ') { paused = !paused; updateHUD(); toast(paused ? 'Paused' : 'Resumed'); e.preventDefault(); return; }
   if (k === 'l') { walkToStation(stationById('laptop')); return; }
+  if (k === 'q') { sClick(); rotateOffice(-1); return; }
+  if (k === 'r') { sClick(); rotateOffice(1); return; }
   if (k === 'arrowleft' || k === 'a') keys.dx = -1;
   else if (k === 'arrowright' || k === 'd') keys.dx = 1;
   else if (k === 'arrowup' || k === 'w') keys.dy = -1;
@@ -1309,6 +1626,12 @@ $('drawerClose').onclick = () => { sClick(); closeDrawer(); };
 $('drawerBackdrop').onclick = () => closeDrawer();
 $('pillLevel').onclick = () => { if (started) { unlockAudio(); sClick(); openPanel('profilePanel'); } };
 $('pillAcademy').onclick = () => { unlockAudio(); sClick(); academy.open(); };
+$('pillSwitchDuo').onclick = () => {
+  unlockAudio(); sClick();
+  const next = S.persona === 'tim' ? 'dale' : 'tim';
+  setPersona(next);
+  toast(`Switched to ${PLAYABLE_PERSONAS[next].name}!`);
+};
 
 document.querySelectorAll('[data-nav]').forEach(b => {
   b.onclick = () => {
@@ -1334,6 +1657,20 @@ document.querySelectorAll('[data-qjump]').forEach(b => {
   };
 });
 $('qWarRoom').onclick = () => { if (!started) return; unlockAudio(); sClick(); openWarRoom(); };
+$('rotLeftBtn').onclick = () => { unlockAudio(); sClick(); rotateOffice(-1); };
+$('rotRightBtn').onclick = () => { unlockAudio(); sClick(); rotateOffice(1); };
+$('staffDirCollapse').onclick = () => {
+  sClick();
+  $('staffDir').classList.add('collapsed');
+  $('staffDirOpen').classList.remove('hidden');
+  requestAnimationFrame(fitCanvas);
+};
+$('staffDirOpen').onclick = () => {
+  sClick();
+  $('staffDir').classList.remove('collapsed');
+  $('staffDirOpen').classList.add('hidden');
+  requestAnimationFrame(fitCanvas);
+};
 $('wbCloseBtn').onclick = () => { sClick(); $('whiteboardModal').classList.add('hidden'); syncModal(); };
 $('wrCloseBtn').onclick = () => { sClick(); stopWarRoomTimer(); $('warRoomModal').classList.add('hidden'); syncModal(); };
 
@@ -1485,9 +1822,16 @@ function loop(now) {
 
   const nearSt = nearStation();
   emotes = emotes.filter(e => now < e.until);
+  if (started && !modalOpen) {
+    const curRoom = roomAt(player.x, player.y);
+    if (curRoom && curRoom !== lastRoomName) {
+      lastRoomName = curRoom;
+      showRoomBanner(curRoom);
+    }
+  }
   if ((started && !modalOpen) || !drewInitialFrame) {
     drewInitialFrame = true;
-    drawOfficeScene(ctx2d, cv, S, world, { tsec, hoverTarget, nearSt, bubble, emotes, activeEvent, cssW: canvasCssW, cssH: canvasCssH, dpr: canvasDpr });
+    drawOfficeScene(ctx2d, cv, S, world, { tsec, hoverTarget, nearSt, bubble, emotes, activeEvent, cssW: canvasCssW, cssH: canvasCssH, dpr: canvasDpr, rot: officeRot });
   }
 
   if (started) {
@@ -1503,6 +1847,9 @@ function loop(now) {
   requestAnimationFrame(loop);
 }
 
+let hrMailCountdown = 0;
+let nextHrMailIn = 55;
+
 setInterval(() => {
   if (!started || paused || modalOpen) return;
   S.mins += 1;
@@ -1516,6 +1863,14 @@ setInterval(() => {
     eventCountdown = 0;
     nextEventIn = 55 + Math.random() * 50;
     fireEvent();
+  }
+  hrMailCountdown += 1;
+  if (hrMailCountdown >= nextHrMailIn) {
+    hrMailCountdown = 0;
+    nextHrMailIn = 60 + Math.floor(Math.random() * 45);
+    const mail = pushRandomHrEmail(S, fmtTime(S.mins));
+    toast(`HR Email from Neil: ${mail.subj}`);
+    log(`HR Email (Neil): ${mail.subj}`);
   }
   save();
   updateHUD();

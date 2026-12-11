@@ -17,16 +17,60 @@
   overflow: hidden;
   z-index: 10;
 }
+#staffDir.collapsed { display: none; }
+#staffDirOpen {
+  position: absolute;
+  top: calc(66px + env(safe-area-inset-top));
+  right: 14px;
+  z-index: 18;
+  font-weight: 800;
+}
+#roomBanner {
+  position: absolute;
+  top: calc(66px + env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 16;
+  background: var(--placard);
+  color: #FFFFFF;
+  border: 2.5px solid var(--ink);
+  border-radius: 9999px;
+  padding: 6px 18px;
+  font-size: 12.5px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  pointer-events: none;
+  box-shadow: 3px 3px 0px rgba(26, 26, 26, 0.35);
+  animation: fadeRoomBanner .2s ease;
+}
+@keyframes fadeRoomBanner { from { opacity: 0; transform: translate(-50%, -6px); } }
 .staff-dir-head {
   background: var(--placard);
   color: #FFFFFF;
   font-size: 12px;
   font-weight: 900;
   letter-spacing: 1.4px;
-  text-align: center;
-  padding: 9px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
   border-bottom: 2.5px solid var(--ink);
 }
+.staff-dir-btn {
+  background: rgba(255, 255, 255, 0.14);
+  color: #FFFFFF;
+  border: 1.5px solid rgba(255, 255, 255, 0.35);
+  border-radius: 99px;
+  width: 24px;
+  height: 24px;
+  font-size: 11px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.staff-dir-btn:hover { background: rgba(255, 255, 255, 0.28); }
 .staff-dir-grid {
   flex: 1;
   overflow-y: auto;
@@ -55,7 +99,7 @@
 .staff-card small { font-size: 9.8px; color: var(--muted); line-height: 1.25; margin-top: 2px; }
 
 @media (max-width: 1240px) {
-  #staffDir { display: none; }
+  #staffDir, #staffDirOpen { display: none !important; }
 }
 
 #office {

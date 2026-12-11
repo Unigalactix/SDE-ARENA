@@ -1,7 +1,7 @@
 /* Shareable 2D Cartoon Career & Mastery Card (Canvas PNG Exporter) —
    Generates a crisp 880x460 comic-panel paper-office card players can preview & download as PNG. */
 
-import { academyDoneCount, levelIdxFor, unlockedCollectibles } from '../core/state.js';
+import { academyDoneCount, currentRoleIdx, unlockedCollectibles } from '../core/state.js';
 import { LESSONS } from '../data/curriculum.js';
 import { LEVELS, PLAYABLE_PERSONAS } from '../data/office-data.js';
 import { drawPortrait } from './characters.js';
@@ -12,7 +12,7 @@ export function renderShareCardCanvas(state) {
   cv.height = 460;
   const ctx = cv.getContext('2d');
   const INK = '#1A1A1A';
-  const li = levelIdxFor(state.xp);
+  const li = currentRoleIdx(state);
   const persona = PLAYABLE_PERSONAS[state.persona] || PLAYABLE_PERSONAS.tim;
   const lessonsDone = academyDoneCount(state);
   const collectibles = unlockedCollectibles(state);

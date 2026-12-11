@@ -1,8 +1,8 @@
 /* Pure game state, persistence (backward-compatible with sde-arena-save-v2),
    level progression, concept mastery, and Academy tracking. */
 
-import { LEGACY_LESSON_IDS, lessonById, LESSONS } from '../data/curriculum.js';
-import { ACHIEVEMENTS, CONCEPTS, LEVELS, TICKETS } from '../data/office-data.js';
+import { LEGACY_LESSON_IDS, lessonById, LESSONS, moduleById } from '../data/curriculum.js';
+import { ACHIEVEMENTS, CONCEPTS, HR_EMAILS, LEVELS, ROLE_GUIDE_MODULES, TICKETS } from '../data/office-data.js';
 
 export const SAVE_KEY = 'sde-arena-save-v2';
 
@@ -51,6 +51,19 @@ export function freshState() {
     streakDays: 0,
     lastStandupDay: 0,
     flashcardsMastered: [],
+    duoLevel: 0,
+    duo: {
+      tim: { xp: 0, tasks: 0, interviewLv: -1 },
+      dale: { xp: 0, tasks: 0, interviewLv: -1 },
+    },
+    charPos: {
+      tim: { x: 245, y: 315 },
+      dale: { x: 348, y: 315 },
+    },
+    hrInbox: [
+      { ...HR_EMAILS[0], read: false, acked: false, time: '9:00 AM' },
+      { ...HR_EMAILS[1], read: false, acked: false, time: '9:02 AM' },
+    ],
   };
 }
 
@@ -70,7 +83,7 @@ export function shuffle(arr) {
 }
 
 export function buildQueue(state) {
-  const lv = levelIdxFor(state.xp);
+  const lv = currentRoleIdx(state);
   let pool = TICKETS.filter(t => t.lv === lv);
   if (lv > 0) pool = pool.concat(TICKETS.filter(t => t.lv === lv - 1).slice(0, 1));
   state.queue = shuffle(pool);
@@ -94,6 +107,19 @@ export function migrateAndHydrate(rawJson) {
   if (typeof s.warRoomWins !== 'number') s.warRoomWins = 0;
   if (typeof s.streakDays !== 'number') s.streakDays = 0;
   if (typeof s.lastStandupDay !== 'number') s.lastStandupDay = 0;
+  if (typeof s.duoLevel !== 'number') s.duoLevel = levelIdxFor(s.xp);
+  if (!s.duo || !s.duo.tim || !s.duo.dale) {
+    s.duo = {
+      tim: { xp: Math.floor(s.xp / 2), tasks: 0, interviewLv: s.duoLevel - 1 },
+      dale: { xp: Math.ceil(s.xp / 2), tasks: 0, interviewLv: s.duoLevel - 1 },
+    };
+  }
+  if (!s.charPos || !s.charPos.tim || !s.charPos.dale) {
+    s.charPos = { tim: { x: 245, y: 315 }, dale: { x: 348, y: 315 } };
+  }
+  if (!Array.isArray(s.hrInbox) || !s.hrInbox.length) {
+    s.hrInbox = freshState().hrInbox;
+  }
   (s.stats.lessonsRead || []).forEach(idx => {
     const id = LEGACY_LESSON_IDS[idx];
     if (id && !s.academyDone.includes(id)) s.academyDone.push(id);
@@ -167,7 +193,6 @@ export function recordConcept(state, term) {
 export function completeAcademyLesson(state, lessonId) {
   const lesson = lessonById(lessonId);
   if (!lesson) return { fresh: false, xp: 0, promoted: false, badges: [] };
-  const before = levelIdxFor(state.xp);
   const badges = [];
   let fresh = false;
   if (!state.academyDone.includes(lesson.id)) {
@@ -183,13 +208,12 @@ export function completeAcademyLesson(state, lessonId) {
     if (cnt >= 10) { const b = awardBadge(state, 'diagram_reader'); if (b) badges.push(b); }
     if (cnt >= 25) { const b = awardBadge(state, 'systems_thinker'); if (b) badges.push(b); }
   }
-  return { fresh, xp: fresh ? 5 : 0, promoted: levelIdxFor(state.xp) > before, badges };
+  return { fresh, xp: fresh ? 5 : 0, promoted: checkJointPromotion(state).promoted, badges };
 }
 
 export function passAcademyQuiz(state, lessonId) {
   const lesson = lessonById(lessonId);
   if (!lesson) return { fresh: false, xp: 0, promoted: false, badges: [] };
-  const before = levelIdxFor(state.xp);
   const badges = [];
   let fresh = false;
   if (!state.academyQuiz.includes(lesson.id)) {
@@ -203,7 +227,7 @@ export function passAcademyQuiz(state, lessonId) {
       if (b) badges.push(b);
     }
   }
-  return { fresh, xp: fresh ? 5 : 0, promoted: levelIdxFor(state.xp) > before, badges };
+  return { fresh, xp: fresh ? 5 : 0, promoted: checkJointPromotion(state).promoted, badges };
 }
 
 export function conceptOf(title) {
@@ -211,7 +235,6 @@ export function conceptOf(title) {
 }
 
 export function completeWhiteboard(state, promptId) {
-  const before = levelIdxFor(state.xp);
   const badges = [];
   let fresh = false;
   if (!state.whiteboardDone.includes(promptId)) {
@@ -219,27 +242,27 @@ export function completeWhiteboard(state, promptId) {
     state.xp += 15;
     state.todayXp += 15;
     state.rep = Math.min(100, state.rep + 4);
+    recordDuoTask(state, state.persona, 15);
     fresh = true;
     const b = awardBadge(state, 'whiteboard_architect');
     if (b) badges.push(b);
   }
-  return { fresh, xp: fresh ? 15 : 0, promoted: levelIdxFor(state.xp) > before, badges };
+  return { fresh, xp: fresh ? 15 : 0, promoted: checkJointPromotion(state).promoted, badges };
 }
 
 export function completeWarRoom(state) {
-  const before = levelIdxFor(state.xp);
   const badges = [];
   state.warRoomWins = (state.warRoomWins || 0) + 1;
   state.xp += 25;
   state.todayXp += 25;
   state.rep = Math.min(100, state.rep + 6);
+  recordDuoTask(state, state.persona, 25);
   const b = awardBadge(state, 'war_room_commander');
   if (b) badges.push(b);
-  return { xp: 25, rep: 6, promoted: levelIdxFor(state.xp) > before, badges };
+  return { xp: 25, rep: 6, promoted: checkJointPromotion(state).promoted, badges };
 }
 
 export function recordStandupFlashcard(state, term, known) {
-  const before = levelIdxFor(state.xp);
   const badges = [];
   let xp = 0;
   if (known && term && !state.flashcardsMastered.includes(term)) {
@@ -256,7 +279,7 @@ export function recordStandupFlashcard(state, term, known) {
       if (b) badges.push(b);
     }
   }
-  return { xp, streak: state.streakDays, promoted: levelIdxFor(state.xp) > before, badges };
+  return { xp, streak: state.streakDays, promoted: checkJointPromotion(state).promoted, badges };
 }
 
 export function unlockedCollectibles(state) {
@@ -268,4 +291,98 @@ export function unlockedCollectibles(state) {
   if (state.badges.includes('systems_thinker') || levelIdxFor(state.xp) >= 3) list.push('mech_kb');
   if (state.won || levelIdxFor(state.xp) >= 5) list.push('principal_plaque');
   return list;
+}
+
+export const DUO_TASKS_PER_LEVEL = 5;
+
+export function currentRoleIdx(state) {
+  return Math.max(0, Math.min(LEVELS.length - 1, state.duoLevel || 0));
+}
+
+export function roleModulesStatus(state, lv = currentRoleIdx(state)) {
+  const modIds = ROLE_GUIDE_MODULES[lv] || [];
+  const modules = modIds.map(id => {
+    const m = moduleById(id);
+    const prog = academyModuleProgress(state, id);
+    return {
+      id,
+      title: m ? m.t : id,
+      done: prog.done,
+      total: prog.total,
+      complete: prog.total > 0 && prog.done >= prog.total,
+    };
+  });
+  return {
+    modules,
+    doneCount: modules.filter(m => m.complete).length,
+    totalCount: modules.length,
+    allDone: modules.every(m => m.complete),
+  };
+}
+
+export function recordDuoTask(state, who = state.persona, xpGain = 0) {
+  const id = who === 'dale' ? 'dale' : 'tim';
+  if (!state.duo?.[id]) return;
+  state.duo[id].tasks += 1;
+  state.duo[id].xp += xpGain;
+}
+
+export function passDuoInterview(state, who = state.persona) {
+  const id = who === 'dale' ? 'dale' : 'tim';
+  const curLv = Math.min(LEVELS.length - 2, state.duoLevel || 0);
+  state.duo[id].interviewLv = Math.max(state.duo[id].interviewLv, curLv);
+  return checkJointPromotion(state);
+}
+
+export function duoReadyStatus(state) {
+  const curLv = currentRoleIdx(state);
+  const maxLv = LEVELS.length - 1;
+  const atMax = curLv >= maxLv;
+  const reqXp = atMax ? LEVELS[maxLv].xp : LEVELS[curLv + 1].xp;
+  const reqTasks = (curLv + 1) * DUO_TASKS_PER_LEVEL;
+  const tim = state.duo?.tim || { tasks: 0, interviewLv: -1 };
+  const dale = state.duo?.dale || { tasks: 0, interviewLv: -1 };
+  const guide = roleModulesStatus(state, curLv);
+  return {
+    curLv,
+    atMax,
+    reqXp,
+    xpOk: state.xp >= reqXp,
+    reqTasks,
+    timTasksOk: tim.tasks >= reqTasks,
+    daleTasksOk: dale.tasks >= reqTasks,
+    timInterviewOk: tim.interviewLv >= curLv,
+    daleInterviewOk: dale.interviewLv >= curLv,
+    timTasks: tim.tasks,
+    daleTasks: dale.tasks,
+    guide,
+    modulesOk: guide.allDone,
+  };
+}
+
+export function checkJointPromotion(state) {
+  const st = duoReadyStatus(state);
+  if (st.atMax) return { promoted: false, newLevel: st.curLv };
+  if (st.xpOk && st.timTasksOk && st.daleTasksOk && st.timInterviewOk && st.daleInterviewOk && st.modulesOk) {
+    state.duoLevel = st.curLv + 1;
+    buildQueue(state);
+    return { promoted: true, newLevel: state.duoLevel };
+  }
+  return { promoted: false, newLevel: st.curLv };
+}
+
+export function pushRandomHrEmail(state, timeLabel = '10:30 AM') {
+  const seen = new Set((state.hrInbox || []).map(m => m.id));
+  const unseen = HR_EMAILS.filter(m => !seen.has(m.id));
+  const pool = unseen.length ? unseen : HR_EMAILS;
+  const pick = pool[Math.floor(Math.random() * pool.length)];
+  const mail = {
+    ...pick,
+    uid: `${pick.id}-${Date.now()}-${Math.floor(Math.random() * 999)}`,
+    read: false,
+    acked: false,
+    time: timeLabel,
+  };
+  state.hrInbox = [mail, ...(state.hrInbox || [])].slice(0, 14);
+  return mail;
 }
