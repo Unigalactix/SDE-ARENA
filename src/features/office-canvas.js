@@ -502,18 +502,32 @@ export function drawOfficeScene(ctx, cv, state, world, opts) {
     placard('RECEPTION', 112, 355, 0);
   });
 
-  // Bullpen Desk Pods
+  // Bullpen Desk Pods + Bookcase, Filing Cabinets & Coat Rack
   addIsoDesk(245, 355, 'YOUR DESK', true, 2);
   addIsoDesk(470, 355, 'RENEE · QA', false, 5);
+  addIsoDesk(642, 346, 'DEVON · OPS', false, 8);
+  addIsoDesk(356, 472, 'CHLOE · UX', false, 6);
+  addIsoDesk(545, 476, 'PRIYA · DATA', false, 9);
   if (of.desks >= 3) addIsoDesk(690, 470, 'OMAR · ARCH', false, 3);
   if (of.desks >= 4) addIsoDesk(262, 470, 'KEV · DEV', false, 7);
 
-  // Break Room: Vending Machines, Coffee Counter + Steam, Fridge, Water Cooler, Bistro Table
+  // Reception waiting sofa, bookcase & filing cabinets
+  pushItem(68 + 388, () => {
+    isoBox(24, 382, 32, 74, 18, '#7A7D82', '#5F6368', '#4A4E52', 1.5);
+    isoBox(24, 382, 10, 74, 32, '#7A7D82', '#5F6368', '#4A4E52', 1.4);
+  });
+  pushItem(305 + 258, () => {
+    isoBox(294, 248, 48, 22, 46, '#B88554', '#94653B', '#7A502C', 1.5); // Bullpen bookcase
+    isoBox(350, 248, 26, 22, 38, '#5A626A', '#434A51', '#31363B', 1.4); // Filing cabinet
+  });
+
+  // Break Room: Vending Machines, Upper Kitchen Cabinets, Coffee Counter + Steam, Fridge, Water Cooler, Bistro Tables
   pushItem(860 + 310, () => {
     isoBox(764, 268, 34, 26, 58, '#5A626A', '#3B424A', '#2B3036', 1.6);
     isoBox(804, 268, 34, 26, 58, '#8FB8DE', '#6994BC', '#52799E', 1.6);
     isoBox(846, 296, 86, 36, 26, '#D4A878', '#AD7D4D', '#8C6038', 1.6);
     isoBox(854, 302, 22, 18, 40, '#5A626A', '#3E454C', '#2B3036', 1.3);
+    isoBox(886, 300, 24, 18, 38, '#EAE4D6', '#CEC7B8', '#B5AE9F', 1.3); // Microwave
     const stPt = P(865, 310, 44);
     ctx.strokeStyle = '#6E747B'; ctx.lineWidth = 1.6;
     for (let st = 0; st < 2; st++) {
@@ -526,6 +540,14 @@ export function drawOfficeScene(ctx, cv, state, world, opts) {
     isoBox(790, 336, 14, 14, 50, '#BBD8F2', '#8FB8DE', '#6C98C2', 1.3);
   });
 
+  // Copy Station paper stacks beside Printer
+  pushItem(590 + 530, () => {
+    isoBox(566, 514, 48, 36, 30, '#F4F1EA', '#D4CFC3', '#B8B2A5', 1.6);
+    isoBox(574, 520, 32, 24, 36, '#5A626A', '#414850', '#2E3339', 1.3);
+    isoBox(620, 524, 22, 22, 18, '#CFA06E', '#AD7D4D', '#8C6038', 1.3);
+    placard('COPY STATION', 592, 566, 0);
+  });
+
   // Break Room Bistro Table + Sofa
   pushItem(838 + 412, () => {
     isoBox(822, 395, 36, 36, 20, '#D4A878', '#AD7D4D', '#8C6038', 1.4);
@@ -535,12 +557,6 @@ export function drawOfficeScene(ctx, cv, state, world, opts) {
       isoBox(792, 464, 96, 40, 18, '#8FB8DE', '#6D9AC2', '#5780A6', 1.6);
       isoBox(792, 464, 96, 12, 32, '#8FB8DE', '#6D9AC2', '#5780A6', 1.5);
     }
-  });
-
-  // Copier / Printer
-  pushItem(590 + 530, () => {
-    isoBox(566, 514, 48, 36, 30, '#F4F1EA', '#D4CFC3', '#B8B2A5', 1.6);
-    isoBox(574, 520, 32, 24, 36, '#5A626A', '#414850', '#2E3339', 1.3);
   });
 
   // Potted Ficus Plants

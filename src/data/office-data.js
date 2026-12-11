@@ -107,6 +107,46 @@ export const CAST = [
       'The Server Room health check is free XP once a day — and keeps the 3 AM pager quiet.',
     ],
   },
+  {
+    id: 'priya', name: 'Priya', role: 'Data Platform Lead',
+    home: { x: 545, y: 476 }, stationary: false,
+    hair: '#1e191c', hairStyle: 'wavy', skin: '#b97b56', shirt: '#4B828E', tie: null, pants: '#2F3640', outfit: 'blazer', clipboard: true, glasses: false, mood: 'smile',
+    lines: [
+      'Model your data in 3NF for OLTP integrity, then project Star Schemas for fast analytics.',
+      'Before adding an index, check cardinality and read-vs-write amplification first.',
+      'The Data Modeling & SQL track has live Join and MVCC sandboxes — try toggling REPEATABLE READ!',
+    ],
+  },
+  {
+    id: 'marcus', name: 'Marcus', role: 'Site Reliability Engineer',
+    home: { x: 780, y: 196 }, stationary: false,
+    hair: '#221d1a', hairStyle: 'curly', skin: '#8a593c', shirt: '#526A7E', tie: null, pants: '#2C313A', outfit: 'hoodie', beard: true, glasses: false, mood: 'smile',
+    lines: [
+      'Alert on SLO burn rates, never noisy CPU spikes. Your sleep schedule will thank you.',
+      'Untested disaster recovery is just a hopeful rumor — run the 60-second War Room drill!',
+      'Keep rollback under 60 seconds and feature flags ready on every risky launch.',
+    ],
+  },
+  {
+    id: 'chloe', name: 'Chloe', role: 'Frontend & UX Architect',
+    home: { x: 356, y: 472 }, stationary: false,
+    hair: '#a64d32', hairStyle: 'bob', skin: '#f1ccb0', shirt: '#5F8F6E', tie: null, pants: '#3E434D', outfit: 'cardigan', scarf: '#E8B44B', glasses: false, mood: 'smile',
+    lines: [
+      'Every extra click in an incident UI costs precious minutes — design for clarity under stress.',
+      'Test desktop ultrawide AND 390px mobile early so responsive layouts never overflow.',
+      'Have you tried the Interactive System Design Whiteboard Lab in the Conference Room yet?',
+    ],
+  },
+  {
+    id: 'devon', name: 'Devon', role: 'DevOps & Cloud Engineer',
+    home: { x: 642, y: 346 }, stationary: false,
+    hair: '#4a3726', hairStyle: 'short', skin: '#e8bfa0', shirt: '#6C7D99', tie: '#8C4A3B', pants: '#3A3E48', outfit: 'vest', glasses: false, mood: 'smirk',
+    lines: [
+      'If a cloud change was clicked in the portal and not in Git, it does not exist.',
+      'Canary at 10%, watch 5xx and p95, and automate rollback before you even touch coffee.',
+      'Private Endpoints + Managed Identity eliminate static DB passwords across every environment.',
+    ],
+  },
 ];
 
 export const AMBIENT_LINES = [
