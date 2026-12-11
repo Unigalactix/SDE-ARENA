@@ -196,6 +196,9 @@ test('Solid wall collision, doorway-only BFS pathfinding & 4-angle isometric rot
   assert.equal(cellBlocked(Math.floor(150 / 20), Math.floor(245 / 20)), false, 'Mitch doorway must stay open');
   assert.equal(cellBlocked(Math.floor(285 / 20), Math.floor(120 / 20)), true, 'Mitch/Conference dividing wall must block');
   assert.equal(cellBlocked(Math.floor(460 / 20), Math.floor(230 / 20)), false, 'Conference doorway must stay open');
+  assert.equal(cellBlocked(Math.floor(800 / 20), Math.floor(270 / 20)), false, 'Server Room doorway must NOT be blocked by vending machines');
+  assert.equal(cellBlocked(Math.floor(820 / 20), Math.floor(470 / 20)), true, 'Cafe <-> HR solid dividing wall must block');
+  assert.equal(cellBlocked(Math.floor(746 / 20), Math.floor(535 / 20)), false, 'HR Annex doorway must stay open');
 
   const path = routePath(245, 315, 800, 178);
   assert.ok(path.length >= 2);
