@@ -1,0 +1,17 @@
+{
+  "name": "Somehow We Manage — SDET to Principal",
+  "short_name": "SomehowWeManage",
+  "description": "Workplace-comedy engineering career simulator & 90-topic animated visual SDE learning guide with interactive sandboxes.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#8B9A7B",
+  "theme_color": "#8B9A7B",
+  "icons": [
+    {
+      "src": "./assets/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

@@ -1,10 +1,12 @@
-/* 2D Vector Cartoon Casual-Game Character Illustrations (Canvas 2D).
-   Consistent dark charcoal (#1A1A1A) ink outlines, flat cel-shading, slightly oversized
-   expressive heads, distinct noses, expressive cartoon eyes & eyebrows, and lively motion. */
+/* 2D Isometric Architectural-Illustration Character Renderer (Canvas 2D).
+   Clean human proportions matching editorial isometric cutaway office art:
+   - Refined oval head, sloped tailored shoulders, crisp 1.6px #23201E ink linework
+   - Flat cel-shaded business-casual attire (blazers, cardigans, button-downs, ties)
+   - Expressive blinking, typing, waving, coffee mug sipping, and smooth 4-dir walking. */
 
-const INK = '#1A1A1A';
+const INK = '#23201E';
 
-function roundRect(ctx, x, y, w, h, r, fill, stroke = INK, lw = 2) {
+function roundRect(ctx, x, y, w, h, r, fill, stroke = INK, lw = 1.6) {
   ctx.beginPath();
   ctx.roundRect(x, y, w, h, r);
   if (fill) { ctx.fillStyle = fill; ctx.fill(); }
@@ -30,195 +32,228 @@ export function drawHumanCharacter(ctx, x, y, style, opts = {}) {
   ctx.translate(x, y);
   ctx.scale(scale, scale);
 
-  // Flat cartoon ground shadow
-  ctx.fillStyle = 'rgba(26, 26, 26, 0.22)';
+  // Soft isometric ground shadow
+  ctx.fillStyle = 'rgba(35, 32, 30, 0.18)';
   ctx.beginPath();
-  ctx.ellipse(0, 15, moving ? 14 : 16, 5.2, 0, 0, Math.PI * 2);
+  ctx.ellipse(0, 15.5, moving ? 12 : 13.5, 4.6, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  const swing = moving ? Math.sin(walkPhase) * 7.5 : 0;
-  const lean = moving ? (dir === 'left' ? -0.06 : dir === 'right' ? 0.06 : 0) : 0;
+  const swing = moving ? Math.sin(walkPhase) * 6.5 : 0;
+  const lean = moving ? (dir === 'left' ? -0.05 : dir === 'right' ? 0.05 : 0) : 0;
   const bob = moving
-    ? Math.abs(Math.sin(walkPhase)) * 3.6
-    : Math.sin(tsec * 2.6 + seed * 1.3) * 0.9;
+    ? Math.abs(Math.sin(walkPhase)) * 2.8
+    : Math.sin(tsec * 2.4 + seed * 1.3) * 0.65;
   ctx.translate(0, -bob);
   if (lean) ctx.rotate(lean);
 
-  // Legs with ink outline + shoes
+  // Tailored trousers / pencil skirt + shoes
   const legL = seated ? 0 : swing;
   const legR = seated ? 0 : -swing;
   const drawLeg = (ox, dx) => {
-    const fy = seated ? 8.5 : 11;
-    ctx.strokeStyle = INK; ctx.lineWidth = 8.4; ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.moveTo(ox, 1); ctx.lineTo(ox + dx * 0.55, fy); ctx.stroke();
-    ctx.strokeStyle = style.pants || '#3C424A'; ctx.lineWidth = 4.6;
-    ctx.beginPath(); ctx.moveTo(ox, 1); ctx.lineTo(ox + dx * 0.55, fy); ctx.stroke();
-    ctx.fillStyle = '#2B2420'; ctx.strokeStyle = INK; ctx.lineWidth = 1.6;
-    ctx.beginPath(); ctx.ellipse(ox + dx * 0.55, fy + 2, 4.4, 2.4, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    const fy = seated ? 9 : 12.5;
+    ctx.strokeStyle = INK; ctx.lineWidth = 6.2; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(ox, 1.5); ctx.lineTo(ox + dx * 0.55, fy); ctx.stroke();
+    ctx.strokeStyle = style.skirt ? style.skin : (style.pants || '#3C424A'); ctx.lineWidth = 3.5;
+    ctx.beginPath(); ctx.moveTo(ox, 1.5); ctx.lineTo(ox + dx * 0.55, fy); ctx.stroke();
+    ctx.fillStyle = '#2E2622'; ctx.strokeStyle = INK; ctx.lineWidth = 1.25;
+    ctx.beginPath(); ctx.ellipse(ox + dx * 0.55 + (dir === 'left' ? -1 : 1), fy + 1.8, 3.7, 1.9, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
   };
-  drawLeg(-4.6, legL);
-  drawLeg(4.6, legR);
-
-  // Lively arms with crisp ink outlines
-  const armSwing = moving ? -swing * 0.85 : 0;
-  const typeL = typing && !moving ? Math.sin(tsec * 13 + seed) * 2.2 : 0;
-  const typeR = typing && !moving ? Math.cos(tsec * 13 + seed) * 2.2 : 0;
-  const waveAngle = waving && !moving ? Math.sin(tsec * 9 + seed) * 4.5 : 0;
-
-  const lx = -13.5 - armSwing * 0.45;
-  const ly = -3 + armSwing * 0.4 + typeL;
-  const rx = waving ? 16 + waveAngle * 0.5 : 13.5 + armSwing * 0.45;
-  const ry = waving ? -21 + waveAngle : -3 - armSwing * 0.4 + typeR;
-
-  const drawArm = (sx, sy, ex, ey) => {
-    ctx.strokeStyle = INK; ctx.lineWidth = 8; ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(ex, ey); ctx.stroke();
-    ctx.strokeStyle = style.shirt; ctx.lineWidth = 4.4;
-    ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(ex, ey); ctx.stroke();
-    ctx.fillStyle = style.skin; ctx.strokeStyle = INK; ctx.lineWidth = 1.6;
-    ctx.beginPath(); ctx.arc(ex, ey + 0.8, 3.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-  };
-  drawArm(-9.5, -15, lx, ly);
-  drawArm(9.5, -15, rx, ry);
-
-  // Flat cel-shaded coffee mug prop
-  if (mug) {
-    const sip = !moving && Math.sin(tsec * 1.4 + seed) > 0.72 ? -3.5 : 0;
-    roundRect(ctx, rx - 1, ry - 4.5 + sip, 7.5, 8, 2, '#F4F1EA', INK, 1.6);
-    ctx.strokeStyle = INK; ctx.lineWidth = 1.5;
-    ctx.strokeRect(rx + 6.5, ry - 2.5 + sip, 2.5, 3.8);
+  drawLeg(-3.5, legL);
+  drawLeg(3.5, legR);
+  if (style.skirt) {
+    ctx.fillStyle = style.pants || '#5A626A'; ctx.strokeStyle = INK; ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(-7.8, -0.5); ctx.lineTo(7.8, -0.5); ctx.lineTo(8.8, 7.5); ctx.lineTo(-8.8, 7.5);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
   }
 
-  // Torso (flat cel-shaded business-casual attire with crisp ink outline)
-  roundRect(ctx, -11.5, -19, 23, 21.5, 6.5, style.shirt, INK, 2.1);
-  // Subtle cel-shade right shadow strip
-  ctx.fillStyle = 'rgba(26, 26, 26, 0.12)';
-  ctx.beginPath(); ctx.roundRect(3, -17.5, 7, 18.5, 4); ctx.fill();
+  // Natural bent arms + typing/waving
+  const armSwing = moving ? -swing * 0.8 : 0;
+  const typeL = typing && !moving ? Math.sin(tsec * 13 + seed) * 1.6 : 0;
+  const typeR = typing && !moving ? Math.cos(tsec * 13 + seed) * 1.6 : 0;
+  const waveAngle = waving && !moving ? Math.sin(tsec * 9 + seed) * 3.8 : 0;
 
-  // Crisp collar + tie
+  const lx = -10.8 - armSwing * 0.4;
+  const ly = -2.5 + armSwing * 0.35 + typeL;
+  const rx = waving ? 13.5 + waveAngle * 0.45 : 10.8 + armSwing * 0.4;
+  const ry = waving ? -19.5 + waveAngle : -2.5 - armSwing * 0.35 + typeR;
+
+  const drawArm = (sx, sy, ex, ey) => {
+    ctx.strokeStyle = INK; ctx.lineWidth = 6.2; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(ex, ey); ctx.stroke();
+    ctx.strokeStyle = style.shirt; ctx.lineWidth = 3.5;
+    ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(ex, ey); ctx.stroke();
+    ctx.fillStyle = style.skin; ctx.strokeStyle = INK; ctx.lineWidth = 1.25;
+    ctx.beginPath(); ctx.arc(ex, ey + 0.6, 2.4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  };
+  drawArm(-7.6, -15.5, lx, ly);
+  drawArm(7.6, -15.5, rx, ry);
+
+  // Coffee mug or clipboard prop
+  if (mug) {
+    const sip = !moving && Math.sin(tsec * 1.4 + seed) > 0.72 ? -3 : 0;
+    roundRect(ctx, rx - 1, ry - 4 + sip, 6.2, 6.8, 1.8, '#F4F1EA', INK, 1.3);
+    ctx.strokeStyle = INK; ctx.lineWidth = 1.2;
+    ctx.strokeRect(rx + 5.2, ry - 2.2 + sip, 2, 3.2);
+  } else if (style.clipboard && !moving) {
+    roundRect(ctx, rx - 2.5, ry - 5, 7.5, 9.5, 1.5, '#A67248', INK, 1.2);
+    roundRect(ctx, rx - 1.3, ry - 3.5, 5.1, 6.5, 0.8, '#F7F4EC', null, 0);
+  }
+
+  // Tailored sloped-shoulder torso (editorial office illustration silhouette)
+  ctx.fillStyle = style.shirt; ctx.strokeStyle = INK; ctx.lineWidth = 1.65;
+  ctx.beginPath();
+  ctx.moveTo(-7.2, -18.5);
+  ctx.quadraticCurveTo(0, -20.5, 7.2, -18.5);
+  ctx.quadraticCurveTo(9.8, -17.5, 9.2, -12);
+  ctx.lineTo(8.2, 2);
+  ctx.quadraticCurveTo(0, 3.5, -8.2, 2);
+  ctx.lineTo(-9.2, -12);
+  ctx.quadraticCurveTo(-9.8, -17.5, -7.2, -18.5);
+  ctx.closePath();
+  ctx.fill();
+  ctx.save();
+  ctx.clip();
+  ctx.fillStyle = 'rgba(35, 32, 30, 0.11)';
+  ctx.fillRect(2, -20, 9, 25);
+  ctx.restore();
+  ctx.stroke();
+
+  // Waist belt & brass buckle on buttondowns / vests
+  if (!style.skirt && style.outfit !== 'suit') {
+    roundRect(ctx, -8.2, -0.8, 16.4, 2.8, 1, '#3B2D23', INK, 1);
+    roundRect(ctx, -1.6, -1, 3.2, 3.1, 0.6, '#E8C066', INK, 0.9);
+  }
+
+  // Outfit-specific details: suit lapels, cardigan open blouse, vest V-neck, collar & tie
   if (dir !== 'up') {
-    ctx.fillStyle = '#F4F1EA'; ctx.strokeStyle = INK; ctx.lineWidth = 1.3;
-    ctx.beginPath();
-    ctx.moveTo(-6, -18.5); ctx.lineTo(0, -12.5); ctx.lineTo(-1, -18.5); ctx.closePath(); ctx.fill(); ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(6, -18.5); ctx.lineTo(0, -12.5); ctx.lineTo(1, -18.5); ctx.closePath(); ctx.fill(); ctx.stroke();
+    if (style.outfit === 'suit') {
+      // Crisp white dress shirt V + tailored blazer lapels
+      ctx.fillStyle = '#F7F4EC'; ctx.strokeStyle = INK; ctx.lineWidth = 1.1;
+      ctx.beginPath(); ctx.moveTo(-4.8, -18.8); ctx.lineTo(0, -8.5); ctx.lineTo(4.8, -18.8); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = style.shirt;
+      ctx.beginPath(); ctx.moveTo(-5.8, -18.5); ctx.lineTo(-3.2, -10.5); ctx.lineTo(-7.2, -13.5); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(5.8, -18.5); ctx.lineTo(3.2, -10.5); ctx.lineTo(7.2, -13.5); ctx.closePath(); ctx.fill(); ctx.stroke();
+    } else if (style.outfit === 'cardigan') {
+      // Open cardigan showing light inner blouse
+      ctx.fillStyle = '#F7F4EC'; ctx.strokeStyle = INK; ctx.lineWidth = 1.1;
+      ctx.beginPath(); ctx.moveTo(-3.6, -18.5); ctx.lineTo(3.6, -18.5); ctx.lineTo(2.6, 1.5); ctx.lineTo(-2.6, 1.5); ctx.closePath(); ctx.fill(); ctx.stroke();
+    } else {
+      ctx.fillStyle = '#F7F4EC'; ctx.strokeStyle = INK; ctx.lineWidth = 1.1;
+      ctx.beginPath(); ctx.moveTo(-4.4, -18.5); ctx.lineTo(0, -12.8); ctx.lineTo(4.4, -18.5); ctx.closePath(); ctx.fill(); ctx.stroke();
+    }
     if (style.tie) {
-      ctx.fillStyle = style.tie; ctx.strokeStyle = INK; ctx.lineWidth = 1.3;
+      ctx.fillStyle = style.tie; ctx.strokeStyle = INK; ctx.lineWidth = 1.1;
       ctx.beginPath();
-      ctx.moveTo(-2, -13.5); ctx.lineTo(2, -13.5); ctx.lineTo(2.8, -3.5); ctx.lineTo(0, -0.5); ctx.lineTo(-2.8, -3.5);
+      ctx.moveTo(-1.5, -14.2); ctx.lineTo(1.5, -14.2); ctx.lineTo(2.1, -3.5); ctx.lineTo(0, -0.8); ctx.lineTo(-2.1, -3.5);
       ctx.closePath(); ctx.fill(); ctx.stroke();
     }
   }
 
-  // Slightly oversized semi-caricatured cartoon head + ears
-  const faceX = dir === 'left' ? -2.2 : dir === 'right' ? 2.2 : 0;
-  ctx.fillStyle = style.skin; ctx.strokeStyle = INK; ctx.lineWidth = 1.8;
-  ctx.beginPath(); ctx.arc(-11.8, -30.5, 2.9, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-  ctx.beginPath(); ctx.arc(11.8, -30.5, 2.9, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  // Realistic neck + refined oval editorial head (natural 3/4 isometric scale)
+  roundRect(ctx, -2.6, -22.5, 5.2, 5, 2, style.skin, INK, 1.3);
+  const faceX = dir === 'left' ? -1.8 : dir === 'right' ? 1.8 : 0;
 
-  ctx.fillStyle = style.skin; ctx.strokeStyle = INK; ctx.lineWidth = 2.2;
-  ctx.beginPath(); ctx.arc(0, -31.5, 12.2, 0, Math.PI * 2); ctx.fill();
-  // Flat cel-shade shadow crescent along lower-right jaw
+  ctx.fillStyle = style.skin; ctx.strokeStyle = INK; ctx.lineWidth = 1.4;
+  ctx.beginPath(); ctx.arc(-8.5, -29.2, 2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.arc(8.5, -29.2, 2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+  ctx.fillStyle = style.skin; ctx.strokeStyle = INK; ctx.lineWidth = 1.7;
+  ctx.beginPath(); ctx.ellipse(0, -29.8, 8.6, 9.6, 0, 0, Math.PI * 2); ctx.fill();
   ctx.save();
   ctx.clip();
-  ctx.fillStyle = 'rgba(110, 71, 48, 0.13)';
-  ctx.beginPath(); ctx.arc(5, -27, 11.5, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = 'rgba(110, 71, 48, 0.12)';
+  ctx.beginPath(); ctx.ellipse(4.5, -26.5, 8.2, 9, 0, 0, Math.PI * 2); ctx.fill();
   ctx.restore();
-  ctx.strokeStyle = INK; ctx.lineWidth = 2.2;
-  ctx.beginPath(); ctx.arc(0, -31.5, 12.2, 0, Math.PI * 2); ctx.stroke();
+  ctx.strokeStyle = INK; ctx.lineWidth = 1.7;
+  ctx.beginPath(); ctx.ellipse(0, -29.8, 8.6, 9.6, 0, 0, Math.PI * 2); ctx.stroke();
 
-  // Hair silhouettes with bold 2D cartoon ink outlines
-  ctx.fillStyle = style.hair; ctx.strokeStyle = INK; ctx.lineWidth = 2;
+  // Clean editorial hairstyles
+  ctx.fillStyle = style.hair; ctx.strokeStyle = INK; ctx.lineWidth = 1.5;
   if (style.hairStyle === 'bob') {
-    ctx.beginPath(); ctx.arc(0, -35.5, 12.6, Math.PI * 0.94, Math.PI * 2.06); ctx.closePath(); ctx.fill(); ctx.stroke();
-    roundRect(ctx, -13, -34, 4.4, 13.5, 2.2, style.hair, INK, 1.8);
-    roundRect(ctx, 8.6, -34, 4.4, 13.5, 2.2, style.hair, INK, 1.8);
+    ctx.beginPath(); ctx.ellipse(0, -33.6, 9.2, 7.2, 0, Math.PI * 0.92, Math.PI * 2.08); ctx.closePath(); ctx.fill(); ctx.stroke();
+    roundRect(ctx, -9.8, -32, 3.3, 12.5, 1.8, style.hair, INK, 1.35);
+    roundRect(ctx, 6.5, -32, 3.3, 12.5, 1.8, style.hair, INK, 1.35);
   } else if (style.hairStyle === 'bun') {
-    ctx.beginPath(); ctx.arc(0, -47, 5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-    ctx.beginPath(); ctx.arc(0, -36.5, 12.3, Math.PI * 0.98, Math.PI * 2.02); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.arc(0, -41.5, 3.8, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(0, -34.2, 9, 6.5, 0, Math.PI * 0.96, Math.PI * 2.04); ctx.closePath(); ctx.fill(); ctx.stroke();
   } else if (style.hairStyle === 'shaggy') {
-    ctx.beginPath(); ctx.arc(0, -36, 12.6, Math.PI * 0.95, Math.PI * 2.05); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(0, -34, 9.3, 6.8, 0, Math.PI * 0.94, Math.PI * 2.06); ctx.fill(); ctx.stroke();
     ctx.beginPath();
-    ctx.moveTo(-10, -38); ctx.quadraticCurveTo(-2, -34.5, 4, -38.8); ctx.quadraticCurveTo(9, -35.5, 11, -38);
-    ctx.lineTo(10, -43); ctx.lineTo(-10, -43); ctx.closePath(); ctx.fill();
+    ctx.moveTo(-7.8, -35); ctx.quadraticCurveTo(-1.5, -32.2, 3, -35.6); ctx.quadraticCurveTo(6.5, -33, 8.4, -35);
+    ctx.lineTo(7.5, -39); ctx.lineTo(-7.5, -39); ctx.closePath(); ctx.fill();
+  } else if (style.hairStyle === 'balding') {
+    roundRect(ctx, -9.2, -33.5, 2.5, 6, 1.2, style.hair, INK, 1.2);
+    roundRect(ctx, 6.7, -33.5, 2.5, 6, 1.2, style.hair, INK, 1.2);
   } else if (style.hairStyle === 'parted') {
-    ctx.beginPath(); ctx.arc(0, -36.5, 12.3, Math.PI * 0.98, Math.PI * 2.02); ctx.closePath(); ctx.fill(); ctx.stroke();
-    ctx.strokeStyle = style.skin; ctx.lineWidth = 1.6;
-    ctx.beginPath(); ctx.moveTo(0, -47.5); ctx.lineTo(0, -40.5); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(0, -34.2, 9, 6.6, 0, Math.PI * 0.96, Math.PI * 2.04); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = style.skin; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(-1, -40.5); ctx.lineTo(-1, -35.8); ctx.stroke();
   } else {
-    ctx.beginPath(); ctx.arc(0, -36.5, 12.3, Math.PI * 0.97, Math.PI * 2.03); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(0, -34.2, 9, 6.6, 0, Math.PI * 0.96, Math.PI * 2.04); ctx.closePath(); ctx.fill(); ctx.stroke();
   }
 
-  // Expressive cartoon face (eyes with whites, distinct nose, bold brows & reactions)
+  // Subtle editorial facial features (crisp brows, expressive eyes, small nose & reaction mouth)
   if (dir !== 'up') {
-    const blink = ((tsec + seed * 1.7) % 4.3) > 4.14;
-    const exL = -4.2 + faceX;
-    const exR = 4.2 + faceX;
-    const ey = -31.8;
+    const blink = ((tsec + seed * 1.7) % 4.3) > 4.15;
+    const exL = -3 + faceX;
+    const exR = 3 + faceX;
+    const ey = -30;
 
-    // Bold expressive eyebrows
-    ctx.strokeStyle = INK; ctx.lineWidth = 1.9; ctx.lineCap = 'round';
+    ctx.strokeStyle = INK; ctx.lineWidth = 1.3; ctx.lineCap = 'round';
     ctx.beginPath();
     if (expression === 'surprised') {
-      ctx.moveTo(exL - 2.6, ey - 5); ctx.lineTo(exL + 2.3, ey - 5.8);
-      ctx.moveTo(exR - 2.3, ey - 5.8); ctx.lineTo(exR + 2.6, ey - 5);
+      ctx.moveTo(exL - 1.9, ey - 3.6); ctx.lineTo(exL + 1.6, ey - 4.2);
+      ctx.moveTo(exR - 1.6, ey - 4.2); ctx.lineTo(exR + 1.9, ey - 3.6);
     } else if (expression === 'focused') {
-      ctx.moveTo(exL - 2.6, ey - 4.4); ctx.lineTo(exL + 2.4, ey - 3.4);
-      ctx.moveTo(exR - 2.4, ey - 3.4); ctx.lineTo(exR + 2.6, ey - 4.4);
-    } else if (expression === 'smirk') {
-      ctx.moveTo(exL - 2.5, ey - 4); ctx.lineTo(exL + 2.2, ey - 4.2);
-      ctx.moveTo(exR - 2.2, ey - 5); ctx.lineTo(exR + 2.6, ey - 4.3);
+      ctx.moveTo(exL - 1.9, ey - 3.2); ctx.lineTo(exL + 1.7, ey - 2.5);
+      ctx.moveTo(exR - 1.7, ey - 2.5); ctx.lineTo(exR + 1.9, ey - 3.2);
     } else {
-      ctx.moveTo(exL - 2.4, ey - 4.2); ctx.lineTo(exL + 2.4, ey - 4.5);
-      ctx.moveTo(exR - 2.4, ey - 4.5); ctx.lineTo(exR + 2.4, ey - 4.2);
+      ctx.moveTo(exL - 1.7, ey - 3); ctx.lineTo(exL + 1.7, ey - 3.2);
+      ctx.moveTo(exR - 1.7, ey - 3.2); ctx.lineTo(exR + 1.7, ey - 3);
     }
     ctx.stroke();
 
-    // Cartoon eyes (white sclera + dark pupils + blink)
     if (blink) {
-      ctx.strokeStyle = INK; ctx.lineWidth = 1.8;
       ctx.beginPath();
-      ctx.moveTo(exL - 2.2, ey); ctx.lineTo(exL + 2.2, ey);
-      ctx.moveTo(exR - 2.2, ey); ctx.lineTo(exR + 2.2, ey);
+      ctx.moveTo(exL - 1.6, ey); ctx.lineTo(exL + 1.6, ey);
+      ctx.moveTo(exR - 1.6, ey); ctx.lineTo(exR + 1.6, ey);
       ctx.stroke();
     } else {
-      ctx.fillStyle = '#FFFFFF'; ctx.strokeStyle = INK; ctx.lineWidth = 1.2;
-      ctx.beginPath(); ctx.ellipse(exL, ey, 2.5, 2.7, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      ctx.beginPath(); ctx.ellipse(exR, ey, 2.5, 2.7, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       ctx.fillStyle = INK;
-      ctx.beginPath(); ctx.arc(exL + faceX * 0.25, ey + 0.2, 1.35, 0, Math.PI * 2); ctx.fill();
-      ctx.beginPath(); ctx.arc(exR + faceX * 0.25, ey + 0.2, 1.35, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(exL, ey, 1.35, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(exR, ey, 1.35, 0, Math.PI * 2); ctx.fill();
     }
 
-    // Distinct cartoon nose
-    ctx.strokeStyle = '#7A4F38'; ctx.lineWidth = 1.4;
+    // Subtle nose mark
+    ctx.strokeStyle = '#7A523B'; ctx.lineWidth = 1.1;
     ctx.beginPath();
-    ctx.moveTo(faceX, ey + 1.4); ctx.quadraticCurveTo(faceX + 1.8, ey + 3.4, faceX - 0.3, ey + 3.8);
+    ctx.moveTo(faceX, ey + 1.2); ctx.lineTo(faceX + 0.8, ey + 2.8);
     ctx.stroke();
 
-    // Wire-frame cartoon glasses (Dale, Renee, Omar)
+    // Wire-frame glasses
     if (style.glasses) {
-      ctx.strokeStyle = INK; ctx.lineWidth = 1.6;
-      ctx.strokeRect(exL - 3.6, ey - 3, 7.2, 5.8);
-      ctx.strokeRect(exR - 3.6, ey - 3, 7.2, 5.8);
-      ctx.beginPath(); ctx.moveTo(exL + 3.6, ey - 0.3); ctx.lineTo(exR - 3.6, ey - 0.3); ctx.stroke();
+      ctx.strokeStyle = INK; ctx.lineWidth = 1.25;
+      ctx.strokeRect(exL - 2.5, ey - 2.1, 5, 4.2);
+      ctx.strokeRect(exR - 2.5, ey - 2.1, 5, 4.2);
+      ctx.beginPath(); ctx.moveTo(exL + 2.5, ey); ctx.lineTo(exR - 2.5, ey); ctx.stroke();
     }
 
-    // Expressive cartoon mouth
-    ctx.strokeStyle = INK; ctx.lineWidth = 1.6;
+    // Subtle mouth
+    ctx.strokeStyle = INK; ctx.lineWidth = 1.3;
     ctx.beginPath();
     if (expression === 'surprised') {
       ctx.fillStyle = '#8C352E';
-      ctx.arc(faceX, -24.5, 2.6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.arc(faceX, -24.5, 1.9, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
     } else if (expression === 'smirk') {
-      ctx.moveTo(faceX - 2.6, -24.8);
-      ctx.quadraticCurveTo(faceX + 1, -24.2, faceX + 3.8, -26.4);
+      ctx.moveTo(faceX - 2, -24.8);
+      ctx.quadraticCurveTo(faceX + 0.6, -24.4, faceX + 2.8, -26);
       ctx.stroke();
     } else if (expression === 'focused' || expression === 'neutral') {
-      ctx.moveTo(faceX - 3, -24.8); ctx.lineTo(faceX + 3, -24.8); ctx.stroke();
+      ctx.moveTo(faceX - 2.2, -24.8); ctx.lineTo(faceX + 2.2, -24.8); ctx.stroke();
     } else {
-      ctx.moveTo(faceX - 3.6, -25.6);
-      ctx.quadraticCurveTo(faceX, -22.2, faceX + 3.6, -25.6);
+      ctx.moveTo(faceX - 2.6, -25.2);
+      ctx.quadraticCurveTo(faceX, -22.8, faceX + 2.6, -25.2);
       ctx.stroke();
     }
   }
@@ -230,12 +265,11 @@ export function drawPortrait(canvas, style) {
   if (!canvas) return;
   const ctx = canvas.getContext('2d');
   ctx.clearRect(0, 0, canvas.width, canvas.height);
-  // Solid flat sage-green portrait cutout backdrop
   ctx.fillStyle = '#8B9A7B';
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   drawHumanCharacter(ctx, canvas.width / 2, canvas.height - 6, style, {
     dir: 'down',
     expression: style.mood || 'smile',
-    scale: 1.08,
+    scale: 1.18,
   });
 }

@@ -327,6 +327,10 @@ committed & pushed as `Unigalactix`.
       academy.js             # Animated SVG diagram player (7 templates, moving arrows + labeled packets)
       dsa-sandbox.js         # Interactive 9-structure DSA Visualizer embedded right inside the DSA module
       topic-sandbox.js       # Per-topic live Interactive Visual Sandbox mounted inside EVERY single lesson (all 90 topics)
+      whiteboard-lab.js      # Interactive System Design Whiteboard Lab (URL Shortener, Chat, Enterprise RAG)
+      war-room.js            # 60-Second Live Sev-1 Incident War Room Triage Mini-Game
+      share-card.js          # Shareable 2D Cartoon PNG Career & Mastery Card Exporter
+  manifest.json / sw.js      # Offline PWA manifest + network-first Service Worker
   tools/serve.mjs            # Zero-dependency local static dev server
   tests/
     engine.test.mjs          # Node built-in unit tests (content, state, sandbox, pathfinding)

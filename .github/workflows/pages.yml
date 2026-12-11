@@ -1,15 +1,12 @@
-name: Test and deploy to GitHub Pages
+name: Verify Somehow We Manage CI
 on:
   push:
+    branches: [main]
+  pull_request:
     branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
-  pages: write
-  id-token: write
-concurrency:
-  group: pages
-  cancel-in-progress: true
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -19,22 +16,12 @@ jobs:
         with:
           node-version: 22
       - run: npm test
-      - name: Prepare static site
+      - name: Verify static bundle files
         run: |
-          mkdir _site
-          cp index.html _site/
-          cp -r styles src assets _site/
-          touch _site/.nojekyll
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: _site
-  deploy:
-    needs: test
-    runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - name: Deploy
-        id: deployment
-        uses: actions/deploy-pages@v4
+          test -f index.html
+          test -f manifest.json
+          test -f sw.js
+          test -d styles
+          test -d src
+          test -d assets
+

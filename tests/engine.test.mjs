@@ -4,23 +4,29 @@ import {
   academyDoneCount,
   buildQueue,
   completeAcademyLesson,
+  completeWarRoom,
+  completeWhiteboard,
   freshState,
   levelIdxFor,
   migrateAndHydrate,
   passAcademyQuiz,
+  recordStandupFlashcard,
   SAVE_KEY,
+  unlockedCollectibles,
 } from '../src/core/state.js';
 import {
   CONCEPT_LESSON,
   FREE_RESOURCES,
   GLOSSARY,
   INTERVIEW,
+  LEARNING_PATHS,
   LESSONS,
   MODULES,
 } from '../src/data/curriculum.js';
 import {
   ACHIEVEMENTS,
   CAST,
+  CODE_CHALLENGES,
   CODE_TASKS,
   CONCEPTS,
   EVENTS,
@@ -28,6 +34,7 @@ import {
   OFFICES,
   PLAYABLE_PERSONAS,
   PROPS,
+  QUESTS,
   SOP,
   STATIONS,
   TICKETS,
@@ -35,6 +42,8 @@ import {
 import { createSandboxState, DSA_KINDS, renderSandboxSvg, stepSandbox } from '../src/features/dsa-sandbox.js';
 import { createTopicSandbox, renderTopicSandboxSvg, stepTopicSandbox, topicSandboxButtons } from '../src/features/topic-sandbox.js';
 import { cellBlocked, routePath } from '../src/features/office-canvas.js';
+import { renderWarRoomMetricsSvg, WAR_ROOM_STEPS } from '../src/features/war-room.js';
+import { evaluateWhiteboard, renderWhiteboardSvg, WB_PROMPTS } from '../src/features/whiteboard-lab.js';
 
 test('office content integrity: 6 levels, 36 tickets, 6 offices, 6 stations (with Reception), playable Tim/Dale & cast', () => {
   assert.deepEqual(LEVELS.map(l => l.xp), [0, 100, 220, 360, 520, 700]);
@@ -55,7 +64,10 @@ test('office content integrity: 6 levels, 36 tickets, 6 offices, 6 stations (wit
   assert.equal(EVENTS.length, 8);
   assert.equal(CODE_TASKS.length, 6);
   assert.equal(Object.keys(SOP).length, 8);
-  assert.equal(ACHIEVEMENTS.length, 11);
+  assert.equal(ACHIEVEMENTS.length, 14);
+  assert.equal(CODE_CHALLENGES.length, 4);
+  assert.equal(QUESTS.length, 4);
+  assert.equal(LEARNING_PATHS.length, 4);
   assert.deepEqual(Object.keys(PLAYABLE_PERSONAS), ['tim', 'dale']);
   assert.equal(CAST.length, 6);
   assert.ok(CAST.some(c => c.id === 'penny') && CAST.some(c => c.id === 'mitch'));
@@ -172,4 +184,41 @@ test('BFS office pathfinding routes cleanly around furniture obstacles', () => {
   for (const pt of path.slice(0, -1)) {
     assert.equal(cellBlocked(Math.floor(pt.x / 20), Math.floor(pt.y / 20)), false);
   }
+});
+
+test('Whiteboard Lab, 60s Sev-1 War Room, Standup Flashcards & Desk Collectibles work cleanly', () => {
+  const lessonIds = new Set(LESSONS.map(l => l.id));
+  for (const rp of LEARNING_PATHS) {
+    assert.ok(rp.lessons.length >= 8);
+    for (const lid of rp.lessons) assert.ok(lessonIds.has(lid), `roadmap ${rp.id} missing lesson ${lid}`);
+  }
+
+  const s = freshState();
+  const failWb = evaluateWhiteboard('wb-url', ['lb']);
+  assert.equal(failWb.passed, false);
+  const passWb = evaluateWhiteboard('wb-url', ['cdn', 'lb', 'app', 'cache', 'db']);
+  assert.equal(passWb.passed, true);
+  assert.equal(passWb.score, 100);
+  const wbSvg = renderWhiteboardSvg(WB_PROMPTS[0], ['cdn', 'lb', 'app', 'cache', 'db']);
+  assert.ok(wbSvg.startsWith('<svg') && wbSvg.includes('</svg>'));
+
+  const wbRes = completeWhiteboard(s, 'wb-url');
+  assert.equal(wbRes.xp, 15);
+  assert.ok(s.badges.includes('whiteboard_architect'));
+  assert.ok(unlockedCollectibles(s).includes('blueprint'));
+
+  assert.equal(WAR_ROOM_STEPS.length, 4);
+  const wrSvg = renderWarRoomMetricsSvg(WAR_ROOM_STEPS[0], 55);
+  assert.ok(wrSvg.startsWith('<svg') && wrSvg.includes('TIMER: 55s'));
+  const wrRes = completeWarRoom(s);
+  assert.equal(wrRes.xp, 25);
+  assert.ok(s.badges.includes('war_room_commander'));
+  assert.ok(unlockedCollectibles(s).includes('trophy'));
+
+  const fc1 = recordStandupFlashcard(s, 'Caching', true);
+  assert.equal(fc1.xp, 5);
+  assert.equal(fc1.streak, 1);
+  s.day = 2; recordStandupFlashcard(s, 'TTL', true);
+  s.day = 3; recordStandupFlashcard(s, 'MVCC', true);
+  assert.ok(s.badges.includes('streak_keeper'));
 });

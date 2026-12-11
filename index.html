@@ -3,9 +3,10 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="theme-color" content="#f4f0e6">
+  <meta name="theme-color" content="#8B9A7B">
   <meta name="description" content="Somehow We Manage — An interactive workplace-comedy software engineering career simulator and all-in-one animated visual learning guide from CS fundamentals to Principal SDE.">
   <title>Somehow We Manage — SDET to Principal</title>
+  <link rel="manifest" href="./manifest.json">
   <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./styles/theme.css">
   <link rel="stylesheet" href="./styles/office.css">
@@ -33,12 +34,16 @@
   <div id="alertPill" class="hidden"></div>
   <div id="sevGlow" class="hidden"></div>
 
-  <!-- Full-screen office stage -->
+  <!-- Full-screen office stage + docked desktop Staff Directory -->
   <main id="stage">
     <div id="canvasWrap">
-      <canvas id="office" width="960" height="600"></canvas>
+      <canvas id="office" width="1280" height="800"></canvas>
       <div id="hoverLabel" class="hidden"></div>
     </div>
+    <aside id="staffDir" aria-label="Office Staff Directory">
+      <div class="staff-dir-head">STAFF DIRECTORY</div>
+      <div id="staffDirGrid" class="staff-dir-grid"></div>
+    </aside>
   </main>
 
   <!-- Tutorial: small floating pill hints, not dialogs -->
@@ -46,6 +51,16 @@
     <button class="btn small hidden" id="tutDone" type="button">Finish</button>
     <button class="btn small ghost" id="tutSkip" type="button">Skip</button>
   </div>
+
+  <!-- Compact floating Quick-Jump room pill bar -->
+  <nav id="quickJump" aria-label="Quick room navigation">
+    <button type="button" data-qjump="laptop">Desk</button>
+    <button type="button" data-qjump="reception">Reception</button>
+    <button type="button" data-qjump="manager">Mitch</button>
+    <button type="button" data-qjump="whiteboard">Whiteboard</button>
+    <button type="button" data-qjump="server">Servers</button>
+    <button type="button" id="qWarRoom" class="qj-sev">Sev-1 Drill</button>
+  </nav>
 
   <!-- Bottom floating hint pill -->
   <div id="hintPill"><span id="hintText">WASD / arrows or click to walk</span></div>
@@ -61,8 +76,11 @@
       <button id="drawerClose" class="icon-btn" type="button" aria-label="Close menu">&#10005;</button>
     </div>
     <nav class="drawer-nav">
-      <button type="button" data-nav="learn">Visual Learning Guide &amp; Academy</button>
-      <button type="button" data-nav="profile">Profile &amp; Career Ladder</button>
+      <button type="button" data-nav="learn">Visual Learning Guide (90 Topics)</button>
+      <button type="button" data-nav="quests">Character Storylines &amp; Quests</button>
+      <button type="button" data-nav="whiteboard">System Design Whiteboard Lab</button>
+      <button type="button" data-nav="warroom">60s Sev-1 War Room Drill</button>
+      <button type="button" data-nav="profile">Profile &amp; Mastery Card</button>
       <button type="button" data-nav="sop">SOP Handbook</button>
       <button type="button" data-nav="badges">Achievements</button>
       <button type="button" data-nav="how">How to Play</button>
@@ -122,18 +140,18 @@
       <div><b>Office Cast</b>Chat with Penny at Reception, Mitch in the Manager's Office, plus Renee, Kev, Omar &amp; Terry on the floor.</div>
       <div><b>SDE Simulation</b>Open your laptop for 36 engineering tickets, PR code review practice, terminal commands, chat &amp; mail.</div>
       <div><b>Live Events</b>Sudden outages, security alerts, broken builds &amp; surprise demos fire on timers with bonus XP.</div>
-      <div><b>Visual Guide</b>58 animated diagrams (moving arrows &amp; packets) from DSA &amp; SQL to Protocols, DevOps, AI &amp; Strategy + live DSA Sandbox.</div>
+      <div><b>Visual Guide</b>90 animated diagrams (5–8 per track) with moving arrows, packets, role roadmaps &amp; a live interactive sandbox inside every topic.</div>
     </div>
     <div class="start-feats">
       <span class="feat-pill">6 roles · SDET to Principal</span>
-      <span class="feat-pill">58 animated visual lessons · 17 modules</span>
-      <span class="feat-pill">Interactive DSA Sandbox</span>
-      <span class="feat-pill">80-term glossary · 100% free references</span>
+      <span class="feat-pill">90 animated visual lessons · 17 modules</span>
+      <span class="feat-pill">Interactive Sandbox in every topic</span>
+      <span class="feat-pill">Whiteboard Lab · 60s War Room · Offline PWA</span>
     </div>
   </div>
 </div>
 
-<!-- PROFILE (career ladder, persona switcher, Academy progress, stats) -->
+<!-- PROFILE (career ladder, persona switcher, shareable card, Academy progress, stats) -->
 <div id="profilePanel" class="overlay panel-overlay hidden">
   <div class="sheet drawer-sheet">
     <div class="sheet-head"><h3>PROFILE</h3><button class="btn small ghost" data-close="profilePanel" type="button">Close</button></div>
@@ -144,7 +162,9 @@
     <div class="prof-persona-row">
       <button class="btn small ghost" id="profPickTim" type="button">Play as Tim</button>
       <button class="btn small ghost" id="profPickDale" type="button">Play as Dale</button>
+      <button class="btn small" id="exportCardBtn" type="button">Export Mastery Card (PNG)</button>
     </div>
+    <div id="shareCardPreview" class="hidden"></div>
     <div class="prof-xpbar"><span id="profXpFill"></span></div>
     <small id="profXpText" class="muted"></small>
     <h5 class="sec-h">CAREER LADDER</h5>
@@ -155,6 +175,31 @@
     <div id="profAcademy"></div>
     <h5 class="sec-h">REPUTATION HISTORY</h5>
     <div id="profRepHist"></div>
+  </div>
+</div>
+
+<!-- CHARACTER STORYLINES & QUESTS PANEL -->
+<div id="questsPanel" class="overlay panel-overlay hidden">
+  <div class="sheet drawer-sheet">
+    <div class="sheet-head"><h3>OFFICE STORYLINES</h3><button class="btn small ghost" data-close="questsPanel" type="button">Close</button></div>
+    <p class="muted" style="margin-bottom:10px;font-size:13px">Complete multi-step sitcom storylines with Penny, Mitch, Terry &amp; Omar to earn XP, Reputation, and visible 2D desk collectibles!</p>
+    <div id="questsBody"></div>
+  </div>
+</div>
+
+<!-- SYSTEM DESIGN WHITEBOARD LAB -->
+<div id="whiteboardModal" class="overlay hidden">
+  <div class="sheet lab-sheet">
+    <div class="sheet-head"><h3>SYSTEM DESIGN WHITEBOARD</h3><button class="btn small ghost" id="wbCloseBtn" type="button">Close</button></div>
+    <div id="wbBody"></div>
+  </div>
+</div>
+
+<!-- 60-SECOND LIVE SEV-1 WAR ROOM DRILL -->
+<div id="warRoomModal" class="overlay hidden">
+  <div class="sheet lab-sheet">
+    <div class="sheet-head"><h3>SEV-1 INCIDENT WAR ROOM</h3><button class="btn small ghost" id="wrCloseBtn" type="button">Close</button></div>
+    <div id="wrBody"></div>
   </div>
 </div>
 
@@ -264,26 +309,32 @@
         <span class="acad-pill" id="acadMetaPill"></span>
         <span class="acad-pill hidden" id="acadNodeTip"></span>
       </div>
-      <div id="acadStage"></div>
-      <div class="acad-caption-bar">
-        <div class="acad-caption-top">
-          <span class="acad-pill small" id="acadStepPill">Step 1</span>
-          <span class="acad-progress"><span id="acadProgressFill"></span></span>
+      <div class="acad-player-grid">
+        <div class="acad-player-left">
+          <div id="acadStage"></div>
+          <div class="acad-caption-bar">
+            <div class="acad-caption-top">
+              <span class="acad-pill small" id="acadStepPill">Step 1</span>
+              <span class="acad-progress"><span id="acadProgressFill"></span></span>
+            </div>
+            <p id="acadCaption"></p>
+            <div class="acad-dots" id="acadDots"></div>
+          </div>
+          <div class="acad-controls">
+            <button class="acad-pill" id="acadPrevBtn" type="button">← Prev</button>
+            <button class="acad-pill primary" id="acadPlayBtn" type="button">▶ Play</button>
+            <button class="acad-pill" id="acadNextBtn" type="button">Next →</button>
+            <button class="acad-pill" id="acadRestartBtn" type="button">↺ Restart</button>
+            <button class="acad-pill" id="acadSpeedBtn" type="button">1× speed</button>
+            <button class="acad-pill" id="acadNarrateBtn" type="button">Narration: Off</button>
+          </div>
         </div>
-        <p id="acadCaption"></p>
-        <div class="acad-dots" id="acadDots"></div>
+        <div class="acad-player-right">
+          <section id="acadTopicSandbox" class="topic-sandbox"></section>
+          <div id="acadQuiz" class="hidden"></div>
+          <details id="acadNotes"></details>
+        </div>
       </div>
-      <div class="acad-controls">
-        <button class="acad-pill" id="acadPrevBtn" type="button">← Prev</button>
-        <button class="acad-pill primary" id="acadPlayBtn" type="button">▶ Play</button>
-        <button class="acad-pill" id="acadNextBtn" type="button">Next →</button>
-        <button class="acad-pill" id="acadRestartBtn" type="button">↺ Restart</button>
-        <button class="acad-pill" id="acadSpeedBtn" type="button">1× speed</button>
-        <button class="acad-pill" id="acadNarrateBtn" type="button">Narration: Off</button>
-      </div>
-      <section id="acadTopicSandbox" class="topic-sandbox"></section>
-      <div id="acadQuiz" class="hidden"></div>
-      <details id="acadNotes"></details>
     </div>
   </div>
 </div>

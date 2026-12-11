@@ -20,9 +20,10 @@ export const PLAYABLE_PERSONAS = {
     hair: '#4a3525',
     hairStyle: 'shaggy',
     skin: '#ebc2a2',
-    shirt: '#6985a8',
-    tie: '#354861',
+    shirt: '#8FB8DE',
+    tie: '#2F465E',
     pants: '#2d3346',
+    outfit: 'buttondown',
     glasses: false,
     mood: 'smirk',
   },
@@ -34,9 +35,10 @@ export const PLAYABLE_PERSONAS = {
     hair: '#3a2b1c',
     hairStyle: 'parted',
     skin: '#e6ba98',
-    shirt: '#c9a34e',
-    tie: '#3f3018',
+    shirt: '#D9A744',
+    tie: '#5C3B24',
     pants: '#342f2a',
+    outfit: 'buttondown',
     glasses: true,
     mood: 'focused',
   },
@@ -46,10 +48,10 @@ export const CAST = [
   {
     id: 'penny', name: 'Penny', role: 'Reception & Office Glue',
     home: { x: 112, y: 294 }, stationary: true,
-    hair: '#784830', hairStyle: 'bob', skin: '#edd0b6', shirt: '#b87a82', tie: null, pants: '#363248', glasses: false, mood: 'smile',
+    hair: '#9c5b3b', hairStyle: 'bob', skin: '#edd0b6', shirt: '#D88EA3', tie: null, pants: '#5A626A', outfit: 'cardigan', skirt: true, clipboard: true, glasses: false, mood: 'smile',
     lines: [
       'Morning! Mitch left three sticky notes on your monitor and one says "URGENT: biscuits".',
-      'Tip from Reception: the Visual Guide button at the top has 58 animated diagrams — even the DSA Sandbox pays XP.',
+      'Tip from Reception: the Visual Guide button at the top has 90 animated diagrams — and every single topic has a live sandbox.',
       'Someone from leadership asked if we have a "five-year cloud bet". I told them to check the Whiteboard.',
       'If a Sev alert rings, the pulsing top pill tells you exactly which room needs you.',
     ],
@@ -57,7 +59,7 @@ export const CAST = [
   {
     id: 'mitch', name: 'Mitch', role: 'Engineering Manager · World’s #1 Boss Mug',
     home: { x: 122, y: 184 }, stationary: true,
-    hair: '#2a2420', hairStyle: 'swept', skin: '#e8bc9a', shirt: '#49526b', tie: '#9e5050', pants: '#272936', glasses: false, mood: 'smile',
+    hair: '#2a2420', hairStyle: 'swept', skin: '#e8bc9a', shirt: '#3B485A', tie: '#8C3B44', pants: '#272936', outfit: 'suit', glasses: false, mood: 'smile',
     lines: [
       'Would I rather be feared or loved? Easy. Both. I want the team to be afraid of how much they love clean PRs.',
       'I declared "Agile Bankruptcy" once. Turns out you just have to cut scope honestly.',
@@ -68,7 +70,7 @@ export const CAST = [
   {
     id: 'renee', name: 'Renee', role: 'QA Lead & Flaky-Test Hunter',
     home: { x: 470, y: 372 }, stationary: false,
-    hair: '#221c1d', hairStyle: 'bun', skin: '#c88d68', shirt: '#9c5c6e', tie: null, pants: '#2e2b3d', glasses: true, mood: 'focused',
+    hair: '#221c1d', hairStyle: 'bun', skin: '#c88d68', shirt: '#9C6D9B', tie: null, pants: '#2e2b3d', outfit: 'cardigan', skirt: true, glasses: true, mood: 'focused',
     lines: [
       "Repro is everything. If you can't make it fail on demand, you're not fixing it yet.",
       'Quarantine is a tourniquet, not a cure: ticket it, owner it, deadline it.',
@@ -78,7 +80,7 @@ export const CAST = [
   {
     id: 'kev', name: 'Kev', role: 'Backend Dev & Snack Strategist',
     home: { x: 262, y: 486 }, stationary: false,
-    hair: '#4c3828', hairStyle: 'short', skin: '#e2b797', shirt: '#5e8268', tie: '#385240', pants: '#2e313d', glasses: false, mood: 'smile',
+    hair: '#5c4636', hairStyle: 'balding', skin: '#e2b797', shirt: '#6F685A', tie: '#385240', pants: '#2e313d', outfit: 'suit', clipboard: true, glasses: false, mood: 'smile',
     lines: [
       'Why run many small queries when one batched query do trick?',
       'Small PRs, honest estimates, ship before lunch. And never drop the chili pot in staging.',
@@ -88,7 +90,7 @@ export const CAST = [
   {
     id: 'omar', name: 'Omar', role: 'Staff Systems Architect',
     home: { x: 696, y: 486 }, stationary: false,
-    hair: '#1e1b22', hairStyle: 'short', skin: '#9d6b48', shirt: '#6f6496', tie: null, pants: '#2b2a3b', glasses: true, mood: 'focused',
+    hair: '#1e1b22', hairStyle: 'short', skin: '#9d6b48', shirt: '#C6B79B', tie: null, pants: '#2b2a3b', outfit: 'vest', glasses: true, mood: 'focused',
     lines: [
       'Check the EXPLAIN plan before you check your feelings. Query plans do not lie.',
       'Backoff with jitter. Say it in your sleep. Future-you at 3 AM says thanks.',
@@ -98,7 +100,7 @@ export const CAST = [
   {
     id: 'terry', name: 'Terry', role: 'Security & Compliance Lead',
     home: { x: 760, y: 278 }, stationary: false,
-    hair: '#5c4b3c', hairStyle: 'parted', skin: '#e8c1a0', shirt: '#7d6e58', tie: '#4a4032', pants: '#2e2d38', glasses: false, mood: 'neutral',
+    hair: '#7a6049', hairStyle: 'parted', skin: '#e8c1a0', shirt: '#9A856D', tie: '#4a4032', pants: '#2e2d38', outfit: 'suit', glasses: false, mood: 'neutral',
     lines: [
       'Hey… just a friendly reminder to parameterize your SQL queries and check object ownership.',
       'Mitch hates my security reviews, which usually means they are catching real risks.',
@@ -238,9 +240,157 @@ export const CHAT_SEED = [
   { from: 'On-call bot', text: 'Reminder: API error budget is at 82% for the month.' },
 ];
 
+export const CODE_CHALLENGES = [
+  {
+    id: 'chal-sqli',
+    title: 'Spot & Fix: Parameterized SQL',
+    lang: 'SQL / Node',
+    lessonId: 'sec-owasp',
+    lines: [
+      'export async function findInvoice(db, invoiceId) {',
+      '  const sql = "SELECT id, total FROM invoices WHERE id = " + invoiceId;',
+      '  const rows = await db.query(sql);',
+      '  return rows[0] || null;',
+      '}',
+    ],
+    bugLine: 1,
+    prompt: 'Click the vulnerable line above, then choose the safest fix:',
+    options: [
+      'Use parameterized placeholder: db.query("SELECT id, total FROM invoices WHERE id = $1", [invoiceId])',
+      'Wrap invoiceId in .trim() so spaces are stripped',
+      'Rename the table to invoices_v2',
+    ],
+    correct: 0,
+    explain: 'Parameterized queries separate SQL syntax from user data, stopping SQL injection completely.',
+  },
+  {
+    id: 'chal-n1',
+    title: 'Spot & Fix: N+1 Query Loop',
+    lang: 'TypeScript',
+    lessonId: 'indexes',
+    lines: [
+      'async function loadTeamSummaries(db, teamIds) {',
+      '  const out = [];',
+      '  for (const id of teamIds) {',
+      '    out.push(await db.query("SELECT * FROM tickets WHERE team_id = $1", [id]));',
+      '  }',
+      '  return out;',
+      '}',
+    ],
+    bugLine: 3,
+    prompt: 'Click the line causing an N+1 database round-trip storm, then pick the fix:',
+    options: [
+      'Batch with one query: WHERE team_id = ANY($1) and group in memory',
+      'Add console.log(id) inside the loop',
+      'Wrap the for-loop in setTimeout()',
+    ],
+    correct: 0,
+    explain: 'Batching with WHERE team_id = ANY($1) collapses 100 round trips into 1 indexed query.',
+  },
+  {
+    id: 'chal-deadlock',
+    title: 'Spot & Fix: Circular Lock Deadlock',
+    lang: 'JavaScript',
+    lessonId: 'concurrency-async',
+    lines: [
+      'async function transfer(fromAcct, toAcct, amount) {',
+      '  await lock(fromAcct.id);',
+      '  await lock(toAcct.id); // Thread B calls transfer(B, A) simultaneously!',
+      '  fromAcct.balance -= amount; toAcct.balance += amount;',
+      '}',
+    ],
+    bugLine: 2,
+    prompt: 'Click the line where opposite-order locking creates a deadlock, then pick the fix:',
+    options: [
+      'Always lock accounts in one strict global order (lower ID first, higher ID second)',
+      'Retry forever inside a while(true) loop',
+      'Delete both lock() calls',
+    ],
+    correct: 0,
+    explain: 'Global lock ordering breaks the circular-wait condition mathematically.',
+  },
+  {
+    id: 'chal-leftjoin',
+    title: 'Spot & Fix: Accidental INNER JOIN',
+    lang: 'SQL',
+    lessonId: 'sql-joins',
+    lines: [
+      'SELECT u.name, COUNT(o.id) AS order_count',
+      'FROM users u',
+      'LEFT JOIN orders o ON o.user_id = u.id',
+      'WHERE o.status = \'PAID\'',
+      'GROUP BY u.name;',
+    ],
+    bugLine: 3,
+    prompt: 'This query drops users with 0 orders! Click the buggy line and pick the fix:',
+    options: [
+      'Move o.status = \'PAID\' into the ON clause so unmatched users stay with count 0',
+      'Change LEFT JOIN to CROSS JOIN',
+      'Remove GROUP BY u.name',
+    ],
+    correct: 0,
+    explain: 'Filtering a right-table column in WHERE turns a LEFT JOIN into an INNER JOIN because NULL != \'PAID\'.',
+  },
+];
+
+export const QUESTS = [
+  {
+    id: 'penny_demo',
+    npcId: 'penny',
+    title: "Penny's Live Demo Rescue",
+    summary: 'Penny overheard the VP moving the product demo up by two hours. Help prep a bulletproof golden path.',
+    rewardXp: 25,
+    rewardRep: 5,
+    collectible: 'Golden Demo Clicker',
+    steps: [
+      { station: 'reception', label: 'Brief with Penny at Reception', prompt: 'Penny whispers: "Mitch promised live real-time charts, and staging Wi-Fi just flickered. What should we prep first?"', choices: [['Pre-seed deterministic demo data + record a crisp 90s fallback video', true, 'Smart! Golden-path data + fallback video beats praying to staging Wi-Fi.'], ['Hope staging holds and improvise live queries', false, 'Penny winces — improvised demos always hit the one broken filter.']] },
+      { station: 'whiteboard', label: 'Lock the 3-box story at the Whiteboard', prompt: 'You and Penny sketch the 3-minute exec story at the Whiteboard. What headline leads slide 1?', choices: [['Customer problem, latency win (p95 -62%), and safe rollout plan', true, 'Execs immediately nod — clear outcome first, internals on demand!'], ['47 microservice names in 8pt font', false, 'Too noisy — keep exec decks centered on decisions and impact.']] },
+    ],
+  },
+  {
+    id: 'mitch_stapler',
+    npcId: 'mitch',
+    title: 'Mitch’s "AI-Powered Stapler" Pitch',
+    summary: 'Mitch wants to announce an autonomous AI agent before lunch. Guide him toward grounded RAG + guardrails.',
+    rewardXp: 25,
+    rewardRep: 5,
+    collectible: 'World’s Okayest Architecture Mug',
+    steps: [
+      { station: 'manager', label: 'De-risk the scope in Mitch’s Office', prompt: 'Mitch beams: "Let’s give the AI agent root SQL write access so it feels magical!" Your calm counter-proposal?', choices: [['Start with read-only Hybrid RAG + cited docs + human approval for any writes', true, 'Mitch loves it: "Citations AND zero accidental table drops! Brilliant!"'], ['Sure, ship root SQL access straight to prod', false, 'That is how a chatbot drops the billing table before lunch.']] },
+      { station: 'laptop', label: 'Verify guardrails & evals on WorkOS', prompt: 'Before the pilot ships, what single gate proves the AI assistant is actually ready?', choices: [['A 50-case golden eval set checking groundedness, JSON schema validity, and token caps', true, 'Measurable quality beats vibes — Mitch has real numbers for his slide!'], ['Ask it one friendly question and call it shipped', false, 'One happy-path prompt hides hallucinations and prompt injection edge cases.']] },
+    ],
+  },
+  {
+    id: 'dale_uptime',
+    npcId: 'terry',
+    title: "Dale & Terry's Zero-Trust Audit",
+    summary: 'Compliance audit week! Lock down database network exposure and verify Sev-1 recovery readiness.',
+    rewardXp: 30,
+    rewardRep: 6,
+    collectible: 'Uptime Shield Trophy',
+    steps: [
+      { station: 'server', label: 'Inspect Private Endpoints in the Server Room', prompt: 'Terry points at a flashing amber alert: "Staging SQL still allows public IPs with a shared password." Best fix?', choices: [['Disable public access, enable Private Endpoint + Managed Identity RBAC', true, 'Defense-in-depth locked in! Terry gives a rare approving nod.'], ['Change the shared password from admin123 to admin124', false, 'Public exposure + static shared passwords will fail any security audit.']] },
+      { station: 'server', label: 'Run a Sev-1 War Room Drill', prompt: 'Time to prove our runbook actually works before audit sign-off. How do you validate DR?', choices: [['Run a timed GameDay failover / War Room drill and log exact RTO', true, 'Untested DR is not DR — your drill passed with 90-second recovery!'], ['Sign the checklist without testing failover', false, 'Paper compliance breaks the minute a real zone goes dark.']] },
+    ],
+  },
+  {
+    id: 'omar_rfc',
+    npcId: 'omar',
+    title: "Omar's Cross-Team RFC Sprint",
+    summary: 'Three teams built incompatible queues. Co-author a crisp RFC and align everyone on a paved road.',
+    rewardXp: 30,
+    rewardRep: 6,
+    collectible: 'Framed Blueprint Plaque',
+    steps: [
+      { station: 'teammate', label: 'Gather constraints at the Teammate Desk', prompt: 'Three teams disagree on the shared event bus. What unlocks alignment fastest?', choices: [['Meet each team lead 1:1 to list real constraints & migration costs before proposing one paved road', true, 'Listening first surfaced two hidden SLA requirements — everyone buys in!'], ['Publish a surprise mandate banning their existing queues Monday', false, 'Mandates without discovery trigger silent workarounds.']] },
+      { station: 'whiteboard', label: 'Close the RFC decision at the Whiteboard', prompt: 'Comments on the RFC stalled for 10 days. How do you get a real decision?', choices: [['Book a 45-min decision review with named deciders and write both decision + dissent into the doc', true, 'Clean Staff+ execution: clear record, shared ownership, zero lingering ambiguity!'], ['Leave the doc open indefinitely until everyone replies', false, 'Silence is not review — named deciders and a deadline move orgs forward.']] },
+    ],
+  },
+];
+
 export const MAIL_SEED = [
   { from: 'eng-all@', subj: 'Deploy freeze Friday 2–4 PM', body: 'Platform maintenance window. Plan deploys around it.' },
-  { from: 'learning@', subj: '58 Visual Diagrams live in SDE Guide', body: 'New animated lessons for DSA, SQL, Data Modeling, Protocols, DevOps & AI are open.' },
+  { from: 'learning@', subj: '90 Visual Diagrams & Live Sandboxes open!', body: 'Animated lessons + interactive sandboxes for DSA, SQL, Protocols, DevOps, AI, MCP & Principal strategy are live.' },
   { from: 'penny@reception', subj: 'Office snacks restocked', body: 'Break room on floor 3. Kev is already on his way.' },
   { from: 'mitch@mgr', subj: 'Great work this sprint!', body: 'Your ticket judgment has been noticed. Swing by my office for our 1:1!' },
 ];
@@ -278,6 +428,9 @@ export const ACHIEVEMENTS = [
   { id: 'scholar', name: 'Scholar', desc: 'Master 10 concepts from tickets and events.' },
   { id: 'diagram_reader', name: 'Diagram Reader', desc: 'Complete 10 animated visual lessons.' },
   { id: 'systems_thinker', name: 'Systems Thinker', desc: 'Complete 25 animated visual lessons.' },
+  { id: 'streak_keeper', name: 'Standup Streak', desc: 'Complete Morning Standup flashcards on 3 days.' },
+  { id: 'whiteboard_architect', name: 'Whiteboard Architect', desc: 'Pass an interactive System Design Whiteboard review.' },
+  { id: 'war_room_commander', name: 'War Room Commander', desc: 'Win a 60-second Sev-1 Incident War Room drill.' },
 ];
 
 export const CONCEPTS = {

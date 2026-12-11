@@ -12,11 +12,13 @@ import {
   esc,
   levelIdxFor,
   passAcademyQuiz,
+  recordStandupFlashcard,
 } from '../core/state.js';
 import {
   FREE_RESOURCES,
   GLOSSARY,
   INTERVIEW,
+  LEARNING_PATHS,
   lessonById,
   LESSONS,
   moduleById,
@@ -35,6 +37,8 @@ export function createAcademyController(ctx) {
   let glossQuery = '';
   let glossOpen = null;
   let interviewOpen = false;
+  let flashIdx = 0;
+  let flashRevealed = false;
   const sandbox = createSandboxState();
 
   const player = {
@@ -207,6 +211,9 @@ export function createAcademyController(ctx) {
         ${cont ? `<button class="acad-pill primary" data-acad-open="${cont.id}" type="button">▶ Continue: ${esc(cont.t)}</button>` : ''}
         ${rec && (!cont || rec.id !== cont.id) ? `<button class="acad-pill" data-acad-open="${rec.id}" type="button">Next for ${LEVELS[levelIdxFor(s.xp)].name}: ${esc(rec.t)}</button>` : ''}
         <button class="acad-pill" data-acad-jump="acadSandbox" type="button">DSA Live Sandbox</button>
+        <button class="acad-pill" data-acad-jump="acadRoadmaps" type="button">Role Roadmaps (4)</button>
+        <button class="acad-pill" data-acad-jump="acadFlashcards" type="button">Standup Flashcards</button>
+        <button class="acad-pill" id="acadWbBtn" type="button">System Design Whiteboard</button>
         <button class="acad-pill" data-acad-jump="acadFreeRefs" type="button">Free Resources (24)</button>
         <button class="acad-pill" data-acad-jump="acadGlossary" type="button">Glossary (${GLOSSARY.length})</button>
         <button class="acad-pill" data-acad-jump="acadInterview" type="button">Interview Corner</button>
@@ -221,6 +228,31 @@ export function createAcademyController(ctx) {
         ${LEVELS.map((L, i) => `<button class="acad-pill small${filterLv === String(i) ? ' on' : ''}" data-acad-lv="${i}" type="button">${L.name}</button>`).join('')}
       </div>
     </div>`;
+
+    // Curated Role Roadmaps (Guided Learning Paths)
+    if (!query.trim() && filterModule === 'all' && filterLv === 'all') {
+      h += `<section class="acad-module" id="acadRoadmaps">
+        <div class="acad-module-head">
+          <span class="acad-mod-glyph">♟</span>
+          <div><h4>Guided Learning Paths (Role Roadmaps)</h4><small>Structured study sequences from SDE I interviews to Staff+ architecture.</small></div>
+          <span class="acad-pill small gold">4 PATHS</span>
+        </div>
+        <div class="roadmap-grid">
+          ${LEARNING_PATHS.map((rp, rIdx) => {
+            const doneCount = rp.lessons.filter(id => s.academyDone.includes(id)).length;
+            const nextId = rp.lessons.find(id => !s.academyDone.includes(id)) || rp.lessons[0];
+            const pct = Math.round((doneCount / rp.lessons.length) * 100);
+            return `<div class="roadmap-card lc${rIdx % 6}">
+              <div class="roadmap-top"><span class="acad-pill small">${esc(rp.badge)}</span><b>${doneCount}/${rp.lessons.length}</b></div>
+              <h5>${esc(rp.title)}</h5>
+              <p>${esc(rp.desc)}</p>
+              <div class="acad-mod-bar"><span style="width:${pct}%"></span></div>
+              <button class="btn small" data-acad-open="${nextId}" type="button" style="margin-top:10px">${doneCount === rp.lessons.length ? 'Review Path' : doneCount ? 'Continue Path →' : 'Start Path →'}</button>
+            </div>`;
+          }).join('')}
+        </div>
+      </section>`;
+    }
 
     const q = query.trim().toLowerCase();
     const modColors = ['#BBD8F2', '#BBE0C2', '#F9DF9B', '#D8CBF2', '#F6C3B8', '#B3E2E0'];
@@ -295,6 +327,28 @@ export function createAcademyController(ctx) {
       <div class="mail-row"><b>${esc(iv.q)}</b>${interviewOpen ? `<ul>${iv.o.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '<br><button class="btn small" id="acadIvBtn" type="button" style="margin-top:8px">Reveal model-answer outline</button>'}</div>
     </section>`;
 
+    // Morning Standup Spaced-Repetition Flashcards + Daily Streak
+    const unmastered = GLOSSARY.filter(g => !(s.flashcardsMastered || []).includes(g[0]));
+    const deck = unmastered.length ? unmastered : GLOSSARY;
+    const card = deck[flashIdx % deck.length];
+    h += `<section class="acad-module" id="acadFlashcards">
+      <div class="acad-module-head">
+        <span class="acad-mod-glyph">★</span>
+        <div><h4>Morning Standup Flashcards</h4><small>60-second spaced repetition — flip concepts, build your daily streak &amp; earn +5 XP/day.</small></div>
+        <span class="acad-pill small gold">Streak: ${s.streakDays || 0}d · ${(s.flashcardsMastered || []).length}/${GLOSSARY.length}</span>
+      </div>
+      <div class="flashcard-box">
+        <div class="flashcard-term">${esc(card[0])}</div>
+        ${flashRevealed ? `<p class="flashcard-def">${esc(card[1])}</p>` : '<p class="muted" style="margin:8px 0">Think through how you would explain this in an interview, then flip to check.</p>'}
+        <div class="sandbox-bar">
+          ${!flashRevealed
+            ? '<button class="btn small" id="fcFlipBtn" type="button">Flip Card</button>'
+            : '<button class="btn small" id="fcKnowBtn" type="button">Got It ✓</button><button class="btn small ghost" id="fcAgainBtn" type="button">Review Again ↻</button>'}
+          <button class="btn small ghost" id="fcNextBtn" type="button">Skip →</button>
+        </div>
+      </div>
+    </section>`;
+
     // 80-Term Searchable Glossary
     h += `<section class="acad-module" id="acadGlossary">
       <div class="acad-module-head">
@@ -332,6 +386,27 @@ export function createAcademyController(ctx) {
     });
     const ivb = $('acadIvBtn');
     if (ivb) ivb.onclick = () => { sClick(); interviewOpen = true; renderHome(); };
+    const wbBtn = $('acadWbBtn');
+    if (wbBtn) wbBtn.onclick = () => { sClick(); close(); if (ctx.openWhiteboardLab) ctx.openWhiteboardLab(); };
+    const fcFlip = $('fcFlipBtn');
+    if (fcFlip) fcFlip.onclick = () => { sClick(); flashRevealed = true; renderHome(); };
+    const fcKnow = $('fcKnowBtn');
+    if (fcKnow) {
+      fcKnow.onclick = () => {
+        sGood();
+        const res = recordStandupFlashcard(s, card[0], true);
+        flashIdx++; flashRevealed = false;
+        ctx.save(); ctx.updateHUD();
+        res.badges.forEach(b => ctx.notifyBadge(b));
+        ctx.toast(res.xp ? `Standup streak ${res.streak}d! +${res.xp} XP` : `Mastered "${card[0]}"!`);
+        if (res.promoted) ctx.onPromotion();
+        renderHome();
+      };
+    }
+    const fcAgain = $('fcAgainBtn');
+    if (fcAgain) fcAgain.onclick = () => { sClick(); flashIdx++; flashRevealed = false; renderHome(); };
+    const fcNext = $('fcNextBtn');
+    if (fcNext) fcNext.onclick = () => { sClick(); flashIdx++; flashRevealed = false; renderHome(); };
     const gs = $('glossSearch');
     gs.addEventListener('input', () => { glossQuery = gs.value; renderGloss(); });
     renderSandboxSection();
