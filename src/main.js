@@ -1659,6 +1659,24 @@ document.querySelectorAll('[data-qjump]').forEach(b => {
     if (st) walkToStation(st);
   };
 });
+function showHrNotifCard(mail) {
+  const card = $('hrNotifCard');
+  const txtEl = $('hrNotifText');
+  if (!card || !txtEl || !mail) return;
+  txtEl.textContent = `HR Email from Neil: ${mail.subj}`;
+  card.classList.remove('hidden');
+}
+
+$('hrNotifOpen').onclick = () => {
+  unlockAudio(); sClick();
+  $('hrNotifCard').classList.add('hidden');
+  openLaptop('mail');
+};
+$('hrNotifClose').onclick = () => {
+  sClick();
+  $('hrNotifCard').classList.add('hidden');
+};
+
 $('qWarRoom').onclick = () => { if (!started) return; unlockAudio(); sClick(); openWarRoom(); };
 $('rotLeftBtn').onclick = () => { unlockAudio(); sClick(); rotateOffice(-1); };
 $('rotRightBtn').onclick = () => { unlockAudio(); sClick(); rotateOffice(1); };
@@ -1775,6 +1793,8 @@ function startGame(fresh) {
   player.dir = S.persona === 'dale' ? 'up' : 'down';
   fitCanvas();
   save(); updateHUD(); renderTutorial(); renderBadges(); renderStaffDirectory();
+  const latestHr = (S.hrInbox || []).find(m => !m.acked) || (S.hrInbox || [])[0];
+  if (latestHr) showHrNotifCard(latestHr);
   log(`Welcome to Somehow We Manage, ${PLAYABLE_PERSONAS[S.persona].name}! Walk to your desk or say hi to Penny at Reception.`);
   morningBriefing();
 }
@@ -1873,7 +1893,7 @@ setInterval(() => {
     hrMailCountdown = 0;
     nextHrMailIn = 60 + Math.floor(Math.random() * 45);
     const mail = pushRandomHrEmail(S, fmtTime(S.mins));
-    toast(`HR Email from Neil: ${mail.subj}`);
+    showHrNotifCard(mail);
     log(`HR Email (Neil): ${mail.subj}`);
   }
   save();

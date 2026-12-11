@@ -1,5 +1,5 @@
 /* Lightweight offline-ready Service Worker for Somehow We Manage */
-const CACHE = 'somehow-we-manage-v8';
+const CACHE = 'somehow-we-manage-v10';
 const CORE = [
   './',
   './index.html',

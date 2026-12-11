@@ -136,15 +136,18 @@ test('Character Storylines, Desktop Staff Directory, Spot-the-Bug Code Challenge
   await page.setViewportSize({ width: 1440, height: 900 });
 
   await page.getByRole('button', { name: 'Start Shift', exact: true }).click();
-  await expect(page.locator('#staffDir')).toBeVisible();
-  await expect(page.locator('#staffDirGrid .staff-card')).toHaveCount(13);
-
-  // Collapsible Staff Directory + 360° Office Rotation
-  await page.locator('#staffDirCollapse').click();
+  // Verify Staff Directory starts collapsed with 'Staff ◂' toggle at top-right, and expands cleanly to 13 cards!
   await expect(page.locator('#staffDir')).toHaveClass(/collapsed/);
   await expect(page.locator('#staffDirOpen')).toBeVisible();
   await page.locator('#staffDirOpen').click();
   await expect(page.locator('#staffDir')).not.toHaveClass(/collapsed/);
+  await expect(page.locator('#staffDirGrid .staff-card')).toHaveCount(13);
+  await page.locator('#staffDirCollapse').click();
+  await expect(page.locator('#staffDir')).toHaveClass(/collapsed/);
+
+  // Bottom-right HR Email Notification Card from Neil
+  await expect(page.locator('#hrNotifCard')).toBeVisible();
+  await expect(page.locator('#hrNotifText')).toContainText('HR Email from Neil:');
 
   await page.locator('#rotRightBtn').click();
   await page.locator('#rotLeftBtn').click();
