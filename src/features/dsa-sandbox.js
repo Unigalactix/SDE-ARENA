@@ -1,17 +1,35 @@
-/* Interactive DSA Visual Sandbox — styled in the exact same soft warm-slate & muted ochre
-   palette as the Somehow We Manage office and Visual Learning Guide. */
+/* Interactive DSA Visual Sandbox — 9 live graphical data structures styled in the
+   light-theme 2D cartoon paper-office aesthetic (Somehow We Manage). */
 
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
-export function createSandboxState() {
+export const DSA_KINDS = [
+  ['array', 'Dynamic Array'],
+  ['linkedlist', 'Linked List'],
+  ['stack', 'Stack (LIFO)'],
+  ['queue', 'Queue (FIFO)'],
+  ['hashmap', 'Hash Map'],
+  ['bst', 'Binary Search Tree'],
+  ['heap', 'Min-Heap'],
+  ['graph', 'Graph BFS / Dijkstra'],
+  ['trie', 'Trie & Bloom'],
+];
+
+export function createSandboxState(kind = 'array') {
   return {
-    kind: 'array', // array | stack | queue | hashmap | bst | heap
+    kind, // array | linkedlist | stack | queue | hashmap | bst | heap | graph | trie
     items: [14, 27, 42, 58],
+    listItems: [12, 34, 56, 78],
     hashEntries: [{ k: 'tim', v: 'SDE II' }, { k: 'penny', v: 'Front' }, { k: 'dale', v: 'SOP' }],
     bstValues: [50, 30, 75, 20, 40, 65],
     heapValues: [8, 15, 12, 30, 24],
+    graphMode: 'dijkstra',
+    graphHeavy: false,
+    graphPath: ['A', 'C', 'E', 'F'],
+    trieWords: ['api', 'app', 'auth', 'sql'],
+    trieQuery: 'ap',
     highlight: null,
-    log: 'Try inserting, popping, or searching to watch pointers, buckets, and trees update live.',
+    log: 'Try inserting, popping, searching, or toggling operations to watch nodes, pointers, and paths update live.',
   };
 }
 
@@ -19,6 +37,19 @@ function hashBucket(key, cap = 5) {
   let h = 0;
   for (const ch of String(key)) h = (h * 31 + ch.charCodeAt(0)) % cap;
   return h;
+}
+
+function bloomBits(words) {
+  const bits = Array(8).fill(0);
+  for (const w of words) {
+    let h1 = 0; let h2 = 7;
+    for (const ch of w) {
+      h1 = (h1 * 31 + ch.charCodeAt(0)) % 8;
+      h2 = (h2 * 17 + ch.charCodeAt(0) * 3) % 8;
+    }
+    bits[h1] = 1; bits[h2] = 1;
+  }
+  return bits;
 }
 
 function heapPush(arr, val) {
@@ -81,8 +112,7 @@ export function stepSandbox(state, op, rawVal = '') {
     return state;
   }
   if (op === 'reset') {
-    const fresh = createSandboxState();
-    fresh.kind = state.kind;
+    const fresh = createSandboxState(state.kind);
     Object.assign(state, fresh);
     state.log = `Reset ${state.kind.toUpperCase()} to default values.`;
     return state;
@@ -103,6 +133,22 @@ export function stepSandbox(state, op, rawVal = '') {
       const idx = state.items.indexOf(val);
       state.highlight = idx >= 0 ? idx : null;
       state.log = idx >= 0 ? `Found ${val} at [${idx}] after scanning ${idx + 1} cell(s) (O(n)).` : `${val} not found after scanning ${state.items.length} cells.`;
+    }
+  } else if (state.kind === 'linkedlist') {
+    if (op === 'push') {
+      if (state.listItems.length >= 5) { state.log = 'Displayed list capped at 5 nodes — delete head or reverse!'; return state; }
+      state.listItems.unshift(val);
+      state.highlight = 0;
+      state.log = `Prepend(${val}): rewired HEAD pointer in O(1) with zero element shifting!`;
+    } else if (op === 'pop') {
+      if (!state.listItems.length) { state.log = 'Linked list is empty (HEAD -> NULL).'; return state; }
+      const out = state.listItems.shift();
+      state.highlight = 0;
+      state.log = `DeleteHead() removed ${out} in O(1) by moving HEAD to HEAD.next.`;
+    } else if (op === 'search') {
+      state.listItems.reverse();
+      state.highlight = 0;
+      state.log = `Reversed all next pointers in-place in O(n) time and O(1) extra space!`;
     }
   } else if (state.kind === 'stack') {
     if (op === 'push') {
@@ -166,6 +212,41 @@ export function stepSandbox(state, op, rawVal = '') {
       state.heapValues = next; state.highlight = 0;
       state.log = `EXTRACT-MIN() returned ${min} in O(log n). New root = ${next[0] ?? 'empty'}.`;
     }
+  } else if (state.kind === 'graph') {
+    if (op === 'push') {
+      state.graphMode = 'dijkstra';
+      state.graphPath = state.graphHeavy ? ['A', 'B', 'D', 'F'] : ['A', 'C', 'E', 'F'];
+      const cost = state.graphHeavy ? 8 : 5;
+      state.log = `Dijkstra(A -> F) found lowest-weight path ${state.graphPath.join(' -> ')} (cost = ${cost}) using a Min-Heap!`;
+    } else if (op === 'pop') {
+      state.graphMode = 'bfs';
+      state.graphPath = ['A', 'B', 'D', 'F'];
+      state.log = `BFS(A -> F) explored level-by-level (3 hops: A -> B -> D -> F), ignoring edge weights.`;
+    } else if (op === 'search') {
+      state.graphHeavy = !state.graphHeavy;
+      state.graphPath = state.graphHeavy ? ['A', 'B', 'D', 'F'] : ['A', 'C', 'E', 'F'];
+      state.log = state.graphHeavy
+        ? 'Congested edge C->E raised to weight 12! Dijkstra rerouted via A -> B -> D -> F (cost 8).'
+        : 'Cleared congestion on C->E (weight 2). Dijkstra returned to A -> C -> E -> F (cost 5).';
+    }
+  } else if (state.kind === 'trie') {
+    const word = String(rawVal || 'app').trim().toLowerCase().replace(/[^a-z]/g, '').slice(0, 7) || 'app';
+    if (op === 'push') {
+      if (!state.trieWords.includes(word) && state.trieWords.length < 7) state.trieWords.push(word);
+      state.trieQuery = word.slice(0, 2);
+      state.log = `Inserted "${word}" in O(${word.length}) char hops + set 2 Bloom Filter bits.`;
+    } else if (op === 'search') {
+      state.trieQuery = word;
+      const matches = state.trieWords.filter(w => w.startsWith(word));
+      state.log = matches.length
+        ? `Prefix "${word}*" matched ${matches.length} word(s) in O(${word.length}): ${matches.join(', ')}`
+        : `Prefix "${word}*" has 0 matches — Bloom Filter / Trie short-circuits before disk I/O!`;
+    } else if (op === 'pop') {
+      if (state.trieWords.length > 1) {
+        const rm = state.trieWords.pop();
+        state.log = `Removed "${rm}" from Trie (note: standard Bloom Filters cannot delete without Counting Bloom).`;
+      }
+    }
   }
   return state;
 }
@@ -188,6 +269,21 @@ export function renderSandboxSvg(state) {
         <text x="${x + 30}" y="140" text-anchor="middle" fill="#4E555D" font-size="10.5" font-weight="700" font-family="Consolas,monospace">[${i}]</text>`;
     }).join('');
     return wrap('Dynamic Array Sandbox', `<rect x="28" y="12" width="350" height="22" rx="8" fill="#141414"/><text x="40" y="27" fill="#FFFFFF" font-size="10.5" font-weight="800" font-family="Consolas,monospace">DYNAMIC ARRAY · ${state.items.length}/8 SLOTS · O(1) INDEX</text>${cells}`);
+  }
+  if (state.kind === 'linkedlist') {
+    const nodes = state.listItems.map((v, i) => {
+      const x = 32 + i * 106; const hi = state.highlight === i;
+      return `<rect x="${x + 3}" y="81" width="76" height="46" rx="9" fill="#1A1A1A"/>
+        <rect x="${x}" y="78" width="52" height="46" rx="9" fill="${hi ? '#F2C45A' : COLORS[i % COLORS.length]}" stroke="#1A1A1A" stroke-width="2.2"/>
+        <rect x="${x + 52}" y="78" width="24" height="46" rx="6" fill="#FFFFFF" stroke="#1A1A1A" stroke-width="2.2"/>
+        <text x="${x + 26}" y="106" text-anchor="middle" fill="#141414" font-size="14" font-weight="800" font-family="Consolas,monospace">${v}</text>
+        <circle cx="${x + 64}" cy="101" r="4" fill="#1A1A1A"/>
+        ${i === 0 ? `<text x="${x + 38}" y="66" text-anchor="middle" fill="#141414" font-size="10" font-weight="800" font-family="Consolas,monospace">HEAD</text>` : ''}
+        <line x1="${x + 76}" y1="101" x2="${x + 104}" y2="101" stroke="#1A1A1A" stroke-width="2.4"/>
+        <polygon points="${x + 104},101 ${x + 96},96 ${x + 96},106" fill="#1A1A1A"/>`;
+    }).join('');
+    const nullX = 36 + state.listItems.length * 106;
+    return wrap('Linked List Sandbox', `<rect x="24" y="10" width="330" height="22" rx="8" fill="#141414"/><text x="36" y="25" fill="#FFFFFF" font-size="10.5" font-weight="800" font-family="Consolas,monospace">SINGLY LINKED LIST · O(1) HEAD SPLICE</text>${nodes}<rect x="${Math.min(nullX, 536)}" y="88" width="46" height="26" rx="6" fill="#141414"/><text x="${Math.min(nullX, 536) + 23}" y="105" text-anchor="middle" fill="#FFFFFF" font-size="10" font-weight="800" font-family="Consolas,monospace">NULL</text>`);
   }
   if (state.kind === 'stack') {
     const shown = [...state.items].reverse();
@@ -236,6 +332,48 @@ export function renderSandboxSvg(state) {
     walk(root, 300, 52, 128, 0);
     return wrap('Binary Search Tree Sandbox', `<rect x="20" y="8" width="295" height="22" rx="8" fill="#141414"/><text x="32" y="23" fill="#FFFFFF" font-size="10.5" font-weight="800" font-family="Consolas,monospace">BINARY SEARCH TREE · LEFT &lt; NODE &lt; RIGHT</text>${edges.join('')}${nodes.join('')}`);
   }
+  if (state.kind === 'graph') {
+    const pts = { A: [80, 118], B: [215, 62], C: [215, 170], D: [380, 62], E: [380, 170], F: [515, 118] };
+    const edgeList = [
+      ['A', 'B', 3], ['A', 'C', 1], ['B', 'D', 3], ['C', 'E', state.graphHeavy ? 12 : 2],
+      ['B', 'E', 5], ['D', 'F', 2], ['E', 'F', 2],
+    ];
+    const inPath = (u, v) => {
+      const p = state.graphPath;
+      for (let i = 0; i < p.length - 1; i++) if (p[i] === u && p[i + 1] === v) return true;
+      return false;
+    };
+    const eSvg = edgeList.map(([u, v, w]) => {
+      const [x1, y1] = pts[u]; const [x2, y2] = pts[v];
+      const on = inPath(u, v);
+      const mx = (x1 + x2) / 2; const my = (y1 + y2) / 2 - 8;
+      return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${on ? '#D96B27' : '#5A626A'}" stroke-width="${on ? 4 : 2.2}"/>
+        <rect x="${mx - 12}" y="${my - 10}" width="24" height="17" rx="6" fill="${on ? '#F9DF9B' : '#FFFFFF'}" stroke="#1A1A1A" stroke-width="1.5"/>
+        <text x="${mx}" y="${my + 2}" text-anchor="middle" fill="#141414" font-size="10" font-weight="800" font-family="Consolas,monospace">${w}</text>`;
+    }).join('');
+    const nSvg = Object.entries(pts).map(([k, [x, y]], i) => {
+      const on = state.graphPath.includes(k);
+      return `<circle cx="${x + 2.5}" cy="${y + 2.5}" r="20" fill="#1A1A1A"/>
+        <circle cx="${x}" cy="${y}" r="20" fill="${on ? '#F2C45A' : COLORS[i % COLORS.length]}" stroke="#1A1A1A" stroke-width="2.4"/>
+        <text x="${x}" y="${y + 5}" text-anchor="middle" fill="#141414" font-size="13.5" font-weight="800" font-family="Consolas,monospace">${k}</text>`;
+    }).join('');
+    return wrap('Weighted Graph Sandbox', `<rect x="20" y="8" width="370" height="22" rx="8" fill="#141414"/><text x="32" y="23" fill="#FFFFFF" font-size="10.5" font-weight="800" font-family="Consolas,monospace">GRAPH (${state.graphMode.toUpperCase()}) · PATH: ${state.graphPath.join(' -> ')}</text>${eSvg}${nSvg}`);
+  }
+  if (state.kind === 'trie') {
+    const bits = bloomBits(state.trieWords);
+    const matches = state.trieWords.filter(w => w.startsWith(state.trieQuery));
+    const chips = state.trieWords.map((w, i) => {
+      const hit = matches.includes(w);
+      const x = 28 + (i % 4) * 136; const y = 46 + Math.floor(i / 4) * 44;
+      return `<rect x="${x + 2.5}" y="${y + 2.5}" width="122" height="32" rx="8" fill="#1A1A1A"/>
+        <rect x="${x}" y="${y}" width="122" height="32" rx="8" fill="${hit ? '#F2C45A' : COLORS[i % COLORS.length]}" stroke="#1A1A1A" stroke-width="2"/>
+        <text x="${x + 61}" y="${y + 20}" text-anchor="middle" fill="#141414" font-size="12" font-weight="800" font-family="Consolas,monospace">"${esc(w)}"</text>`;
+    }).join('');
+    const bitRow = bits.map((b, i) => `<rect x="${28 + i * 68}" y="152" width="56" height="34" rx="7" fill="${b ? '#BBE0C2' : '#FFFFFF'}" stroke="#1A1A1A" stroke-width="2"/>
+      <text x="${56 + i * 68}" y="174" text-anchor="middle" fill="#141414" font-size="13" font-weight="800" font-family="Consolas,monospace">${b}</text>`).join('');
+    return wrap('Prefix Trie & Bloom Filter Sandbox', `<rect x="20" y="8" width="390" height="22" rx="8" fill="#141414"/><text x="32" y="23" fill="#FFFFFF" font-size="10.5" font-weight="800" font-family="Consolas,monospace">TRIE PREFIX "${esc(state.trieQuery)}*" (${matches.length} hits) + 8-BIT BLOOM FILTER</text>${chips}<text x="28" y="144" fill="#141414" font-size="10.5" font-weight="800" font-family="Consolas,monospace">BLOOM FILTER BITSET (0 = DEFINITELY ABSENT, 1 = MAYBE PRESENT)</text>${bitRow}`);
+  }
+  // Min-Heap
   const coords = [[175, 54], [105, 110], [245, 110], [66, 166], [144, 166], [206, 166], [284, 166]];
   const edges = [];
   for (let i = 1; i < Math.min(state.heapValues.length, 7); i++) {

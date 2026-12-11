@@ -23,7 +23,8 @@ import {
   MODULES,
 } from '../data/curriculum.js';
 import { LEVELS } from '../data/office-data.js';
-import { createSandboxState, renderSandboxSvg, stepSandbox } from './dsa-sandbox.js';
+import { createSandboxState, DSA_KINDS, renderSandboxSvg, stepSandbox } from './dsa-sandbox.js';
+import { createTopicSandbox, renderTopicSandboxSvg, stepTopicSandbox, topicSandboxButtons } from './topic-sandbox.js';
 
 const $ = id => document.getElementById(id);
 
@@ -38,6 +39,7 @@ export function createAcademyController(ctx) {
 
   const player = {
     lesson: null,
+    sandbox: null,
     step: 0,
     playing: false,
     timer: null,
@@ -123,18 +125,16 @@ export function createAcademyController(ctx) {
   function renderSandboxSection() {
     const host = $('acadSandboxBody');
     if (!host) return;
+    const k = sandbox.kind;
+    const cfg = topicSandboxButtons({ type: 'dsa', dsa: sandbox });
     host.innerHTML = `
       <div class="acad-filters" style="margin-top:8px">
-        ${[['array', 'Dynamic Array'], ['stack', 'Stack (LIFO)'], ['queue', 'Queue (FIFO)'], ['hashmap', 'Hash Map'], ['bst', 'Binary Search Tree'], ['heap', 'Min-Heap']]
-          .map(([k, lbl]) => `<button class="acad-pill small${sandbox.kind === k ? ' on' : ''}" data-sb-kind="${k}" type="button">${lbl}</button>`).join('')}
+        ${DSA_KINDS.map(([id, lbl]) => `<button class="acad-pill small${k === id ? ' on' : ''}" data-sb-kind="${id}" type="button">${lbl}</button>`).join('')}
       </div>
       <div class="sandbox-box">${renderSandboxSvg(sandbox)}</div>
       <div class="sandbox-bar">
-        <input id="sbInput" class="gloss-input" type="text" placeholder="${sandbox.kind === 'hashmap' ? 'Key (e.g. tim, api, redis)' : 'Number 1–99 (blank = random)'}">
-        <button class="btn small" data-sb-op="push" type="button">${sandbox.kind === 'stack' ? 'Push' : sandbox.kind === 'queue' ? 'Enqueue' : sandbox.kind === 'hashmap' ? 'Put Key' : 'Insert'}</button>
-        ${sandbox.kind !== 'bst' ? `<button class="btn small ghost" data-sb-op="pop" type="button">${sandbox.kind === 'stack' ? 'Pop' : sandbox.kind === 'queue' ? 'Dequeue' : sandbox.kind === 'heap' ? 'Extract Min' : 'Remove'}</button>` : ''}
-        ${['array', 'hashmap', 'bst'].includes(sandbox.kind) ? `<button class="btn small ghost" data-sb-op="search" type="button">${sandbox.kind === 'hashmap' ? 'Get' : 'Search'}</button>` : ''}
-        <button class="btn small ghost" data-sb-op="reset" type="button">Reset</button>
+        ${cfg.hasInput ? `<input id="sbInput" class="gloss-input" type="text" placeholder="${esc(cfg.placeholder)}">` : ''}
+        ${cfg.buttons.map(([op, lbl], i) => `<button class="btn small${i > 0 ? ' ghost' : ''}" data-sb-op="${op}" type="button">${esc(lbl)}</button>`).join('')}
       </div>
       <div class="sandbox-log"><b>Live Step:</b> ${esc(sandbox.log)}</div>`;
 
@@ -151,6 +151,48 @@ export function createAcademyController(ctx) {
     });
   }
 
+  function renderTopicSandbox() {
+    const host = $('acadTopicSandbox');
+    if (!host || !player.sandbox) return;
+    const sb = player.sandbox;
+    const cfg = topicSandboxButtons(sb);
+    const stackQueueSwitch = sb.lessonId === 'dsa-stack-queue'
+      ? `<div class="acad-filters" style="margin-bottom:8px">
+          <button class="acad-pill small${sb.dsa.kind === 'stack' ? ' on' : ''}" data-tsb-sub="stack" type="button">Stack (LIFO)</button>
+          <button class="acad-pill small${sb.dsa.kind === 'queue' ? ' on' : ''}" data-tsb-sub="queue" type="button">Queue (FIFO)</button>
+        </div>`
+      : '';
+    host.innerHTML = `
+      <div class="topic-sandbox-head">
+        <span class="acad-pill small primary">LIVE INTERACTIVE SANDBOX</span>
+        <span class="topic-sandbox-sub">Try it hands-on for <b>${esc(sb.title)}</b> — click any control below and watch the visual react.</span>
+      </div>
+      ${stackQueueSwitch}
+      <div class="sandbox-box">${renderTopicSandboxSvg(sb)}</div>
+      <div class="sandbox-bar">
+        ${cfg.hasInput ? `<input id="tsbInput" class="gloss-input" type="text" placeholder="${esc(cfg.placeholder)}">` : ''}
+        ${cfg.buttons.map(([op, lbl], i) => `<button class="btn small${i > 0 ? ' ghost' : ''}" data-tsb-op="${op}" type="button">${esc(lbl)}</button>`).join('')}
+      </div>
+      <div class="sandbox-log"><b>Live Result:</b> ${esc(sb.log)}</div>`;
+
+    host.querySelectorAll('[data-tsb-sub]').forEach(b => {
+      b.onclick = () => {
+        sClick();
+        stepSandbox(sb.dsa, 'switch', b.dataset.tsbSub);
+        sb.log = sb.dsa.log;
+        renderTopicSandbox();
+      };
+    });
+    host.querySelectorAll('[data-tsb-op]').forEach(b => {
+      b.onclick = () => {
+        sClick();
+        const val = $('tsbInput')?.value || '';
+        stepTopicSandbox(sb, b.dataset.tsbOp, val);
+        renderTopicSandbox();
+      };
+    });
+  }
+
   function renderHome() {
     const s = ctx.state();
     const done = academyDoneCount(s);
@@ -160,16 +202,16 @@ export function createAcademyController(ctx) {
 
     let h = `<div class="acad-hero">
       <h3>Visual Software Engineering Learning Guide</h3>
-      <p>Animated graphical diagrams with moving arrows and traveling data packets — spanning CS &amp; Data Structure Fundamentals, Data Modeling, SQL, Protocols, Security, DevOps, AI/LLMs, Azure, System Design, and Principal Strategy. Complete any lesson + quiz for +10 XP.</p>
+      <p>Animated graphical diagrams with moving arrows, traveling data packets, and a live Interactive Visual Sandbox inside every single topic — spanning CS &amp; Data Structures, SQL, Protocols, Security, DevOps, AI/LLMs, MCP, Azure, System Design, and Principal Strategy. Complete any lesson + quiz for +10 XP.</p>
       <div class="acad-hero-pills">
         ${cont ? `<button class="acad-pill primary" data-acad-open="${cont.id}" type="button">▶ Continue: ${esc(cont.t)}</button>` : ''}
         ${rec && (!cont || rec.id !== cont.id) ? `<button class="acad-pill" data-acad-open="${rec.id}" type="button">Next for ${LEVELS[levelIdxFor(s.xp)].name}: ${esc(rec.t)}</button>` : ''}
-        <button class="acad-pill" data-acad-jump="acadSandbox" type="button">Interactive DSA Sandbox</button>
+        <button class="acad-pill" data-acad-jump="acadSandbox" type="button">DSA Live Sandbox</button>
         <button class="acad-pill" data-acad-jump="acadFreeRefs" type="button">Free Resources (24)</button>
         <button class="acad-pill" data-acad-jump="acadGlossary" type="button">Glossary (${GLOSSARY.length})</button>
         <button class="acad-pill" data-acad-jump="acadInterview" type="button">Interview Corner</button>
       </div>
-      <input id="acadSearch" class="gloss-input acad-search" type="text" placeholder="Search 58 visual diagrams (Arrays, Heaps, SQL Joins, MVCC, TLS 1.3, Kafka, K8s, RAG, MCP, RFCs…)" value="${esc(query)}">
+      <input id="acadSearch" class="gloss-input acad-search" type="text" placeholder="Search ${LESSONS.length} visual diagrams & sandboxes (Arrays, Heaps, SQL Joins, MVCC, TLS 1.3, K8s, RAG, MCP, Outbox, RFCs…)" value="${esc(query)}">
       <div class="acad-filters"><span class="acad-filter-label">Track</span>
         <button class="acad-pill small${filterModule === 'all' ? ' on' : ''}" data-acad-mod="all" type="button">All (${LESSONS.length})</button>
         ${MODULES.map(m => `<button class="acad-pill small${filterModule === m.id ? ' on' : ''}" data-acad-mod="${m.id}" type="button">${m.g} ${esc(m.t)}</button>`).join('')}
@@ -192,7 +234,7 @@ export function createAcademyController(ctx) {
       shown += ls.length;
       const p = academyModuleProgress(s, m.id);
       const mBg = modColors[modIdx % modColors.length];
-      h += `<section class="acad-module" style="--mod-bg:${mBg}">
+      h += `<section class="acad-module" data-module-id="${m.id}" style="--mod-bg:${mBg}">
         <div class="acad-module-head">
           <span class="acad-mod-glyph">${m.g}</span>
           <div><h4>${esc(m.t)}</h4><small>${esc(m.d)}</small></div>
@@ -208,25 +250,23 @@ export function createAcademyController(ctx) {
               <span class="acad-lesson-main"><b>${esc(l.t)}</b><small>${esc(l.blurb)}</small></span>
               <span class="acad-lesson-meta">
                 <span class="acad-pill small">${LEVELS[l.lv].name}</span>
-                <span class="acad-pill small">${l.template}</span>
+                <span class="acad-pill small">sandbox</span>
                 ${qDone ? '<span class="acad-pill small gold">quiz ✓</span>' : ''}
               </span>
             </button>`;
           }).join('')}
         </div>
+        ${m.id === 'dsa' ? `<div class="dsa-embedded-sandbox" id="acadSandbox">
+          <div class="acad-module-head">
+            <span class="acad-mod-glyph">⌗</span>
+            <div><h4>Interactive DSA Visual Sandbox (9 Live Structures)</h4><small>Hands-on playground built right into the DSA track — insert, pop, reverse, route &amp; search live.</small></div>
+            <span class="acad-pill small gold">LIVE SVG</span>
+          </div>
+          <div id="acadSandboxBody"></div>
+        </div>` : ''}
       </section>`;
     });
     if (!shown) h += '<p class="muted acad-empty">No visual guides match that search and filter combination.</p>';
-
-    // Interactive DSA Sandbox Section
-    h += `<section class="acad-module" id="acadSandbox">
-      <div class="acad-module-head">
-        <span class="acad-mod-glyph">⌗</span>
-        <div><h4>Interactive DSA Visual Sandbox</h4><small>Hands-on live playground: insert, pop, search &amp; watch memory cells, buckets, and trees update live.</small></div>
-        <span class="acad-pill small gold">LIVE SVG</span>
-      </div>
-      <div id="acadSandboxBody"></div>
-    </section>`;
 
     // 100% Free Curated Reference Library
     h += `<section class="acad-module" id="acadFreeRefs">
@@ -271,7 +311,15 @@ export function createAcademyController(ctx) {
     home.querySelectorAll('[data-acad-mod]').forEach(b => { b.onclick = () => { sClick(); filterModule = b.dataset.acadMod; renderHome(); }; });
     home.querySelectorAll('[data-acad-lv]').forEach(b => { b.onclick = () => { sClick(); filterLv = b.dataset.acadLv; renderHome(); }; });
     home.querySelectorAll('[data-acad-jump]').forEach(b => {
-      b.onclick = () => { sClick(); $(b.dataset.acadJump)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+      b.onclick = () => {
+        sClick();
+        const target = b.dataset.acadJump;
+        if (target === 'acadSandbox' && filterModule !== 'all' && filterModule !== 'dsa') {
+          filterModule = 'dsa';
+          renderHome();
+        }
+        $(target)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      };
     });
     const search = $('acadSearch');
     search.addEventListener('input', () => {
@@ -505,6 +553,7 @@ export function createAcademyController(ctx) {
     stopPlayback();
     stopNarration();
     player.lesson = lesson;
+    player.sandbox = createTopicSandbox(lesson);
     player.step = 0;
     player.phase = 'steps';
     const s = ctx.state();
@@ -529,6 +578,7 @@ export function createAcademyController(ctx) {
     $('acadNotes').innerHTML = `<summary>Reading notes, code snippet &amp; free references</summary><p>${esc(lesson.b)}</p>${codeHtml}${refsHtml}`;
 
     renderDiagram(lesson);
+    renderTopicSandbox();
     renderStep();
     play();
   }

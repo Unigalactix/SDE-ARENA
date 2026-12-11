@@ -320,12 +320,13 @@ committed & pushed as `Unigalactix`.
       sfx.js                 # Gentle optional WebAudio feedback
     data/
       office-data.js         # Career ladder, 36 tickets, SOPs, events, sitcom cast, offices, props
-      curriculum.js          # 58 animated diagram lessons (17 modules), 80-term glossary, 24 free refs
+      curriculum.js          # 90 animated diagram lessons (17 modules, 5-8 each), 80-term glossary, 24 free refs
     features/
       characters.js          # Expressive human-proportioned Canvas characters (blinking, glasses, mugs, expressions)
       office-canvas.js       # 60fps walkable studio office, Reception desk, BFS pathfinding & daylight
       academy.js             # Animated SVG diagram player (7 templates, moving arrows + labeled packets)
-      dsa-sandbox.js         # Interactive live SVG DSA Visualizer (Array, Stack, Queue, HashMap, BST, Min-Heap)
+      dsa-sandbox.js         # Interactive 9-structure DSA Visualizer embedded right inside the DSA module
+      topic-sandbox.js       # Per-topic live Interactive Visual Sandbox mounted inside EVERY single lesson (all 90 topics)
   tools/serve.mjs            # Zero-dependency local static dev server
   tests/
     engine.test.mjs          # Node built-in unit tests (content, state, sandbox, pathfinding)
@@ -380,18 +381,9 @@ committed & pushed as `Unigalactix`.
     Reception Lobby, Server Room, Break Nook (steaming coffee & bubbling water
     cooler), `#141414` room placards, BFS obstacle pathfinding, and frequent
     lively coworker trips.
-- **Expanded Animated Visual Learning Guide (`58 lessons · 17 modules · 7 templates`):**
-  - Preserved all 39 v6 lessons and added 19 new animated lessons across 3 new
-    foundational-to-professional modules: **Data Structures & Algorithms** (8),
-    **Data Modeling & SQL** (6), and **Networking, Protocols & Security** (5).
-  - Added two new graphical SVG diagram templates (`memory` with curved
-    address-jump arcs and `tree` for hierarchical binary/B+ trees) alongside
-    `pipeline`, `loop`, `hub`, `stack`, and `sequence` — with animated moving
-    directional arrows, traveling glowing packets + inline packet tags, reading
-    notes, code/SQL snippets, and 100% free references per lesson.
-  - Embedded the **Interactive DSA Visual Sandbox** (6 live structures),
-    **100% Free SDE Reference Library** (24 zero-paywall resources), and
-    expanded **80-term searchable Glossary** right on Guide Home.
+- **Expanded Animated Visual Learning Guide (`90 lessons · 17 modules · 5–8 per module · 7 templates`):**
+  - Expanded all sparse tracks so every single one of the 17 modules has **5 to 8 rich animated diagram lessons** (90 total): Data Structures & Algorithms (8), Data Modeling & SQL (6), Networking/Protocols/Security (5), Quality & Testing (5), Engineering Foundations (5), System Design (6), DevOps & Delivery (5), LLM Foundations (5), AI Agents (5), MCP (5), Agent Memory (5), Agentic Patterns (5), Azure AI (5), Azure Platform (5), Incidents & AIOps (5), Architecture & Platforms (5), and Leadership & Strategy (5).
+  - **Interactive Visual Sandboxes Everywhere:** The 9-structure **Interactive DSA Visual Sandbox** (Array, Linked List, Stack, Queue, Hash Map, BST, Min-Heap, Weighted Graph BFS/Dijkstra, Prefix Trie + Bloom Filter) lives directly **inside the DSA module card itself** on Guide Home, AND `src/features/topic-sandbox.js` mounts a dedicated **Live Interactive Visual Sandbox** inside **every single one of the 90 topics** (SQL Joins, B+Tree/LSM/MVCC, TCP/TLS/DNS, OAuth/OWASP, LRU Cache, Cluster LB/Queue, Canary/K8s Rollout, LLM Token Budget, Hybrid RAG RRF, Agent/MCP Stepper, Test Pyramid, Git Bisect/Big-O, Alert Storm/SLO, and Architecture Tradeoffs).
 - **Persistence:** Keeps save key `sde-arena-save-v2` (non-destructive upgrade;
   adds `persona` & `usedReception` with defaults so existing careers survive).
 - **Verification (v7):** 5/5 Node unit tests (`npm test`) and 4/4 Playwright
