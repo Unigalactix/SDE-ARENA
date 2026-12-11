@@ -3,13 +3,18 @@ import assert from 'node:assert/strict';
 import {
   academyDoneCount,
   buildQueue,
+  checkJointPromotion,
   completeAcademyLesson,
   completeWarRoom,
   completeWhiteboard,
+  duoReadyStatus,
   freshState,
   levelIdxFor,
   migrateAndHydrate,
   passAcademyQuiz,
+  passDuoInterview,
+  pushRandomHrEmail,
+  recordDuoTask,
   recordStandupFlashcard,
   SAVE_KEY,
   unlockedCollectibles,
@@ -30,28 +35,33 @@ import {
   CODE_TASKS,
   CONCEPTS,
   EVENTS,
+  HR_EMAILS,
   LEVELS,
   OFFICES,
   PLAYABLE_PERSONAS,
+  PROMO_INTERVIEWS,
   PROPS,
   QUESTS,
+  ROLE_GUIDE_MODULES,
   SOP,
   STATIONS,
   TICKETS,
 } from '../src/data/office-data.js';
 import { createSandboxState, DSA_KINDS, renderSandboxSvg, stepSandbox } from '../src/features/dsa-sandbox.js';
 import { createTopicSandbox, renderTopicSandboxSvg, stepTopicSandbox, topicSandboxButtons } from '../src/features/topic-sandbox.js';
-import { cellBlocked, routePath } from '../src/features/office-canvas.js';
+import { cellBlocked, computeIsoViewport, isoToWorld, routePath, worldToIso } from '../src/features/office-canvas.js';
 import { renderWarRoomMetricsSvg, WAR_ROOM_STEPS } from '../src/features/war-room.js';
 import { evaluateWhiteboard, renderWhiteboardSvg, WB_PROMPTS } from '../src/features/whiteboard-lab.js';
 
-test('office content integrity: 6 levels, 36 tickets, 6 offices, 6 stations (with Reception), playable Tim/Dale & cast', () => {
-  assert.deepEqual(LEVELS.map(l => l.xp), [0, 100, 220, 360, 520, 700]);
+test('office content integrity: 6 levels (pumped XP), 48 tickets, 6 offices, 6 stations, Tim/Dale, Neil HR & 11 coworkers', () => {
+  assert.deepEqual(LEVELS.map(l => l.xp), [0, 300, 750, 1400, 2300, 3500]);
   assert.equal(OFFICES.length, 6);
-  assert.equal(TICKETS.length, 36);
+  assert.equal(TICKETS.length, 48);
   for (let lv = 0; lv < 6; lv++) {
-    assert.equal(TICKETS.filter(t => t.lv === lv).length, 6);
+    assert.equal(TICKETS.filter(t => t.lv === lv).length, 8);
   }
+  const allMappedMods = ROLE_GUIDE_MODULES.flat();
+  assert.equal(allMappedMods.length, 17, 'all 17 Visual Guide modules must be mapped across role promotion gates');
   const glossTerms = new Set(GLOSSARY.map(g => g[0]));
   for (const t of TICKETS) {
     const concept = CONCEPTS[t.t];
@@ -69,8 +79,10 @@ test('office content integrity: 6 levels, 36 tickets, 6 offices, 6 stations (wit
   assert.equal(QUESTS.length, 4);
   assert.equal(LEARNING_PATHS.length, 4);
   assert.deepEqual(Object.keys(PLAYABLE_PERSONAS), ['tim', 'dale']);
-  assert.equal(CAST.length, 10);
-  assert.ok(CAST.some(c => c.id === 'penny') && CAST.some(c => c.id === 'mitch') && CAST.some(c => c.id === 'priya') && CAST.some(c => c.id === 'marcus'));
+  assert.equal(CAST.length, 11);
+  assert.ok(CAST.some(c => c.id === 'penny') && CAST.some(c => c.id === 'mitch') && CAST.some(c => c.id === 'neil'));
+  assert.equal(HR_EMAILS.length, 8);
+  assert.equal(PROMO_INTERVIEWS.length, 5);
 });
 
 test('visual curriculum integrity: 90 animated lessons (>=5 per module across all 17 modules), 7 templates, valid refs & 24 free resources', () => {
@@ -139,7 +151,7 @@ test('lesson completion + quiz awards +10 XP once (no double-pay), unlocks badge
   assert.ok(s.badges.includes('diagram_reader'));
 
   const migrated = migrateAndHydrate(JSON.stringify({
-    day: 5, xp: 230, rep: 85, closed: 11,
+    day: 5, xp: 800, rep: 85, closed: 11,
     stats: { lessonsRead: [0, 1], quizDone: [0] },
   }));
   assert.equal(levelIdxFor(migrated.xp), 2);
@@ -178,11 +190,25 @@ test('Every single one of the 90 topics has a working interactive visual sandbox
   }
 });
 
-test('BFS office pathfinding routes cleanly around furniture obstacles', () => {
+test('Solid wall collision, doorway-only BFS pathfinding & 4-angle isometric rotation round-trip cleanly', () => {
+  // Verify solid walls actually block cells while open doorways stay clear!
+  assert.equal(cellBlocked(Math.floor(60 / 20), Math.floor(245 / 20)), true, 'Mitch solid front wall must block');
+  assert.equal(cellBlocked(Math.floor(150 / 20), Math.floor(245 / 20)), false, 'Mitch doorway must stay open');
+  assert.equal(cellBlocked(Math.floor(285 / 20), Math.floor(120 / 20)), true, 'Mitch/Conference dividing wall must block');
+  assert.equal(cellBlocked(Math.floor(460 / 20), Math.floor(230 / 20)), false, 'Conference doorway must stay open');
+
   const path = routePath(245, 315, 800, 178);
   assert.ok(path.length >= 2);
   for (const pt of path.slice(0, -1)) {
     assert.equal(cellBlocked(Math.floor(pt.x / 20), Math.floor(pt.y / 20)), false);
+  }
+
+  // Verify exact worldToIso <-> isoToWorld round-trip across all 4 rotations (0°, 90°, 180°, 270°)
+  for (let rot = 0; rot < 4; rot++) {
+    const vp = computeIsoViewport(1440, 900, null, rot);
+    const iso = worldToIso(345, 290, vp);
+    const back = isoToWorld(iso.x, iso.y, vp);
+    assert.ok(Math.abs(back.x - 345) < 0.01 && Math.abs(back.y - 290) < 0.01, `rotation ${rot} inverse failed`);
   }
 });
 
@@ -221,4 +247,28 @@ test('Whiteboard Lab, 60s Sev-1 War Room, Standup Flashcards & Desk Collectibles
   s.day = 2; recordStandupFlashcard(s, 'TTL', true);
   s.day = 3; recordStandupFlashcard(s, 'MVCC', true);
   assert.ok(s.badges.includes('streak_keeper'));
+});
+
+test('4-Pillar Joint Promotion (XP + 5 tasks/char + both interviews + role Visual Guide modules) & Neil HR emails work cleanly', () => {
+  const s = freshState();
+  s.xp = 320;
+  for (let i = 0; i < 5; i++) recordDuoTask(s, 'tim', 20);
+  for (let i = 0; i < 5; i++) recordDuoTask(s, 'dale', 20);
+  assert.equal(passDuoInterview(s, 'tim').promoted, false);
+  assert.equal(passDuoInterview(s, 'dale').promoted, false, 'Must NOT promote before completing SDET Visual Guide modules!');
+
+  // Now complete required SDET modules: quality + foundations
+  const reqLessons = LESSONS.filter(l => ROLE_GUIDE_MODULES[0].includes(l.module));
+  let promoted = false;
+  for (const l of reqLessons) {
+    const r = completeAcademyLesson(s, l.id);
+    if (r.promoted) promoted = true;
+  }
+  assert.equal(promoted, true, 'Completing final required role Guide module should unlock Joint Promotion!');
+  assert.equal(s.duoLevel, 1);
+
+  const beforeLen = s.hrInbox.length;
+  const mail = pushRandomHrEmail(s, '11:15 AM');
+  assert.equal(s.hrInbox.length, beforeLen + 1);
+  assert.ok(mail.from.includes('neil.hr'));
 });

@@ -4,11 +4,20 @@
 
 export const LEVELS = [
   { name: 'SDET', xp: 0 },
-  { name: 'SDE I', xp: 100 },
-  { name: 'SDE II', xp: 220 },
-  { name: 'Senior SDE', xp: 360 },
-  { name: 'Staff SDE', xp: 520 },
-  { name: 'Principal SDE', xp: 700 },
+  { name: 'SDE I', xp: 300 },
+  { name: 'SDE II', xp: 750 },
+  { name: 'Senior SDE', xp: 1400 },
+  { name: 'Staff SDE', xp: 2300 },
+  { name: 'Principal SDE', xp: 3500 },
+];
+
+/* Visual Guide modules required to graduate out of each role (all 17 modules mapped!) */
+export const ROLE_GUIDE_MODULES = [
+  ['quality', 'foundations'],                                  // SDET -> SDE I
+  ['dsa', 'data-sql'],                                         // SDE I -> SDE II
+  ['protocols', 'system', 'devops'],                           // SDE II -> Senior SDE
+  ['llm', 'agents', 'mcp', 'memory', 'patterns', 'aiops'],     // Senior -> Staff SDE
+  ['azure-ai', 'azure-platform', 'architecture', 'leadership'],// Staff -> Principal SDE
 ];
 
 export const PLAYABLE_PERSONAS = {
@@ -47,7 +56,7 @@ export const PLAYABLE_PERSONAS = {
 export const CAST = [
   {
     id: 'penny', name: 'Penny', role: 'Reception & Office Glue',
-    home: { x: 112, y: 294 }, stationary: true,
+    home: { x: 102, y: 274 }, stationary: true,
     hair: '#9c5b3b', hairStyle: 'bob', skin: '#edd0b6', shirt: '#D88EA3', tie: null, pants: '#5A626A', outfit: 'cardigan', skirt: true, clipboard: true, glasses: false, mood: 'smile',
     lines: [
       'Morning! Mitch left three sticky notes on your monitor and one says "URGENT: biscuits".',
@@ -58,7 +67,7 @@ export const CAST = [
   },
   {
     id: 'mitch', name: 'Mitch', role: 'Engineering Manager · World’s #1 Boss Mug',
-    home: { x: 122, y: 184 }, stationary: true,
+    home: { x: 146, y: 138 }, stationary: true,
     hair: '#2a2420', hairStyle: 'swept', skin: '#e8bc9a', shirt: '#3B485A', tie: '#8C3B44', pants: '#272936', outfit: 'suit', glasses: false, mood: 'smile',
     lines: [
       'Would I rather be feared or loved? Easy. Both. I want the team to be afraid of how much they love clean PRs.',
@@ -109,7 +118,7 @@ export const CAST = [
   },
   {
     id: 'priya', name: 'Priya', role: 'Data Platform Lead',
-    home: { x: 545, y: 476 }, stationary: false,
+    home: { x: 525, y: 452 }, stationary: false,
     hair: '#1e191c', hairStyle: 'wavy', skin: '#b97b56', shirt: '#4B828E', tie: null, pants: '#2F3640', outfit: 'blazer', clipboard: true, glasses: false, mood: 'smile',
     lines: [
       'Model your data in 3NF for OLTP integrity, then project Star Schemas for fast analytics.',
@@ -146,6 +155,55 @@ export const CAST = [
       'Canary at 10%, watch 5xx and p95, and automate rollback before you even touch coffee.',
       'Private Endpoints + Managed Identity eliminate static DB passwords across every environment.',
     ],
+  },
+  {
+    id: 'neil', name: 'Neil', role: 'HR Representative · Payroll & Policy',
+    home: { x: 858, y: 536 }, stationary: false,
+    hair: '#876d56', hairStyle: 'balding', skin: '#edd0b6', shirt: '#B5A184', tie: '#6E5A47', pants: '#4A443C', outfit: 'suit', clipboard: true, glasses: false, mood: 'neutral',
+    lines: [
+      'Hi there… just sent a quick payroll reminder to your WorkOS Email. No rush, whenever you have a minute.',
+      'Friendly HR note: Mitch cannot officially declare "Casual Fridays" on a Tuesday without a policy addendum.',
+      'Please remember to check your WorkOS Email for birthday cards, benefits updates, and ergonomic chair forms.',
+    ],
+  },
+];
+
+export const HR_EMAILS = [
+  { id: 'hr-greet', from: 'neil.hr@somehowwemanage', tag: 'GREETING', subj: 'Warm Welcome & Weekly HR Hello', body: 'Hi Tim & Dale — hope your sprint is going smoothly! Fresh herbal tea is in the Break Room and my Annex door is always open if you need anything.' },
+  { id: 'hr-payroll', from: 'neil.hr@somehowwemanage', tag: 'PAYROLL', subj: 'Bi-Weekly Payroll & Paystub Ready', body: 'Direct deposit for Pay Period #14 has been processed! Please review your withholdings in WorkOS. (Reminder: bonus XP is deeply appreciated by leadership but not taxable.)' },
+  { id: 'hr-bday', from: 'neil.hr@somehowwemanage', tag: 'GREETING', subj: 'Team Birthday Card — Sign Before 3 PM', body: 'It is Renee’s work anniversary! Please sign the card at Reception before Mitch writes another six-stanza poem on the front cover.' },
+  { id: 'hr-ergo', from: 'neil.hr@somehowwemanage', tag: 'WELLNESS', subj: 'Desk Ergonomics & Posture Check-In', body: 'Friendly reminder: keep monitors at eye level, take a 5-minute sofa break, and please stop using thick SQL textbooks as makeshift monitor risers.' },
+  { id: 'hr-pto', from: 'neil.hr@somehowwemanage', tag: 'BENEFITS', subj: 'PTO Balance & Learning Stipend Reminder', body: 'You have 4 unused PTO days and $150 left in your Engineering Learning Stipend. Remember to recharge — rested engineers cause fewer 2 AM pages.' },
+  { id: 'hr-policy', from: 'neil.hr@somehowwemanage', tag: 'POLICY', subj: 'Quick 1-Click Policy Acknowledgment', body: 'Annual reminder: never commit API keys to Git, never deploy right before a 3-day weekend without a rollback plan, and always keep postmortems blameless.' },
+  { id: 'hr-payroll-bonus', from: 'neil.hr@somehowwemanage', tag: 'PAYROLL', subj: 'On-Call Stipend Added to Next Paycheck', body: 'Your Sev-1 on-call readiness stipend has been approved and added to Friday’s payroll run. Thanks for keeping production steady!' },
+  { id: 'hr-snacks', from: 'neil.hr@somehowwemanage', tag: 'GREETING', subj: 'Break Room Snack Survey Results', body: 'Thank you for voting! Pretzels and dark-roast coffee won by a landslide. Kev’s write-in vote for "giant chili vat" is still under safety review.' },
+];
+
+export const PROMO_INTERVIEWS = [
+  {
+    lv: 0, target: 'SDE I',
+    tim: { q: 'Tim’s SDE I Interview: A flaky checkout test fails 1 in 20 runs on CI. What is your engineering plan?', o: ['Delete it to keep CI green', 'Reproduce in a loop with fixed seed, quarantine with an owner, and replace sleep() with deterministic waits', 'Click Retry until it passes'], a: 1, x: 'Deterministic reproduction + isolating shared state/clocks earns SDE I readiness!' },
+    dale: { q: 'Dale’s SDE I Interview: Your teammate opens a 950-line PR mixing a bug fix and a style refactor. How do you review it?', o: ['Rubber-stamp it to be polite', 'Ask to split the bug fix from the refactor with clear context, then review correctness thoroughly', 'Close the PR with no explanation'], a: 1, x: 'Small, single-purpose PRs keep reviews sharp and rollbacks safe — Dale passes!' },
+  },
+  {
+    lv: 1, target: 'SDE II',
+    tim: { q: 'Tim’s SDE II Interview: A dashboard query does 1 list query + 200 per-row lookups (9s load). Best fix?', o: ['Add a 1-hour cache over stale data', 'Batch into one indexed query (WHERE id = ANY($1)) and verify with EXPLAIN ANALYZE', 'Double the web server RAM'], a: 1, x: 'Eliminating N+1 round trips + verifying with EXPLAIN is classic SDE II craftsmanship!' },
+    dale: { q: 'Dale’s SDE II Interview: Checkout 5xx jumps to 25% ten minutes after a feature-flagged deploy. First move?', o: ['Flip the feature flag OFF to mitigate users immediately, then investigate calmly offline', 'Tail prod logs for 40 minutes while users fail', 'Wait for traffic to slow down'], a: 0, x: 'Mitigate first, root-cause second — Dale nails SDE II production judgment!' },
+  },
+  {
+    lv: 2, target: 'Senior SDE',
+    tim: { q: 'Tim’s Senior SDE Interview: Twelve product teams want to build separate notification senders. Your design call?', o: ['Let all 12 teams build independent senders', 'Design one shared notification service with templates, per-team quotas, backoff queues & opt-out registry', 'Forbid notifications'], a: 1, x: 'Centralizing regulated cross-team plumbing with clear contracts is Senior-level design!' },
+    dale: { q: 'Dale’s Senior SDE Interview: Clients retry in lockstep after a 5-second blip and knock the API down twice. Fix?', o: ['Add exponential backoff with random jitter and a circuit breaker in the shared client SDK', 'Email teams asking them to retry less', 'Remove timeouts'], a: 0, x: 'Jitter + circuit breakers break thundering herds cleanly — Dale passes Senior!' },
+  },
+  {
+    lv: 3, target: 'Staff SDE',
+    tim: { q: 'Tim’s Staff SDE Interview: Leadership wants to migrate a revenue-critical monolith billing flow. Safest architecture?', o: ['Freeze features for 18 months for a big-bang rewrite', 'Strangler Fig behind a routing facade: shadow reads, dual-write reconcile, incremental per-flow cutover', 'Leave it untouched forever'], a: 1, x: 'Incremental reversible cutovers eliminate big-bang rewrite risk — Tim passes Staff!' },
+    dale: { q: 'Dale’s Staff SDE Interview: Updating Orders DB + publishing Kafka events in two calls occasionally drops events. Fix?', o: ['Use the Transactional Outbox pattern (write domain + outbox row in 1 ACID TX) with idempotent consumers', 'Add try/catch and ignore Kafka errors', 'Run a manual script Fridays'], a: 0, x: 'Transactional Outbox + idempotent consumers eliminate dual-write loss — Dale passes Staff!' },
+  },
+  {
+    lv: 4, target: 'Principal SDE',
+    tim: { q: 'Tim’s Principal Interview: Three critical services each have bus factor = 1 and rising executive pressure. Strategy?', o: ['Hire 10 juniors tomorrow', 'Restructure into paired ownership, walkthroughs, paved roads & crisp 1-page decision RFCs with named deciders', 'Write a 90-page wiki nobody reads'], a: 1, x: 'Principal engineers fix org boundaries, ownership, and decision velocity — Tim is Principal-ready!' },
+    dale: { q: 'Dale’s Principal Interview: Designing multi-region DR for a global platform — how do you frame the decision?', o: ['Always force Active-Active everywhere regardless of cost', 'Define explicit business RPO/RTO targets, isolate blast radius with cells, and prove recovery via live GameDays', 'Skip failover testing'], a: 1, x: 'Explicit RPO/RTO budgets + cell isolation + tested GameDays — Dale is Principal-ready!' },
   },
 ];
 
@@ -240,6 +298,19 @@ export const TICKETS = [
   { lv: 5, cat: 'Strategy', t: 'Succession and Bus Factor', d: 'You realize three critical systems in the company each have exactly one person who understands them — including one system only you understand.', c: [['Document your own system when you find time, and trust the other two owners to do the same', 6, -3, "'When I find time' is how bus-factor risk lives forever. And a problem you can see org-wide is yours to raise org-wide."], ['Raise it as an org risk with a concrete plan: paired ownership, recorded walkthroughs, and rotation through on-call for every critical system, starting with yours', 20, 5, 'You named a company-level risk and modeled the fix on your own system first. That is leadership without a title doing the talking.'], ['Hire three senior engineers as backups', 8, -2, 'Hiring without knowledge-transfer structure gives you six people who half-know things. Fix ownership and documentation first; then hire into a system that teaches.']] },
   { lv: 5, cat: 'Design', t: 'AI Platform, Build the Rails', d: 'Every product team is experimenting with LLMs separately: six vendors, no shared evaluation, and legal is asking hard questions about data handling.', c: [["Let a thousand flowers bloom — it's too early to standardize", 6, -3, "Experimentation is healthy; six ungoverned vendor contracts with customer data is not experimentation, it's exposure."], ['Stand up a thin internal AI platform: one gateway, shared evaluation harness, and data-handling guardrails — while keeping model choice open to teams', 20, 5, 'You standardized the risky, undifferentiated layers (access, evaluation, compliance) and preserved team freedom where it matters. Rails, not cages.'], ['Pick the single best model vendor and mandate it for all teams', 8, -2, 'Model leadership changes quarterly. Mandating one vendor swaps governance risk for lock-in risk — govern the interface, not the choice.']] },
   { lv: 5, cat: 'Leadership', t: 'The Hard No', d: 'A major customer demands a custom one-off architecture that would fork your platform, require a dedicated team forever, and set a precedent for every future deal. Sales is strongly in favor.', c: [['Say yes — the customer is paying, and engineering serves the business', 4, -5, 'Some revenue costs more than it pays: a permanent fork taxes every future feature and every future customer. Short-term yes, long-term anchor.'], ["Quantify the true cost — build, maintenance, opportunity cost, precedent — present it to leadership with alternatives that meet the customer's underlying need on the shared platform", 20, 5, "A Principal's no comes with math and an alternative. You reframed the customer's need so the business can say yes to the need and no to the fork."], ['Say no flatly and let Sales deal with the fallout', 8, -2, 'A flat no without cost analysis or alternatives makes engineering the department of no. Bring the numbers and a path — then hold the line.']] },
+  /* ---------- Expanded Tasks (+2 per level -> 48 tickets total, 8 per role) ---------- */
+  { lv: 0, cat: 'Testing', t: 'Contract Drift Before Launch', d: 'The payments API team renamed a JSON field in staging and broke mobile checkout. QA only caught it during manual release verification.', c: [['Add consumer-driven contract tests in CI so schema breaks fail the provider PR in seconds', 25, 4, 'Contract tests catch breaking API field renames fast before staging is ever touched.'], ['Ask mobile engineers to manually check every staging deploy', 8, -2, 'Manual checks miss silent field changes and slow every launch.'], ['Tell mobile to ignore missing JSON fields silently', 4, -5, 'Silent null fallbacks turn checkout bugs into ghost orders.']] },
+  { lv: 0, cat: 'Debugging', t: 'Midnight Memory Creep', d: 'A service passes 5-minute load tests easily, yet crashes with Out-Of-Memory every 36 hours in production.', c: [['Run a multi-hour soak test with heap snapshots to spot retained objects and unclosed listeners', 25, 5, 'Soak testing + heap diffing catches gradual memory leaks that short bursts completely hide.'], ['Schedule a cron job to reboot the server every 12 hours forever', 7, -3, 'Cron reboots hide leaks until a traffic spike doubles the leak rate.'], ['Double the server RAM and close the ticket', 5, -3, 'More RAM just postpones the exact same crash by a day.']] },
+  { lv: 1, cat: 'Debugging', t: 'The Silent Deadlock', d: 'Two background workers transfer balances between accounts and occasionally freeze forever when transferring A->B and B->A at the same millisecond.', c: [['Enforce one strict global lock ordering (always lock lower account ID first) and add a concurrency test', 25, 5, 'Global lock ordering breaks circular wait mathematically and eliminates the deadlock.'], ['Add a random 200ms sleep before locking', 6, -3, 'Sleeps shrink the race window without fixing the deadlock — it will return under load.'], ['Remove the locks entirely', 2, -7, 'Removing locks introduces lost-update balance corruption.']] },
+  { lv: 1, cat: 'Delivery', t: 'Git Bisect Mystery', d: 'A subtle rounding bug appeared sometime in the last 64 commits. Nobody remembers touching pricing.', c: [['Run git bisect with a 5-line automated repro script to pinpoint the exact commit in 6 steps', 25, 4, 'Binary search across commit history finds the exact culprit in O(log n) steps with zero guesswork.'], ['Read all 64 diffs manually from newest to oldest', 9, -1, 'Linear manual reading wastes hours when git bisect finds it in 2 minutes.'], ['Guess the author based on who committed last Friday', 4, -4, 'Guessing blames innocent commits and stalls the real fix.']] },
+  { lv: 2, cat: 'Production', t: 'Cache Stampede at Noon', d: 'When a popular homepage cache key expires at 12:00 PM sharp, 4,000 concurrent requests miss simultaneously and crush the primary database.', c: [['Add single-flight request coalescing, jittered TTLs, and serve stale-while-revalidate on refresh', 25, 5, 'Request coalescing + jittered TTLs ensure only one DB query refreshes the key while 3,999 callers stay fast.'], ['Remove caching altogether', 5, -4, 'Dropping the cache pushes all 4,000 RPS permanently onto the database.'], ['Set TTL to 10 years', 6, -3, 'Never expiring causes permanent stale data bugs.']] },
+  { lv: 2, cat: 'Delivery', t: 'Canary Gone Sideways', d: 'Your new 10% Kubernetes canary rollout shows p95 latency doubling and 5xx rising to 4%, while 90% v1 pods stay spotless.', c: [['Halt the rollout and trigger automated rollback to 100% v1 immediately, then diff canary traces', 25, 5, 'Canaries exist to cap blast radius at 10% and roll back in seconds before 100% of users feel pain.'], ['Push to 100% anyway so all pods run the same version', 2, -7, 'Promoting a failing canary turns a 10% blip into a full Sev-1 outage.'], ['Wait two hours to gather more error samples', 5, -4, 'Ten percent of customers failing for two hours burns your entire monthly error budget.']] },
+  { lv: 3, cat: 'Design', t: 'Dual-Write Event Loss', d: 'Your checkout service commits to Postgres and then publishes an OrderPaid event to Kafka. During broker blips, orders commit without ever sending receipts.', c: [['Implement the Transactional Outbox pattern (commit order + outbox row in 1 ACID TX) with idempotent consumers', 25, 5, 'Atomic local DB commits + outbox relay guarantee reliable event delivery with zero dual-write loss.'], ['Wrap the Kafka publish in try/catch and log a warning', 6, -3, 'Swallowing publish failures still loses customer receipts silently.'], ['Remove Postgres transactions', 2, -6, 'Dropping ACID guarantees corrupts financial records.']] },
+  { lv: 3, cat: 'Production', t: 'LLM Agent Runaway Bill', d: 'An internal AI troubleshooting agent got stuck retrying a 503 tool call 90 times in a loop and burned $400 of tokens on one ticket.', c: [['Enforce hard max-step & token budgets, deterministic loop detection, and route through an AI Gateway with TPM limits', 25, 5, 'Bounded step/token caps + AI Gateway quotas make runaway spend impossible.'], ['Ask the LLM in the system prompt "please do not spend much money"', 5, -4, 'Cost controls belong in deterministic code and gateway limits, never prompt wishes.'], ['Turn off all logging so nobody sees the bill', 2, -7, 'Hiding telemetry turns a $400 bug into a $40,000 invoice.']] },
+  { lv: 4, cat: 'Design', t: 'Multi-Tenant RAG Leak', d: 'A pilot AI assistant answered Tenant A’s question using a policy PDF uploaded by Tenant B because both lived in one shared vector index.', c: [['Enforce mandatory tenant_id partition filters in the database query layer before retrieval plus PII/secret scrubbing', 25, 6, 'Deterministic DB-level tenant isolation guarantees zero cross-tenant leakage — never trust prompts for security.'], ['Add "do not mention other companies" to the system prompt', 3, -7, 'Prompt instructions are easily bypassed and cannot enforce tenant isolation.'], ['Disable search completely', 6, -2, 'Fixing the mandatory query filter preserves the feature securely.']] },
+  { lv: 4, cat: 'Strategy', t: 'Alert Fatigue & Burn Rates', d: 'On-call engineers received 140 CPU > 70% pages last week, and 96% self-resolved without user impact. Morale is cratering.', c: [['Replace noisy cause-based CPU pages with multi-window SLO error-budget burn-rate alerts tied to real user impact', 25, 5, 'Paging on symptoms (SLO burn) cuts noise 95% while keeping dashboards ready for fast diagnosis.'], ['Tell on-call engineers to toughen up and mute notifications', 3, -6, 'Burnout causes people to miss the one real Sev-1 hiding in the noise.'], ['Raise the CPU alert from 70% to 71%', 5, -3, 'Tweaking a bad metric by 1% still pages on harmless load spikes.']] },
+  { lv: 5, cat: 'Strategy', t: 'Global Active-Active Reality Check', d: 'An executive asks for "100% zero-downtime Active-Active across 5 continents" for an internal reporting app with 400 users.', c: [['Align on realistic RPO/RTO targets, price Active-Active replication complexity honestly, and propose Warm Standby with tested failover GameDays', 25, 5, 'Matching topology to actual business RPO/RTO avoids massive operational complexity and cost where Warm Standby shines.'], ['Say yes immediately and start building 5-region multi-master Postgres', 4, -5, 'Multi-region conflict resolution for a 400-user internal app burns years of engineering leverage.'], ['Say high availability is impossible', 6, -3, 'Principals present right-sized reliability options with clear costs and recovery guarantees.']] },
+  { lv: 5, cat: 'Leadership', t: 'Funding Critical Debt Paydown', d: 'Legacy deploy tooling costs 40 engineering hours every week, yet product leadership keeps rejecting "refactor the pipeline" requests.', c: [['Quantify delivery drag in dollars/lead-time/outage risk and propose an incremental 20% paved-road roadmap with measurable milestones', 25, 5, 'Translating technical drag into business outcomes and incremental milestones wins lasting executive sponsorship.'], ['Demand a 6-month feature freeze with zero metrics', 5, -4, 'Unmeasured feature freezes get rejected — tie paydown to visible business risk and velocity gains.'], ['Refactor secretly on weekends', 4, -4, 'Heroic weekend rewrites do not scale and hide organizational investment trade-offs.']] },
 ];
 
 export const HELP_TASKS = [
@@ -510,6 +581,18 @@ export const CONCEPTS = {
   'Succession and Bus Factor': { term: 'Bus factor', c: 'Eliminate single-person knowledge silos via paired ownership, walkthroughs, and on-call rotation starting with your own systems.' },
   'AI Platform, Build the Rails': { term: 'Platform guardrails', c: 'Standardize risky layers (access, evals, data safety, cost visibility) while keeping model choice open.' },
   'The Hard No': { term: 'Total cost of ownership', c: 'Price the true lifetime cost and precedent of a fork, and offer a shared-platform alternative.' },
+  'Contract Drift Before Launch': { term: 'API versioning', c: 'Consumer-driven contract tests catch breaking schema/field renames in CI before staging or production.' },
+  'Midnight Memory Creep': { term: 'Test isolation', c: 'Sustained soak tests with heap profiling uncover slow memory and socket leaks missed by short bursts.' },
+  'The Silent Deadlock': { term: 'Code review', c: 'Enforcing a strict global lock acquisition order eliminates circular-wait deadlocks mathematically.' },
+  'Git Bisect Mystery': { term: 'Acceptance criteria', c: 'Git bisect pairs a small automated check with binary search to pinpoint the exact regressing commit in O(log n).' },
+  'Cache Stampede at Noon': { term: 'Caching', c: 'Single-flight request coalescing, jittered TTLs, and stale-while-revalidate prevent thundering herds on key expiry.' },
+  'Canary Gone Sideways': { term: 'Rollback', c: 'Canaries cap blast radius to a small traffic slice and automate fast rollback on error or latency spikes.' },
+  'Dual-Write Event Loss': { term: 'Exponential backoff', c: 'The Transactional Outbox commits domain state and event rows in one ACID transaction for reliable at-least-once delivery.' },
+  'LLM Agent Runaway Bill': { term: 'Platform guardrails', c: 'Deterministic max-step/token budgets and AI Gateway TPM limits bound agent spend and retry loops.' },
+  'Multi-Tenant RAG Leak': { term: 'Data minimization', c: 'Enforce mandatory tenant_id partition filters inside storage queries before retrieved data ever reaches an LLM.' },
+  'Alert Fatigue & Burn Rates': { term: 'Error budget', c: 'Multi-window SLO burn-rate alerts page on real user impact instead of noisy self-resolving CPU spikes.' },
+  'Global Active-Active Reality Check': { term: 'Decision paper', c: 'Right-size DR topology (Warm Standby vs Active-Active) to real business RPO/RTO targets and test via GameDays.' },
+  'Funding Critical Debt Paydown': { term: 'Technical debt', c: 'Translate high-churn tech debt into delivery lead-time, outage risk, and incremental milestones to win funding.' },
 };
 
 export const WEATHER = [

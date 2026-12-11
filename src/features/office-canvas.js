@@ -3,7 +3,7 @@
    animated monitors, blinking racks, wall clock, shifting daylight, and smooth 60fps camera. */
 
 import { sStep } from '../core/sfx.js';
-import { levelIdxFor, unlockedCollectibles } from '../core/state.js';
+import { currentRoleIdx, unlockedCollectibles } from '../core/state.js';
 import { CAST, OFFICES, PLAYABLE_PERSONAS, PROPS, STATIONS } from '../data/office-data.js';
 import { drawHumanCharacter } from './characters.js';
 
@@ -13,15 +13,32 @@ export const VIEW_W = 800;
 export const VIEW_H = 500;
 export const ZOOM = 1.2;
 
+/* Real solid interior walls (with open doorways at x=120..188, 420..500, 760..845) + furniture obstacles */
+const WALL_OBSTACLES = [
+  { x: 280, y: 0, w: 20, h: 250 },   // Mitch <-> Conference dividing wall
+  { x: 665, y: 0, w: 20, h: 250 },   // Conference <-> Server dividing wall
+  { x: 0, y: 240, w: 120, h: 20 },   // Mitch front wall left (doorway 120..188 open!)
+  { x: 188, y: 240, w: 102, h: 20 }, // Mitch front glass wall right
+  { x: 290, y: 225, w: 130, h: 20 }, // Conference front glass wall left (doorway 420..500 open!)
+  { x: 500, y: 225, w: 175, h: 20 }, // Conference front glass wall right
+  { x: 675, y: 240, w: 85, h: 20 },  // Server front wall left (doorway 760..845 open!)
+  { x: 845, y: 240, w: 115, h: 20 }, // Server front wall right
+];
+
 const OBSTACLES = [
-  { x: 64, y: 288, w: 96, h: 48 },   // reception desk
-  { x: 196, y: 336, w: 100, h: 60 }, // your desk
-  { x: 418, y: 336, w: 106, h: 64 }, // teammate desk (Renee)
-  { x: 210, y: 452, w: 106, h: 60 }, // extra desk (Kev)
-  { x: 646, y: 452, w: 106, h: 60 }, // extra desk (Omar)
-  { x: 96, y: 196, w: 108, h: 52 },  // Mitch's desk
-  { x: 76, y: 462, w: 120, h: 50 },  // meeting table
-  { x: 772, y: 474, w: 116, h: 52 }, // sofa
+  ...WALL_OBSTACLES,
+  { x: 64, y: 292, w: 92, h: 36 },   // reception desk
+  { x: 202, y: 336, w: 86, h: 46 },  // Tim's desk
+  { x: 305, y: 336, w: 86, h: 46 },  // Dale's desk
+  { x: 427, y: 336, w: 86, h: 46 },  // Renee's desk
+  { x: 599, y: 326, w: 86, h: 46 },  // Devon's desk
+  { x: 219, y: 450, w: 86, h: 46 },  // Kev's desk
+  { x: 313, y: 452, w: 86, h: 46 },  // Chloe's desk
+  { x: 482, y: 432, w: 86, h: 46 },  // Priya's desk
+  { x: 647, y: 450, w: 86, h: 46 },  // Omar's desk
+  { x: 105, y: 146, w: 86, h: 44 },  // Mitch's desk
+  { x: 385, y: 92, w: 170, h: 74 },  // conference table
+  { x: 772, y: 462, w: 116, h: 46 }, // sofa
 ];
 
 const CELL = 20;
@@ -32,7 +49,7 @@ export function cellBlocked(cx, cy) {
   if (cx < 1 || cy < 1 || cx >= GW - 1 || cy >= GH - 1) return true;
   const x = cx * CELL + 10;
   const y = cy * CELL + 10;
-  return OBSTACLES.some(o => x > o.x + 4 && x < o.x + o.w - 4 && y > o.y + 4 && y < o.y + o.h - 4);
+  return OBSTACLES.some(o => x >= o.x && x <= o.x + o.w && y >= o.y && y <= o.y + o.h);
 }
 
 function nearestFree(cx, cy) {
@@ -178,7 +195,7 @@ export function stepPlayer(player, cam, keys, walkPath, onPathDone, dt) {
   const nx = player.x + player.vx * dt;
   const ny = player.y + player.vy * dt;
   if (!cellBlocked(Math.floor(nx / CELL), Math.floor(player.y / CELL))) player.x = Math.max(28, Math.min(WORLD_W - 28, nx));
-  if (!cellBlocked(Math.floor(player.x / CELL), Math.floor(ny / CELL))) player.y = Math.max(118, Math.min(WORLD_H - 28, ny));
+  if (!cellBlocked(Math.floor(player.x / CELL), Math.floor(ny / CELL))) player.y = Math.max(36, Math.min(WORLD_H - 28, ny));
   const spd = Math.hypot(player.vx, player.vy);
   player.moving = spd > 18;
   if (player.moving) {
@@ -197,63 +214,100 @@ export function stepPlayer(player, cam, keys, walkPath, onPathDone, dt) {
 const ISO_X = 0.78;
 const ISO_Y = 0.42;
 
-export function computeIsoViewport(cw, ch, player = null) {
+export function rotWorld(wx, wy, rot = 0) {
+  const r = ((rot % 4) + 4) % 4;
+  if (r === 1) return { x: WORLD_H - wy, y: wx };
+  if (r === 2) return { x: WORLD_W - wx, y: WORLD_H - wy };
+  if (r === 3) return { x: wy, y: WORLD_W - wx };
+  return { x: wx, y: wy };
+}
+
+export function unrotWorld(rx, ry, rot = 0) {
+  const r = ((rot % 4) + 4) % 4;
+  if (r === 1) return { x: ry, y: WORLD_H - rx };
+  if (r === 2) return { x: WORLD_W - rx, y: WORLD_H - ry };
+  if (r === 3) return { x: WORLD_W - ry, y: rx };
+  return { x: rx, y: ry };
+}
+
+export function computeIsoViewport(cw, ch, player = null, rot = 0) {
+  const r = ((rot % 4) + 4) % 4;
   const fitScale = Math.min((cw * 0.94) / 1220, (ch * 0.84) / 765);
-  const scale = Math.max(0.58, Math.min(1.65, fitScale));
+  const scale = Math.max(0.56, Math.min(1.65, fitScale));
   const fullFits = cw >= 900;
   const focusX = fullFits || !player ? WORLD_W * 0.5 : Math.max(180, Math.min(WORLD_W - 180, player.x));
   const focusY = fullFits || !player ? WORLD_H * 0.5 : Math.max(140, Math.min(WORLD_H - 140, player.y));
+  const rp = rotWorld(focusX, focusY, r);
   return {
+    rot: r,
     scale,
-    originX: cw * 0.5 - (focusX - focusY) * ISO_X * scale,
-    originY: ch * 0.53 - (focusX + focusY) * ISO_Y * scale,
+    originX: cw * 0.5 - (rp.x - rp.y) * ISO_X * scale,
+    originY: ch * 0.53 - (rp.x + rp.y) * ISO_Y * scale,
   };
 }
 
 export function worldToIso(wx, wy, vp) {
+  const rp = rotWorld(wx, wy, vp.rot || 0);
   return {
-    x: (wx - wy) * ISO_X * vp.scale + vp.originX,
-    y: (wx + wy) * ISO_Y * vp.scale + vp.originY,
+    x: (rp.x - rp.y) * ISO_X * vp.scale + vp.originX,
+    y: (rp.x + rp.y) * ISO_Y * vp.scale + vp.originY,
   };
 }
 
 export function isoToWorld(sx, sy, vp) {
   const dx = (sx - vp.originX) / (ISO_X * vp.scale);
   const dy = (sy - vp.originY) / (ISO_Y * vp.scale);
-  return { x: (dx + dy) / 2, y: (dy - dx) / 2 };
+  return unrotWorld((dx + dy) / 2, (dy - dx) / 2, vp.rot || 0);
 }
 
-/* Ambient seated office colleagues (conference room, break room, waiting sofa) matching the bustling cutaway diorama */
+export function roomAt(wx, wy) {
+  if (wx < 0 || wx > WORLD_W || wy < 0 || wy > WORLD_H) return null;
+  if (wx <= 290 && wy <= 250) return "Mitch's Office";
+  if (wx > 290 && wx <= 675 && wy <= 235) return 'Conference Room · Whiteboard';
+  if (wx > 675 && wy <= 250) return 'Server Room';
+  if (wx <= 185 && wy > 250) return 'Reception Lobby';
+  if (wx >= 750 && wy > 495) return 'HR Annex';
+  if (wx >= 750 && wy > 250) return 'Break Room & Kitchen';
+  if (wx >= 540 && wx <= 665 && wy >= 490) return 'Copy Station';
+  return 'Engineering Bullpen';
+}
+
+/* Ambient seated office colleagues (conference room, break room, Mitch's visitor chair) */
 const AMBIENT_FOLKS = [
-  { x: 420, y: 112, dir: 'down', hair: '#3b2b20', hairStyle: 'short', skin: '#e6be9a', shirt: '#6c7c8c', tie: '#3a4a5a', pants: '#343840' },
-  { x: 505, y: 112, dir: 'down', hair: '#8d5330', hairStyle: 'bob', skin: '#efd0b4', shirt: '#b6695d', tie: null, pants: '#3c3b45' },
-  { x: 462, y: 170, dir: 'up', hair: '#252124', hairStyle: 'short', skin: '#9d6b48', shirt: '#5b7f6e', tie: null, pants: '#2d3138' },
-  { x: 812, y: 404, dir: 'right', hair: '#d2aa6d', hairStyle: 'bob', skin: '#f1d4b8', shirt: '#7b8aa8', tie: null, pants: '#3c4048' },
-  { x: 866, y: 404, dir: 'left', hair: '#2d241e', hairStyle: 'parted', skin: '#c58c63', shirt: '#8f6b56', tie: '#4a3528', pants: '#2e3139' },
-  { x: 222, y: 194, dir: 'left', hair: '#c9a36b', hairStyle: 'bob', skin: '#f0d2b4', shirt: '#4f5d73', tie: null, pants: '#2e3138' },
+  { x: 422, y: 102, dir: 'down', hair: '#3b2b20', hairStyle: 'short', skin: '#e6be9a', shirt: '#6c7c8c', tie: '#3a4a5a', pants: '#343840', outfit: 'buttondown' },
+  { x: 506, y: 102, dir: 'down', hair: '#8d5330', hairStyle: 'bob', skin: '#efd0b4', shirt: '#b6695d', tie: null, pants: '#3c3b45', outfit: 'cardigan' },
+  { x: 462, y: 174, dir: 'up', hair: '#252124', hairStyle: 'short', skin: '#9d6b48', shirt: '#5b7f6e', tie: null, pants: '#2d3138', outfit: 'buttondown' },
+  { x: 806, y: 404, dir: 'right', hair: '#d2aa6d', hairStyle: 'bob', skin: '#f1d4b8', shirt: '#7b8aa8', tie: null, pants: '#3c4048', outfit: 'cardigan' },
+  { x: 870, y: 404, dir: 'left', hair: '#2d241e', hairStyle: 'parted', skin: '#c58c63', shirt: '#8f6b56', tie: '#4a3528', pants: '#2e3139', outfit: 'vest' },
+  { x: 215, y: 196, dir: 'left', hair: '#c9a36b', hairStyle: 'bob', skin: '#f0d2b4', shirt: '#4f5d73', tie: null, pants: '#2e3138', outfit: 'blazer' },
 ];
 
 export function drawOfficeScene(ctx, cv, state, world, opts) {
-  const { tsec, hoverTarget, nearSt, bubble, emotes, activeEvent, cssW, cssH, dpr = 1 } = opts;
+  const { tsec, hoverTarget, nearSt, bubble, emotes, activeEvent, cssW, cssH, dpr = 1, rot = 0 } = opts;
   const { player, npcs } = world;
-  const lv = levelIdxFor(state.xp);
+  const lv = currentRoleIdx(state);
   const of = OFFICES[lv];
   const INK = '#23201E';
 
   const W = cssW || cv.width / dpr;
   const H = cssH || cv.height / dpr;
-  const vp = computeIsoViewport(W, H, player);
+  const vp = computeIsoViewport(W, H, player, rot);
+  const r = vp.rot;
   const s = vp.scale;
   const P = (wx, wy, wz = 0) => {
     const p = worldToIso(wx, wy, vp);
     return { x: p.x, y: p.y - wz * s };
+  };
+  const depthOf = (wx, wy) => {
+    const rp = rotWorld(wx, wy, r);
+    return rp.x + rp.y;
   };
 
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.fillStyle = '#EFEAD9';
   ctx.fillRect(0, 0, W, H);
 
-  const poly = (pts, fill, stroke = INK, lw = 1.6) => {
+  const poly = (pts, fill, stroke = INK, lw = 1.45) => {
     ctx.beginPath();
     pts.forEach((p, i) => (i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
     ctx.closePath();
@@ -261,167 +315,148 @@ export function drawOfficeScene(ctx, cv, state, world, opts) {
     if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.lineJoin = 'round'; ctx.stroke(); }
   };
 
-  const floorQuad = (x, y, w, h, fill, stroke = INK, lw = 1.4) => {
+  const line3 = (a, b, stroke = INK, lw = 1.4) => {
+    ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+  };
+
+  const floorQuad = (x, y, w, h, fill, stroke = INK, lw = 1.3) => {
     poly([P(x, y), P(x + w, y), P(x + w, y + h), P(x, y + h)], fill, stroke, lw);
   };
 
-  const isoBox = (x, y, w, d, h, topCol, leftCol, rightCol, lw = 1.45) => {
-    const p00 = P(x, y, h);
-    const p10 = P(x + w, y, h);
-    const p11 = P(x + w, y + d, h);
-    const p01 = P(x, y + d, h);
-    const b10 = P(x + w, y, 0);
-    const b11 = P(x + w, y + d, 0);
-    const b01 = P(x, y + d, 0);
-    poly([p01, p11, b11, b01], leftCol, INK, lw);
-    poly([p10, p11, b11, b10], rightCol, INK, lw);
-    poly([p00, p10, p11, p01], topCol, INK, lw);
+  // Rotation-proof 3D isometric prism: automatically culls back faces for any 0°/90°/180°/270° angle!
+  const isoPrism = (x, y, z0, w, d, h, topCol, leftCol, rightCol, lw = 1.3) => {
+    const z1 = z0 + h;
+    const faces = [
+      { d: depthOf(x + w / 2, y), pts: [P(x, y, z1), P(x + w, y, z1), P(x + w, y, z0), P(x, y, z0)], col: leftCol },
+      { d: depthOf(x + w / 2, y + d), pts: [P(x, y + d, z1), P(x + w, y + d, z1), P(x + w, y + d, z0), P(x, y + d, z0)], col: leftCol },
+      { d: depthOf(x, y + d / 2), pts: [P(x, y, z1), P(x, y + d, z1), P(x, y + d, z0), P(x, y, z0)], col: rightCol },
+      { d: depthOf(x + w, y + d / 2), pts: [P(x + w, y, z1), P(x + w, y + d, z1), P(x + w, y + d, z0), P(x + w, y, z0)], col: rightCol },
+    ];
+    faces.sort((a, b) => a.d - b.d);
+    poly(faces[2].pts, faces[2].col, INK, lw);
+    poly(faces[3].pts, faces[3].col, INK, lw);
+    poly([P(x, y, z1), P(x + w, y, z1), P(x + w, y + d, z1), P(x, y + d, z1)], topCol, INK, lw);
+  };
+
+  // Real office swivel chair (caster cross base, stem, cushioned seat, slim curved backrest)
+  const drawOfficeChair = (cx, cy, backSide = 'back', seatCol = '#535B64') => {
+    const base = P(cx, cy, 1);
+    line3(P(cx - 8, cy, 1), P(cx + 8, cy, 1), '#2E3339', 1.8);
+    line3(P(cx, cy - 8, 1), P(cx, cy + 8, 1), '#2E3339', 1.8);
+    line3(base, P(cx, cy, 10), '#2E3339', 2.4);
+    isoPrism(cx - 9, cy - 9, 10, 18, 18, 3.5, seatCol, '#3E454C', '#30363C', 1.2);
+    if (backSide === 'back') {
+      isoPrism(cx - 9, cy - 9, 13.5, 18, 4, 13, seatCol, '#3E454C', '#30363C', 1.2);
+    } else if (backSide === 'front') {
+      isoPrism(cx - 9, cy + 5, 13.5, 18, 4, 13, seatCol, '#3E454C', '#30363C', 1.2);
+    } else if (backSide === 'left') {
+      isoPrism(cx - 9, cy - 9, 13.5, 4, 18, 13, seatCol, '#3E454C', '#30363C', 1.2);
+    } else {
+      isoPrism(cx + 5, cy - 9, 13.5, 4, 18, 13, seatCol, '#3E454C', '#30363C', 1.2);
+    }
+  };
+
+  // Real slim flatscreen monitor sitting ON a desk at elevation z0!
+  const drawMonitor = (cx, cy, z0, seed = 1, facing = 'front') => {
+    isoPrism(cx - 6, cy - 4, z0, 12, 8, 1.5, '#4A5159', '#353B42', '#262A30', 1); // Base foot
+    isoPrism(cx - 2, cy - 2, z0 + 1.5, 4, 4, 5, '#4A5159', '#353B42', '#262A30', 0.9); // Neck
+    if (facing === 'front') {
+      isoPrism(cx - 13, cy - 2, z0 + 6.5, 26, 3.2, 14, '#4A5159', '#2E343B', '#23272D', 1.2);
+      const pulse = Math.sin(tsec * 2.5 + seed) > 0 ? '#A9DBB7' : '#BBD8F2';
+      poly([P(cx - 11, cy + 1.3, z0 + 8), P(cx + 11, cy + 1.3, z0 + 8), P(cx + 11, cy + 1.3, z0 + 19), P(cx - 11, cy + 1.3, z0 + 19)], pulse, INK, 0.9);
+    } else {
+      isoPrism(cx - 2, cy - 12, z0 + 6.5, 3.2, 24, 14, '#4A5159', '#2E343B', '#23272D', 1.2);
+      const pulse = Math.sin(tsec * 2.5 + seed) > 0 ? '#A9DBB7' : '#BBD8F2';
+      poly([P(cx + 1.3, cy - 10, z0 + 8), P(cx + 1.3, cy + 10, z0 + 8), P(cx + 1.3, cy + 10, z0 + 19), P(cx + 1.3, cy - 10, z0 + 19)], pulse, INK, 0.9);
+    }
   };
 
   const placard = (text, wx, wy, wz = 0) => {
     const pt = P(wx, wy, wz);
     ctx.save();
-    ctx.font = `800 ${Math.max(8.5, 9.5 * s)}px "Inter", "Segoe UI", sans-serif`;
-    const w = ctx.measureText(text).width + 14;
+    ctx.font = `800 ${Math.max(8, 9 * s)}px "Inter", "Segoe UI", sans-serif`;
+    const w = ctx.measureText(text).width + 13;
     ctx.fillStyle = '#141414';
-    ctx.beginPath(); ctx.roundRect(pt.x - w / 2, pt.y - 8.5, w, 17, 7); ctx.fill();
+    ctx.beginPath(); ctx.roundRect(pt.x - w / 2, pt.y - 8, w, 16, 7); ctx.fill();
     ctx.fillStyle = '#FFFFFF';
     ctx.textAlign = 'center';
-    ctx.fillText(text, pt.x, pt.y + 3.2);
+    ctx.fillText(text, pt.x, pt.y + 3);
     ctx.restore();
   };
 
   const nameTag = (text, sx, sy) => {
     ctx.save();
-    ctx.font = '800 9.5px system-ui, -apple-system, Segoe UI, sans-serif';
-    const w = ctx.measureText(text).width + 12;
+    ctx.font = '800 9.2px system-ui, -apple-system, Segoe UI, sans-serif';
+    const w = ctx.measureText(text).width + 11;
     ctx.fillStyle = '#F4F1EA';
     ctx.strokeStyle = INK;
-    ctx.lineWidth = 1.5;
-    ctx.beginPath(); ctx.roundRect(sx - w / 2, sy - 8, w, 15, 7); ctx.fill(); ctx.stroke();
+    ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.roundRect(sx - w / 2, sy - 7.5, w, 14.5, 7); ctx.fill(); ctx.stroke();
     ctx.fillStyle = INK; ctx.textAlign = 'center';
-    ctx.fillText(text, sx, sy + 2.5);
+    ctx.fillText(text, sx, sy + 2.4);
     ctx.restore();
   };
 
-  // ---- 1. Architectural Cutaway Floor Slab + Shadow ----
+  // ---- 1. Architectural Cutaway Floor Slab + Shadow (rotation-proof!) ----
   ctx.save();
   ctx.globalAlpha = 0.13;
-  poly([P(10, 14, -18), P(WORLD_W + 10, 14, -18), P(WORLD_W + 10, WORLD_H + 14, -18), P(10, WORLD_H + 14, -18)], '#1A1A1A', null);
+  poly([P(0, 0, -18), P(WORLD_W, 0, -18), P(WORLD_W, WORLD_H, -18), P(0, WORLD_H, -18)], '#1A1A1A', null);
   ctx.restore();
 
-  poly([P(0, WORLD_H, 0), P(WORLD_W, WORLD_H, 0), P(WORLD_W, WORLD_H, -18), P(0, WORLD_H, -18)], '#C5BCA9', INK, 1.8);
-  poly([P(WORLD_W, 0, 0), P(WORLD_W, WORLD_H, 0), P(WORLD_W, WORLD_H, -18), P(WORLD_W, 0, -18)], '#A89F8D', INK, 1.8);
+  isoPrism(0, 0, -16, WORLD_W, WORLD_H, 16, '#A6B9A0', '#C5BCA9', '#A89F8D', 1.8);
 
-  // ---- 2. Distinct Architectural Room Floors ----
-  floorQuad(0, 0, WORLD_W, WORLD_H, '#A6B9A0', INK, 2);      // Sage-green bullpen & reception carpet
-  floorQuad(0, 0, 290, 250, '#B9C7B0', INK, 1.4);            // Mitch's sage corner office
-  floorQuad(290, 0, 385, 235, '#CFC9B8', INK, 1.4);          // Conference room carpet
-  floorQuad(675, 0, 285, 250, '#C7CDD1', INK, 1.4);          // Server room slate floor
-  floorQuad(750, 250, 210, 350, '#ECE4D2', INK, 1.4);        // Break room cream tile
+  // ---- 2. Distinct Room Floor Zones ----
+  floorQuad(0, 0, 290, 250, '#B9C7B0', INK, 1.3);            // Mitch's sage corner office
+  floorQuad(290, 0, 385, 235, '#CFC9B8', INK, 1.3);          // Conference room carpet
+  floorQuad(675, 0, 285, 250, '#C7CDD1', INK, 1.3);          // Server room slate floor
+  floorQuad(750, 250, 210, 350, '#ECE4D2', INK, 1.3);        // Break room cream tile
 
-  // Break room checkerboard tile grid
-  ctx.strokeStyle = 'rgba(35, 32, 30, 0.1)';
-  ctx.lineWidth = 1;
-  for (let gx = 750; gx <= 960; gx += 35) {
-    const a = P(gx, 250); const b = P(gx, 600);
-    ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
-  }
-  for (let gy = 250; gy <= 600; gy += 35) {
-    const a = P(750, gy); const b = P(960, gy);
-    ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
-  }
+  for (let gx = 750; gx <= 960; gx += 35) line3(P(gx, 250), P(gx, 600), 'rgba(35,32,30,0.1)', 1);
+  for (let gy = 250; gy <= 600; gy += 35) line3(P(750, gy), P(960, gy), 'rgba(35,32,30,0.1)', 1);
 
-  // ---- 3. Tall Back Cutaway Walls + Venetian Blind Windows + Certificates + Whiteboard ----
-  const WH = 80;
-  const WT = 12;
-  poly([P(0, 0, 0), P(0, WORLD_H, 0), P(0, WORLD_H, WH), P(0, 0, WH)], '#DED5C0', INK, 1.8);
-  poly([P(0, 0, WH), P(-WT, 0, WH), P(-WT, WORLD_H, WH), P(0, WORLD_H, WH)], '#F4EEE2', INK, 1.6);
-  poly([P(-WT, WORLD_H, WH), P(0, WORLD_H, WH), P(0, WORLD_H, 0), P(-WT, WORLD_H, 0)], '#C7BEA9', INK, 1.6);
-
-  poly([P(0, 0, 0), P(290, 0, 0), P(290, 0, WH), P(0, 0, WH)], '#99AE91', INK, 1.8);
-  poly([P(290, 0, 0), P(675, 0, 0), P(675, 0, WH), P(290, 0, WH)], '#E6DEC9', INK, 1.8);
-  poly([P(675, 0, 0), P(WORLD_W, 0, 0), P(WORLD_W, 0, WH), P(675, 0, WH)], '#C9D0D4', INK, 1.8);
-  poly([P(-WT, -WT, WH), P(WORLD_W, -WT, WH), P(WORLD_W, 0, WH), P(0, 0, WH), P(-WT, 0, WH)], '#F4EEE2', INK, 1.6);
-
-  const drawWindow = (a1, a2, fixed, isXWall = false) => {
-    const z1 = 22; const z2 = 64;
-    if (!isXWall) {
-      poly([P(a1, fixed, z1), P(a2, fixed, z1), P(a2, fixed, z2), P(a1, fixed, z2)], '#DCE8F0', INK, 1.6);
-      for (let z = z1 + 6; z < z2; z += 6) {
-        const p1 = P(a1 + 2, fixed, z); const p2 = P(a2 - 2, fixed, z);
-        ctx.strokeStyle = 'rgba(35,32,30,0.34)'; ctx.lineWidth = 1.2;
-        ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
-      }
-    } else {
-      poly([P(fixed, a1, z1), P(fixed, a2, z1), P(fixed, a2, z2), P(fixed, a1, z2)], '#DCE8F0', INK, 1.6);
-      for (let z = z1 + 6; z < z2; z += 6) {
-        const p1 = P(fixed, a1 + 2, z); const p2 = P(fixed, a2 - 2, z);
-        ctx.strokeStyle = 'rgba(35,32,30,0.34)'; ctx.lineWidth = 1.2;
-        ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
-      }
+  // ---- 3. Dynamic Back Cutaway Outer Walls (always behind the camera for 0°, 90°, 180°, 270°!) ----
+  const WH = 78;
+  const WT = 10;
+  const drawNorthWall = () => {
+    isoPrism(0, -WT, 0, 290, WT, WH, '#F4EEE2', '#99AE91', '#879B80', 1.5);
+    isoPrism(290, -WT, 0, 385, WT, WH, '#F4EEE2', '#E6DEC9', '#CFC7B2', 1.5);
+    isoPrism(675, -WT, 0, WORLD_W - 675, WT, WH, '#F4EEE2', '#C9D0D4', '#B4BCC0', 1.5);
+    if (r === 0 || r === 3) {
+      [[72, 178], [510, 635], [735, 855]].forEach(([a1, a2]) => {
+        poly([P(a1, 1, 22), P(a2, 1, 22), P(a2, 1, 64), P(a1, 1, 64)], '#DCE8F0', INK, 1.5);
+        for (let z = 28; z < 64; z += 6) line3(P(a1 + 2, 1, z), P(a2 - 2, 1, z), 'rgba(35,32,30,0.32)', 1);
+      });
+      [[198, 224, 34, 58], [234, 260, 34, 58]].forEach(([x1, x2, z1, z2]) => {
+        poly([P(x1, 1, z1), P(x2, 1, z1), P(x2, 1, z2), P(x1, 1, z2)], '#F4F1EA', '#6E4730', 1.8);
+      });
+      poly([P(330, 1, 20), P(485, 1, 20), P(485, 1, 66), P(330, 1, 66)], '#FFFFFF', '#6E4730', 2.2);
+      line3(P(348, 2, 52), P(418, 2, 52), '#D45B52', 2.1);
+      line3(P(348, 2, 42), P(400, 2, 42), '#4A78A3', 2.1);
+      line3(P(348, 2, 32), P(434, 2, 32), '#5EA06E', 2.1);
     }
   };
-  drawWindow(72, 178, 0, false);
-  drawWindow(510, 635, 0, false);
-  drawWindow(735, 855, 0, false);
-  drawWindow(70, 170, 0, true);
-
-  // Framed wall certificates & Reception art + wall clock
-  [[198, 224, 34, 58], [234, 260, 34, 58]].forEach(([x1, x2, z1, z2]) => {
-    poly([P(x1, 0, z1), P(x2, 0, z1), P(x2, 0, z2), P(x1, 0, z2)], '#F4F1EA', '#6E4730', 2);
-  });
-  poly([P(0, 315, 30), P(0, 365, 30), P(0, 365, 58), P(0, 315, 58)], '#BBD8F2', '#6E4730', 2);
-  const clk = P(0, 272, 54);
-  ctx.fillStyle = '#FFFFFF'; ctx.strokeStyle = INK; ctx.lineWidth = 1.7;
-  ctx.beginPath(); ctx.arc(clk.x, clk.y, 9 * s, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-
-  // Conference Room Whiteboard on back wall
-  poly([P(330, 2, 20), P(485, 2, 20), P(485, 2, 66), P(330, 2, 66)], '#FFFFFF', '#6E4730', 2.4);
-  const wbLine = (x1, x2, z, col) => {
-    const a = P(x1, 3, z); const b = P(x2, 3, z);
-    ctx.strokeStyle = col; ctx.lineWidth = 2.4;
-    ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
-  };
-  wbLine(348, 418, 52, '#D45B52');
-  wbLine(348, 400, 42, '#4A78A3');
-  wbLine(348, 434, 32, '#5EA06E');
-
-  // Interior Room Partition Walls with glass slats & doorways
-  const drawWallY = (x1, x2, y, h, glass = false) => {
-    if (glass) {
-      poly([P(x1, y, 0), P(x2, y, 0), P(x2, y, h), P(x1, y, h)], 'rgba(187, 216, 242, 0.36)', INK, 1.6);
-      for (let z = 14; z < h - 6; z += 8) {
-        const a = P(x1 + 3, y, z); const b = P(x2 - 3, y, z);
-        ctx.strokeStyle = 'rgba(35,32,30,0.22)'; ctx.lineWidth = 1;
-        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
-      }
-    } else {
-      poly([P(x1, y, 0), P(x2, y, 0), P(x2, y, h), P(x1, y, h)], '#DDD4BF', INK, 1.6);
+  const drawWestWall = () => {
+    isoPrism(-WT, 0, 0, WT, WORLD_H, WH, '#F4EEE2', '#DED5C0', '#C9C0AB', 1.5);
+    if (r === 0 || r === 1) {
+      poly([P(1, 70, 22), P(1, 170, 22), P(1, 170, 64), P(1, 70, 64)], '#DCE8F0', INK, 1.5);
+      for (let z = 28; z < 64; z += 6) line3(P(1, 72, z), P(1, 168, z), 'rgba(35,32,30,0.32)', 1);
+      poly([P(1, 315, 30), P(1, 365, 30), P(1, 365, 58), P(1, 315, 58)], '#BBD8F2', '#6E4730', 1.8);
+      poly([P(1, 428, 0), P(1, 502, 0), P(1, 502, 58), P(1, 428, 58)], 'rgba(187, 216, 242, 0.72)', INK, 1.8);
+      line3(P(1, 465, 0), P(1, 465, 58), INK, 1.8);
     }
-    poly([P(x1, y - 5, h), P(x2, y - 5, h), P(x2, y, h), P(x1, y, h)], '#F4EEE2', INK, 1.3);
   };
-  const drawWallX = (x, y1, y2, h) => {
-    poly([P(x, y1, 0), P(x, y2, 0), P(x, y2, h), P(x, y1, h)], '#CEC5B0', INK, 1.6);
-    poly([P(x - 5, y1, h), P(x, y1, h), P(x, y2, h), P(x - 5, y2, h)], '#F4EEE2', INK, 1.3);
-  };
+  const drawSouthWall = () => isoPrism(0, WORLD_H, 0, WORLD_W, WT, WH, '#F4EEE2', '#DED5C0', '#C9C0AB', 1.5);
+  const drawEastWall = () => isoPrism(WORLD_W, 0, 0, WT, WORLD_H, WH, '#F4EEE2', '#DED5C0', '#C9C0AB', 1.5);
 
-  drawWallX(290, 0, 235, 68);
-  drawWallX(675, 0, 235, 68);
-  drawWallY(0, 120, 250, 56, false);
-  drawWallY(188, 290, 250, 56, true);
-  drawWallY(290, 420, 235, 56, true);
-  drawWallY(500, 675, 235, 56, true);
-  drawWallY(675, 760, 250, 56, false);
-  drawWallY(845, 960, 250, 56, false);
+  if (r === 0) { drawNorthWall(); drawWestWall(); }
+  else if (r === 1) { drawWestWall(); drawSouthWall(); }
+  else if (r === 2) { drawSouthWall(); drawEastWall(); }
+  else { drawEastWall(); drawNorthWall(); }
 
-  // Double Glass Entry Doors + Welcome Mat at Reception
-  poly([P(0, 428, 0), P(0, 502, 0), P(0, 502, 58), P(0, 428, 58)], 'rgba(187, 216, 242, 0.72)', INK, 2);
-  const dm1 = P(0, 465, 0); const dm2 = P(0, 465, 58);
-  ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(dm1.x, dm1.y); ctx.lineTo(dm2.x, dm2.y); ctx.stroke();
-  floorQuad(12, 438, 28, 56, '#5A626A', INK, 1.5);
+  floorQuad(12, 438, 28, 56, '#5A626A', INK, 1.3);
 
-  // ---- 4. Station & Prop Interactive Floor Highlights ----
+  // ---- 4. Station & Prop Highlight Rings ----
   STATIONS.forEach(st => {
     const active = (hoverTarget && hoverTarget.kind === 'station' && hoverTarget.ref === st) || nearSt === st;
     if (active) floorQuad(st.x - 42, st.y - 36, 84, 72, 'rgba(242, 196, 90, 0.34)', '#D96B27', 2.4);
@@ -433,154 +468,254 @@ export function drawOfficeScene(ctx, cv, state, world, opts) {
     }
   });
 
-  // ---- 5. Depth-Sorted Isometric 3D Furniture & Expressive Characters ----
+  // ---- 5. Depth-Sorted Solid Interior Walls, Doorframes, Real Furniture & Expressive Characters ----
   const items = [];
-  const pushItem = (depth, draw) => items.push({ depth, draw });
+  const pushItem = (wx, wy, draw, bias = 0) => items.push({ depth: depthOf(wx, wy) + bias, draw });
 
-  const addIsoDesk = (cx, cy, label, isPlayerDesk = false, seed = 1) => {
-    pushItem(cx + cy, () => {
-      isoBox(cx - 42, cy - 22, 84, 44, 22, '#CFA06E', '#A87749', '#8C6038', 1.55);
-      isoBox(cx - 12, cy - 10, 24, 8, 38, '#5A626A', '#3D444B', '#2C3137', 1.3);
-      const pulse = Math.sin(tsec * 2.5 + seed) > 0 ? '#A5D8B3' : '#BBD8F2';
-      poly([P(cx - 10, cy - 1, 26), P(cx + 10, cy - 1, 26), P(cx + 10, cy - 1, 36), P(cx - 10, cy - 1, 36)], pulse, INK, 1);
-      isoBox(cx + 22, cy - 14, 14, 14, 26, '#FFFFFF', '#E2DDD0', '#D0C9BA', 1.1);
-      isoBox(cx - 34, cy + 4, 8, 8, 28, '#F9DF9B', '#D9A744', '#B8892E', 1);
+  // Solid interior partition walls + wooden doorframes at every open doorway!
+  const addWallSeg = (x, y, w, d, h, glass = false) => {
+    pushItem(x + w / 2, y + d / 2, () => {
+      if (glass) isoPrism(x, y, 0, w, d, h, '#F4EEE2', 'rgba(187, 216, 242, 0.48)', 'rgba(165, 196, 224, 0.48)', 1.4);
+      else isoPrism(x, y, 0, w, d, h, '#F4EEE2', '#DDD4BF', '#C7BEA9', 1.45);
+    });
+  };
+  const addDoorFrame = (x1, x2, y) => {
+    pushItem((x1 + x2) / 2, y, () => {
+      isoPrism(x1 - 3, y - 4, 0, 5, 10, 54, '#9B6E43', '#825832', '#6E4726', 1.1);
+      isoPrism(x2 - 2, y - 4, 0, 5, 10, 54, '#9B6E43', '#825832', '#6E4726', 1.1);
+      isoPrism(x1 - 3, y - 4, 52, x2 - x1 + 6, 10, 4, '#B88554', '#9B6E43', '#825832', 1.1);
+    }, -4);
+  };
+  addWallSeg(286, 0, 8, 242, 62, false);
+  addWallSeg(671, 0, 8, 242, 62, false);
+  addWallSeg(0, 244, 118, 8, 54, false);
+  addWallSeg(188, 244, 100, 8, 54, true);
+  addDoorFrame(118, 188, 248);
+  addWallSeg(290, 231, 130, 8, 54, true);
+  addWallSeg(500, 231, 175, 8, 54, true);
+  addDoorFrame(420, 500, 235);
+  addWallSeg(675, 244, 85, 8, 54, false);
+  addWallSeg(845, 244, 115, 8, 54, false);
+  addDoorFrame(760, 845, 248);
+
+  // REAL Wooden Office Desk with legs, open knee space, drawer pedestal with pulls, overhanging oak top, chair & slim monitor!
+  const addRealDesk = (cx, cy, label, isPlayerDesk = false, seed = 1, hasChair = true) => {
+    if (hasChair) {
+      pushItem(cx - 4, cy - 26, () => drawOfficeChair(cx - 4, cy - 26, 'back'));
+    }
+    pushItem(cx, cy, () => {
+      // Under-desk blue recycling wastebasket
+      isoPrism(cx - 44, cy + 4, 0, 10, 10, 11, '#8FB8DE', '#6994BC', '#52799E', 1);
+      // Left slender wood panel / legs + open knee well
+      isoPrism(cx - 40, cy - 20, 0, 5, 40, 20, '#9B6E43', '#865B34', '#6E4726', 1.2);
+      // Right 3-drawer oak pedestal cabinet with crisp drawer seams & metallic handles
+      isoPrism(cx + 14, cy - 20, 0, 26, 40, 20, '#B58352', '#9B6E43', '#825832', 1.25);
+      [6, 13].forEach(z => line3(P(cx + 15, cy + 20, z), P(cx + 39, cy + 20, z), INK, 1));
+      [3.5, 9.5, 16.5].forEach(z => line3(P(cx + 24, cy + 20.5, z), P(cx + 30, cy + 20.5, z), '#EAE4D6', 1.6));
+      // Overhanging thin oak tabletop slab (z = 20..23.5)
+      isoPrism(cx - 43, cy - 23, 20, 86, 46, 3.5, '#D9AD7B', '#B88755', '#966A3E', 1.45);
+      // Slim flatscreen monitor on stand (sits cleanly ON tabletop z = 23.5!)
+      drawMonitor(cx - 6, cy - 10, 23.5, seed, 'front');
+      // Flat keyboard + mouse pad + paper stack + tiny mug on desk top
+      isoPrism(cx - 18, cy + 4, 23.5, 22, 8, 1.2, '#4A5159', '#32373D', '#262A2F', 0.9);
+      isoPrism(cx + 18, cy - 12, 23.5, 14, 16, 2.2, '#FFFFFF', '#E5E0D5', '#D2CCC0', 0.9);
+      isoPrism(cx - 34, cy + 5, 23.5, 6, 6, 4.5, '#F9DF9B', '#D9A744', '#B5862A', 0.9);
 
       if (isPlayerDesk) {
         const cols = unlockedCollectibles(state);
-        if (cols.includes('duck')) isoBox(cx - 34, cy - 14, 9, 9, 30, '#F9DF9B', '#F2C45A', '#D9A744', 1.2);
-        if (cols.includes('gold_mug')) isoBox(cx + 26, cy + 6, 9, 9, 30, '#F2C45A', '#D99E30', '#B37E1E', 1.2);
-        if (cols.includes('trophy')) isoBox(cx + 10, cy - 18, 10, 10, 34, '#F9DF9B', '#E5B23E', '#B88924', 1.2);
-        if (cols.includes('mech_kb')) isoBox(cx - 14, cy + 8, 28, 10, 24, '#D8CBF2', '#B29EE0', '#9680C7', 1.1);
-        if (cols.includes('blueprint')) isoBox(cx - 38, cy + 12, 18, 12, 24, '#8FB8DE', '#699AC7', '#537FA8', 1.1);
-        if (cols.includes('principal_plaque')) placard('★ PRINCIPAL', cx, cy, 46);
+        if (cols.includes('duck')) isoPrism(cx - 34, cy - 12, 23.5, 6, 6, 5.5, '#F9DF9B', '#F2C45A', '#D9A744', 1);
+        if (cols.includes('gold_mug')) isoPrism(cx + 28, cy + 8, 23.5, 6, 6, 5.5, '#F2C45A', '#D99E30', '#B37E1E', 1);
+        if (cols.includes('trophy')) isoPrism(cx + 12, cy - 18, 23.5, 7, 7, 9, '#F9DF9B', '#E5B23E', '#B88924', 1);
+        if (cols.includes('mech_kb')) isoPrism(cx - 18, cy + 4, 23.5, 24, 9, 1.8, '#D8CBF2', '#B29EE0', '#9680C7', 1);
+        if (cols.includes('blueprint')) isoPrism(cx - 38, cy + 12, 23.5, 16, 10, 1.4, '#8FB8DE', '#699AC7', '#537FA8', 0.9);
       }
-      if (label) placard(label, cx, cy + 32, 0);
     });
   };
 
-  // Mitch's Executive Desk & Trophy Shelf
-  addIsoDesk(152, 165, null, false, 1);
-  pushItem(60 + 60, () => {
-    isoBox(22, 18, 34, 58, 38, '#B88554', '#94653B', '#7A502C', 1.5);
-    isoBox(28, 26, 10, 10, 48, '#F2C45A', '#D99E30', '#B57F1C', 1.2);
-    isoBox(28, 46, 10, 10, 48, '#F2C45A', '#D99E30', '#B57F1C', 1.2);
-  });
-
-  // Conference Room Table + Chairs + Podium
-  pushItem(470 + 135, () => {
-    isoBox(385, 92, 170, 74, 22, '#D4A878', '#B38252', '#94663B', 1.7);
-    isoBox(568, 52, 24, 24, 38, '#B88554', '#94653B', '#7A502C', 1.4); // Podium
-    [[405, 78], [460, 78], [515, 78], [405, 174], [460, 174], [515, 174]].forEach(([cx, cy]) => {
-      isoBox(cx, cy, 18, 18, 16, '#5A626A', '#444B52', '#33383D', 1.2);
+  // Mitch's Executive Corner Desk (mahogany tones!) + Credenza with small golden trophies
+  addRealDesk(148, 166, null, false, 1, true);
+  pushItem(36, 48, () => {
+    isoPrism(20, 18, 0, 32, 62, 26, '#B88554', '#94653B', '#7A502C', 1.4); // Wooden credenza
+    line3(P(52, 38, 2), P(52, 38, 24), INK, 1.1);
+    line3(P(52, 58, 2), P(52, 58, 24), INK, 1.1);
+    // 3 cute little golden trophies sitting ON top (z = 26..33)
+    [28, 46, 64].forEach(ty => {
+      isoPrism(30, ty, 26, 7, 7, 2, '#3B2D23', '#2A1F18', '#1F1611', 0.9);
+      isoPrism(31, ty + 1, 28, 5, 5, 5.5, '#F9DF9B', '#E5B23E', '#BA8B24', 0.9);
     });
   });
 
-  // Server Room Racks (animated blinking LEDs)
+  // Conference Room Table (legs + thin overhanging oak slab + notebooks) + 6 Real Office Chairs + Podium!
+  [[415, 76], [468, 76], [520, 76]].forEach(([cx, cy]) => {
+    pushItem(cx, cy, () => drawOfficeChair(cx, cy, 'back', '#464E56'));
+  });
+  pushItem(470, 132, () => {
+    isoPrism(405, 114, 0, 14, 30, 21, '#8C6038', '#734D2A', '#5E3E21', 1.3); // Left trestle leg
+    isoPrism(520, 114, 0, 14, 30, 21, '#8C6038', '#734D2A', '#5E3E21', 1.3); // Right trestle leg
+    isoPrism(385, 92, 21, 170, 74, 3.8, '#DDB282', '#BA8A59', '#9B6F43', 1.55); // Thin oak tabletop
+    // Scattered white legal pads on the table
+    isoPrism(412, 106, 24.8, 16, 12, 1, '#FFFFFF', '#DDD', '#CCC', 0.8);
+    isoPrism(492, 134, 24.8, 16, 12, 1, '#F9DF9B', '#E0C275', '#C9AA5E', 0.8);
+    // Wooden lectern podium
+    isoPrism(574, 52, 0, 16, 16, 32, '#B88554', '#94653B', '#7A502C', 1.3);
+    isoPrism(571, 49, 32, 22, 22, 3, '#D4A878', '#B38252', '#94663B', 1.2);
+  });
+  [[415, 182], [468, 182], [520, 182]].forEach(([cx, cy]) => {
+    pushItem(cx, cy, () => drawOfficeChair(cx, cy, 'front', '#464E56'));
+  });
+
+  // Server Room Vented Cabinets with 1U Slots & Blinking Status LEDs
   for (let i = 0; i < Math.max(2, of.racks + 1); i++) {
     const rx = 710 + i * 68;
     const ry = 76;
-    pushItem(rx + ry, () => {
-      isoBox(rx, ry, 42, 34, 62, '#6A737C', '#4A5159', '#353B42', 1.6);
-      for (let k = 0; k < 5; k++) {
-        const z = 14 + k * 9;
+    pushItem(rx + 20, ry + 16, () => {
+      isoPrism(rx, ry, 0, 40, 32, 62, '#6A737C', '#4A5159', '#343A40', 1.5);
+      for (let k = 0; k < 6; k++) {
+        const z = 10 + k * 8.5;
+        line3(P(rx + 4, ry + 32.3, z), P(rx + 36, ry + 32.3, z), '#22262B', 1.6);
         const on = Math.floor(tsec * 4 + i * 2 + k) % 3 === 0;
-        const led = P(rx + 12 + k * 5, ry + 34, z);
+        const led = P(rx + 10 + k * 4.5, ry + 32.5, z + 3);
         ctx.fillStyle = activeEvent && activeEvent.ev.station === 'server'
           ? (on ? '#E6534B' : '#F2C45A')
           : (on ? '#66C782' : '#8FB8DE');
-        ctx.beginPath(); ctx.arc(led.x, led.y, 2.3 * s, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(led.x, led.y, 2.2 * s, 0, Math.PI * 2); ctx.fill();
       }
     });
   }
 
-  // Reception Desk Counter (Penny) + Waiting Sofa
-  pushItem(112 + 310, () => {
-    isoBox(62, 282, 92, 46, 26, '#D4A878', '#AD7D4D', '#8C6038', 1.7);
-    isoBox(72, 288, 22, 10, 38, '#5A626A', '#3D444B', '#2C3137', 1.2);
-    isoBox(128, 294, 14, 14, 34, '#84B57E', '#5F8F5A', '#487044', 1.1);
-    placard('RECEPTION', 112, 355, 0);
+  // REAL L-Shaped Reception Desk — Penny sits BEHIND it at (102, 274) and stays 100% VISIBLE above the counter!
+  pushItem(100, 266, () => drawOfficeChair(100, 266, 'back', '#7D5C6E'));
+  pushItem(112, 312, () => {
+    // Low main desk wrap + front privacy counter lip (height 26, leaves Penny's torso & face fully above!)
+    isoPrism(66, 294, 0, 88, 22, 20, '#B58352', '#9B6E43', '#825832', 1.4);
+    isoPrism(64, 292, 20, 92, 26, 3.5, '#D9AD7B', '#B88755', '#966A3E', 1.45);
+    // Low raised transaction ledge on visitor side only (z = 23.5..28, thin 8px)
+    isoPrism(66, 310, 23.5, 88, 8, 4.5, '#E2BE92', '#C29362', '#9E7347', 1.3);
+    // Slim monitor tucked to left side so it NEVER blocks Penny's face!
+    drawMonitor(78, 300, 23.5, 4, 'front');
+    // Tiny reception desk succulent pot on right corner
+    isoPrism(138, 311, 28, 7, 7, 5, '#C47B57', '#A66343', '#8C4F32', 0.9);
+    const pt = P(141.5, 314.5, 35);
+    ctx.fillStyle = '#6EA37B'; ctx.strokeStyle = INK; ctx.lineWidth = 1.1;
+    ctx.beginPath(); ctx.arc(pt.x, pt.y, 4.5 * s, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
   });
 
-  // Bullpen Desk Pods + Bookcase, Filing Cabinets & Coat Rack
-  addIsoDesk(245, 355, 'YOUR DESK', true, 2);
-  addIsoDesk(470, 355, 'RENEE · QA', false, 5);
-  addIsoDesk(642, 346, 'DEVON · OPS', false, 8);
-  addIsoDesk(356, 472, 'CHLOE · UX', false, 6);
-  addIsoDesk(545, 476, 'PRIYA · DATA', false, 9);
-  if (of.desks >= 3) addIsoDesk(690, 470, 'OMAR · ARCH', false, 3);
-  if (of.desks >= 4) addIsoDesk(262, 470, 'KEV · DEV', false, 7);
+  // Bullpen Desk Pods (BOTH Tim's Desk & Dale's Desk right beside each other + HR Annex desk for Neil!)
+  addRealDesk(245, 355, "TIM'S DESK", state.persona === 'tim', 2, true);
+  addRealDesk(348, 355, "DALE'S DESK", state.persona === 'dale', 4, true);
+  addRealDesk(470, 355, 'RENEE · QA', false, 5, true);
+  addRealDesk(642, 346, 'DEVON · OPS', false, 8, true);
+  addRealDesk(356, 472, 'CHLOE · UX', false, 6, true);
+  addRealDesk(525, 452, 'PRIYA · DATA', false, 9, true);
+  addRealDesk(858, 558, 'HR · NEIL', false, 11, true);
+  if (of.desks >= 3) addRealDesk(690, 470, 'OMAR · ARCH', false, 3, true);
+  if (of.desks >= 4) addRealDesk(262, 470, 'KEV · DEV', false, 7, true);
 
-  // Reception waiting sofa, bookcase & filing cabinets
-  pushItem(68 + 388, () => {
-    isoBox(24, 382, 32, 74, 18, '#7A7D82', '#5F6368', '#4A4E52', 1.5);
-    isoBox(24, 382, 10, 74, 32, '#7A7D82', '#5F6368', '#4A4E52', 1.4);
-  });
-  pushItem(305 + 258, () => {
-    isoBox(294, 248, 48, 22, 46, '#B88554', '#94653B', '#7A502C', 1.5); // Bullpen bookcase
-    isoBox(350, 248, 26, 22, 38, '#5A626A', '#434A51', '#31363B', 1.4); // Filing cabinet
+  // Real Cushioned Reception Lobby Sofa (legs + cushions + backrest + armrests!)
+  pushItem(40, 418, () => {
+    isoPrism(26, 384, 0, 28, 70, 4, '#5A3D28', '#4A311F', '#382416', 1); // Short wood base
+    isoPrism(24, 382, 4, 30, 74, 10, '#8A9199', '#6D747C', '#585F66', 1.3); // Seat cushions
+    line3(P(26, 419, 14), P(52, 419, 14), INK, 1.1); // Cushion split
+    isoPrism(24, 382, 14, 10, 74, 14, '#7A8189', '#616870', '#4E545B', 1.3); // Backrest
+    isoPrism(24, 380, 10, 30, 7, 10, '#7A8189', '#616870', '#4E545B', 1.2); // Left armrest
+    isoPrism(24, 451, 10, 30, 7, 10, '#7A8189', '#616870', '#4E545B', 1.2); // Right armrest
   });
 
-  // Break Room: Vending Machines, Upper Kitchen Cabinets, Coffee Counter + Steam, Fridge, Water Cooler, Bistro Tables
-  pushItem(860 + 310, () => {
-    isoBox(764, 268, 34, 26, 58, '#5A626A', '#3B424A', '#2B3036', 1.6);
-    isoBox(804, 268, 34, 26, 58, '#8FB8DE', '#6994BC', '#52799E', 1.6);
-    isoBox(846, 296, 86, 36, 26, '#D4A878', '#AD7D4D', '#8C6038', 1.6);
-    isoBox(854, 302, 22, 18, 40, '#5A626A', '#3E454C', '#2B3036', 1.3);
-    isoBox(886, 300, 24, 18, 38, '#EAE4D6', '#CEC7B8', '#B5AE9F', 1.3); // Microwave
-    const stPt = P(865, 310, 44);
-    ctx.strokeStyle = '#6E747B'; ctx.lineWidth = 1.6;
+  // Real Bullpen Bookcase (colorful book shelves!) + Metal Filing Cabinet (3 drawers + handles!)
+  pushItem(336, 260, () => {
+    // Bookcase
+    isoPrism(294, 248, 0, 48, 20, 46, '#C49363', '#A17347', '#825B36', 1.4);
+    const bookCols = ['#C75E57', '#638BB5', '#6EA37B', '#E5B95C', '#917EB5', '#D98659'];
+    [10, 23, 35].forEach((sz, row) => {
+      poly([P(297, 268.2, sz), P(339, 268.2, sz), P(339, 268.2, sz + 9), P(297, 268.2, sz + 9)], '#4D3725', INK, 0.9);
+      for (let b = 0; b < 6; b++) {
+        const bx = 299 + b * 6.5;
+        poly([P(bx, 268.4, sz), P(bx + 5, 268.4, sz), P(bx + 5, 268.4, sz + 7.5), P(bx, 268.4, sz + 7.5)], bookCols[(b + row * 2) % bookCols.length], INK, 0.7);
+      }
+    });
+    // 3-Drawer Metal Filing Cabinet
+    isoPrism(352, 248, 0, 26, 22, 38, '#7A838C', '#5A626A', '#444B52', 1.4);
+    [12, 25].forEach(z => line3(P(353, 270.3, z), P(377, 270.3, z), INK, 1.1));
+    [6, 18.5, 31].forEach(z => line3(P(362, 270.5, z), P(368, 270.5, z), '#EAE4D6', 1.8));
+  });
+
+  // Real Break Room: Glass-Front Vending Machines, Kitchen Counter + Sink + Coffee Maker + Microwave + Fridge + Water Cooler!
+  pushItem(855, 315, () => {
+    // Snack & Drink Vending Machines with colorful glass window display!
+    isoPrism(764, 268, 0, 32, 24, 56, '#5A626A', '#3B424A', '#2B3036', 1.45);
+    poly([P(768, 292.3, 20), P(792, 292.3, 20), P(792, 292.3, 50), P(768, 292.3, 50)], '#DCE8F0', INK, 1.1);
+    for (let r = 0; r < 3; r++) line3(P(770, 292.5, 26 + r * 9), P(790, 292.5, 26 + r * 9), ['#D96B27', '#5EA06E', '#E8B44B'][r], 2.5);
+    poly([P(769, 292.3, 6), P(791, 292.3, 6), P(791, 292.3, 14), P(769, 292.3, 14)], '#1F2328', INK, 1);
+
+    isoPrism(802, 268, 0, 32, 24, 56, '#8FB8DE', '#6994BC', '#52799E', 1.45);
+    poly([P(806, 292.3, 20), P(830, 292.3, 20), P(830, 292.3, 50), P(806, 292.3, 50)], '#F4F8FC', INK, 1.1);
+
+    // Kitchen Counter + Cream Countertop + Sink + Coffee Maker + Microwave
+    isoPrism(846, 296, 0, 84, 34, 22, '#B88554', '#9B6E43', '#825832', 1.4);
+    isoPrism(844, 294, 22, 88, 38, 2.5, '#F4EFE4', '#DDD6C7', '#C9C1B2', 1.3);
+    // Compact Coffee Maker with steam
+    isoPrism(852, 302, 24.5, 16, 14, 13, '#4A5159', '#32373D', '#22262A', 1.1);
+    const stPt = P(860, 309, 41);
+    ctx.strokeStyle = '#6E747B'; ctx.lineWidth = 1.5;
     for (let st = 0; st < 2; st++) {
       const sy = (tsec * 14 + st * 7) % 14;
-      ctx.beginPath(); ctx.moveTo(stPt.x - 4 + st * 8, stPt.y - sy);
-      ctx.quadraticCurveTo(stPt.x - 1 + st * 8, stPt.y - 5 - sy, stPt.x - 5 + st * 8, stPt.y - 10 - sy); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(stPt.x - 4 + st * 7, stPt.y - sy);
+      ctx.quadraticCurveTo(stPt.x - 1 + st * 7, stPt.y - 5 - sy, stPt.x - 5 + st * 7, stPt.y - 10 - sy); ctx.stroke();
     }
-    isoBox(904, 340, 36, 34, 60, '#FFFFFF', '#E5E0D5', '#CFC9BC', 1.6);
-    isoBox(786, 332, 22, 22, 34, '#FFFFFF', '#DDD8CE', '#C8C2B6', 1.4);
-    isoBox(790, 336, 14, 14, 50, '#BBD8F2', '#8FB8DE', '#6C98C2', 1.3);
+    // Compact Microwave with dark glass door
+    isoPrism(884, 300, 24.5, 22, 14, 11, '#F4F1EA', '#D8D2C5', '#C2BBB0', 1.1);
+    poly([P(887, 314.3, 26.5), P(901, 314.3, 26.5), P(901, 314.3, 33.5), P(887, 314.3, 33.5)], '#2E343B', INK, 0.9);
+    // White Refrigerator with freezer split & vertical silver handles
+    isoPrism(904, 342, 0, 34, 32, 58, '#FFFFFF', '#EAE5DA', '#D6D0C4', 1.5);
+    line3(P(904, 374.3, 40), P(938, 374.3, 40), INK, 1.3);
+    line3(P(908, 374.5, 44), P(908, 374.5, 53), '#7A838C', 2);
+    line3(P(908, 374.5, 22), P(908, 374.5, 36), '#7A838C', 2);
+    // Water Cooler with rounded blue water jug
+    isoPrism(784, 332, 0, 18, 18, 26, '#FFFFFF', '#E2DDD2', '#CCC6BA', 1.3);
+    isoPrism(787, 335, 26, 12, 12, 16, '#BBD8F2', '#8FB8DE', '#6C98C2', 1.2);
   });
 
-  // Copy Station paper stacks beside Printer
-  pushItem(590 + 530, () => {
-    isoBox(566, 514, 48, 36, 30, '#F4F1EA', '#D4CFC3', '#B8B2A5', 1.6);
-    isoBox(574, 520, 32, 24, 36, '#5A626A', '#414850', '#2E3339', 1.3);
-    isoBox(620, 524, 22, 22, 18, '#CFA06E', '#AD7D4D', '#8C6038', 1.3);
-    placard('COPY STATION', 592, 566, 0);
+  // Real Pedestal Bistro Table + Cushioned Break Sofa
+  pushItem(838, 412, () => {
+    isoPrism(835, 408, 0, 8, 8, 20, '#5A626A', '#414850', '#31363B', 1.1);
+    isoPrism(820, 393, 20, 38, 38, 3, '#DDB282', '#BA8A59', '#9B6F43', 1.35);
   });
-
-  // Break Room Bistro Table + Sofa
-  pushItem(838 + 412, () => {
-    isoBox(822, 395, 36, 36, 20, '#D4A878', '#AD7D4D', '#8C6038', 1.4);
-  });
-  pushItem(830 + 480, () => {
+  pushItem(840, 480, () => {
     if (of.sofa) {
-      isoBox(792, 464, 96, 40, 18, '#8FB8DE', '#6D9AC2', '#5780A6', 1.6);
-      isoBox(792, 464, 96, 12, 32, '#8FB8DE', '#6D9AC2', '#5780A6', 1.5);
+      isoPrism(794, 466, 0, 92, 36, 4, '#5A3D28', '#4A311F', '#382416', 1);
+      isoPrism(792, 464, 4, 96, 40, 10, '#8FB8DE', '#6D9AC2', '#5780A6', 1.35);
+      isoPrism(792, 464, 14, 96, 11, 14, '#7AA5CC', '#5D88B0', '#4B7296', 1.35);
+      isoPrism(790, 464, 10, 8, 40, 9, '#7AA5CC', '#5D88B0', '#4B7296', 1.2);
+      isoPrism(882, 464, 10, 8, 40, 9, '#7AA5CC', '#5D88B0', '#4B7296', 1.2);
     }
   });
 
-  // Potted Ficus Plants
-  pushItem(96 + 540, () => {
-    isoBox(74, 522, 28, 28, 16, '#B56E4B', '#965738', '#7A452B', 1.4);
-    const lp = P(88, 536, 34);
-    ctx.fillStyle = '#6EA37B'; ctx.strokeStyle = INK; ctx.lineWidth = 1.7;
-    ctx.beginPath(); ctx.arc(lp.x, lp.y, 16 * s, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#8BC096';
-    ctx.beginPath(); ctx.arc(lp.x - 5 * s, lp.y - 6 * s, 10 * s, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  // Real Office Copier / Copy Station (paper drawer lines + dark scanner lid + cardboard paper box!)
+  pushItem(592, 534, () => {
+    isoPrism(566, 514, 0, 46, 34, 24, '#F4F1EA', '#DBD6CA', '#C5BFB2', 1.45);
+    [8, 16].forEach(z => line3(P(568, 548.3, z), P(610, 548.3, z), INK, 1));
+    isoPrism(568, 516, 24, 42, 30, 5, '#5A626A', '#414850', '#2E3339', 1.2);
+    isoPrism(618, 524, 0, 20, 20, 15, '#D4A878', '#B38252', '#94663B', 1.2); // Box of paper reams
   });
-  for (let p = 1; p < of.plants; p++) {
-    const px = 310 + p * 145; const py = 548;
-    pushItem(px + py, () => {
-      isoBox(px - 12, py - 12, 24, 24, 14, '#B56E4B', '#965738', '#7A452B', 1.3);
-      const lp = P(px, py, 28);
-      ctx.fillStyle = '#6EA37B'; ctx.strokeStyle = INK; ctx.lineWidth = 1.6;
-      ctx.beginPath(); ctx.arc(lp.x, lp.y, 13 * s, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-    });
-  }
 
-  // Ambient bustling coworkers in Conference Room, Mitch's visitor chair & Break Room
+  // Real Potted Ficus Plants (terracotta pot + woody trunk + lush layered leaves!)
+  const addPlant = (px, py, rad = 14) => {
+    pushItem(px, py, () => {
+      isoPrism(px - 10, py - 10, 0, 20, 20, 14, '#C47B57', '#A66343', '#8A4F33', 1.3);
+      line3(P(px, py, 14), P(px, py, 26), '#6E4730', 3);
+      const c = P(px, py, 32);
+      [[-7, 2, 0.72, '#558A63'], [7, 1, 0.72, '#558A63'], [0, -5, 0.85, '#6EA37B'], [-4, -9, 0.65, '#8BC096'], [5, -8, 0.62, '#8BC096']].forEach(([ox, oy, sc, col]) => {
+        ctx.fillStyle = col; ctx.strokeStyle = INK; ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.arc(c.x + ox * s, c.y + oy * s, rad * sc * s, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      });
+    });
+  };
+  addPlant(88, 536, 15);
+  for (let p = 1; p < of.plants; p++) addPlant(310 + p * 145, 550, 12);
+
+  // Ambient seated colleagues
   AMBIENT_FOLKS.forEach((af, idx) => {
-    pushItem(af.x + af.y + 4, () => {
+    pushItem(af.x, af.y, () => {
       const sp = P(af.x, af.y, 0);
       ctx.save();
       ctx.translate(sp.x, sp.y - 7 * s);
@@ -589,16 +724,17 @@ export function drawOfficeScene(ctx, cv, state, world, opts) {
         dir: af.dir, tsec, seated: true, typing: idx < 3, expression: 'smile', seed: 20 + idx,
       });
       ctx.restore();
-    });
+    }, 4);
   });
 
-  // Main Interactive Cast (Penny, Mitch, Renee, Kev, Omar, Terry)
+  // Main Interactive Cast (11 coworkers — Penny & Mitch seated visibly behind their desks!)
   const personaStyle = PLAYABLE_PERSONAS[state.persona] || PLAYABLE_PERSONAS.tim;
   const sevActive = !!activeEvent;
 
   npcs.forEach((n, idx) => {
-    pushItem(n.x + n.y + 8, () => {
-      const sp = P(n.x, n.y, 0);
+    const depthOffset = (n.id === 'penny' || n.id === 'mitch') ? -4 : 8;
+    pushItem(n.x, n.y, () => {
+      const sp = P(n.x, n.y, (n.id === 'penny' || n.id === 'mitch') ? 6 : 0);
       const closeToPlayer = Math.hypot(player.x - n.x, player.y - n.y) < 105;
       const faceDir = !n.moving && closeToPlayer
         ? (Math.abs(player.x - n.x) > Math.abs(player.y - n.y) ? (player.x < n.x ? 'left' : 'right') : (player.y < n.y ? 'up' : 'down'))
@@ -619,13 +755,32 @@ export function drawOfficeScene(ctx, cv, state, world, opts) {
         seed: idx + 1,
       });
       ctx.restore();
-      nameTag(n.name, sp.x, sp.y + 16 * s);
-      if (bubble && bubble.npc === idx) drawSpeechBubbleIso(ctx, sp.x, sp.y - 54 * s, bubble.text, W);
-    });
+      if (bubble && bubble.npc === idx) drawSpeechBubbleIso(ctx, sp.x, sp.y - 60 * s, bubble.text, W);
+    }, depthOffset);
   });
 
-  // Playable Character (Tim or Dale)
-  pushItem(player.x + player.y + 8, () => {
+  // BOTH Playable Characters (Tim AND Dale) present in the office at the same time!
+  const partnerId = state.persona === 'dale' ? 'tim' : 'dale';
+  const partnerStyle = PLAYABLE_PERSONAS[partnerId];
+  const partnerPos = state.charPos?.[partnerId] || (partnerId === 'dale' ? { x: 348, y: 315 } : { x: 245, y: 315 });
+
+  pushItem(partnerPos.x, partnerPos.y, () => {
+    const sp = P(partnerPos.x, partnerPos.y, 0);
+    ctx.save();
+    ctx.translate(sp.x, sp.y - 8 * s);
+    ctx.scale(s * 0.96, s * 0.96);
+    drawHumanCharacter(ctx, 0, 0, partnerStyle, {
+      dir: 'down',
+      tsec,
+      seated: true,
+      typing: true,
+      expression: sevActive ? 'surprised' : partnerStyle.mood,
+      seed: 99,
+    });
+    ctx.restore();
+  }, 8);
+
+  pushItem(player.x, player.y, () => {
     const sp = P(player.x, player.y, 0);
     ctx.save();
     ctx.translate(sp.x, sp.y - 8 * s);
@@ -639,19 +794,12 @@ export function drawOfficeScene(ctx, cv, state, world, opts) {
       seed: 0,
     });
     ctx.restore();
-    nameTag(`${personaStyle.name} (You)`, sp.x, sp.y + 17 * s);
-  });
+  }, 8);
 
   items.sort((a, b) => a.depth - b.depth);
   items.forEach(it => it.draw());
 
-  // ---- 6. Room Door-Sign Placards ----
-  placard("MITCH'S OFFICE", 145, 36, 80);
-  placard('CONFERENCE · WHITEBOARD', 475, 32, 80);
-  placard('SERVER ROOM', 815, 36, 80);
-  placard('BREAK ROOM', 855, 275, 58);
-
-  // ---- 7. Emotes over Heads ----
+  // ---- 6. Emotes over Heads ----
   const nowMs = performance.now();
   emotes.forEach(em => {
     if (em.until <= nowMs) return;
@@ -659,7 +807,7 @@ export function drawOfficeScene(ctx, cv, state, world, opts) {
     if (!target) return;
     const sp = P(target.x, target.y, 0);
     const ex = sp.x;
-    const ey = sp.y - 52 * s - Math.sin((1 - (em.until - nowMs) / 2200) * Math.PI) * 6;
+    const ey = sp.y - 54 * s - Math.sin((1 - (em.until - nowMs) / 2200) * Math.PI) * 6;
     ctx.fillStyle = em.glyph === '!' ? '#F6C3B8' : '#F9DF9B';
     ctx.strokeStyle = INK;
     ctx.lineWidth = 1.8;

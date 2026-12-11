@@ -118,7 +118,7 @@ test('Role Roadmaps, Standup Flashcards, Whiteboard Lab & 60s Sev-1 War Room wor
   await page.locator('[data-wb-c="cache"]').click();
   await page.locator('[data-wb-c="db"]').click();
   await page.locator('#wbEvalBtn').click();
-  await expect(page.locator('.wb-feedback')).toContainText('PASSED!');
+  await expect(page.locator('#whiteboardModal .wb-feedback')).toContainText('PASSED!');
   await page.locator('#wbCloseBtn').click();
 
   await page.locator('#qWarRoom').click();
@@ -137,7 +137,23 @@ test('Character Storylines, Desktop Staff Directory, Spot-the-Bug Code Challenge
 
   await page.getByRole('button', { name: 'Start Shift', exact: true }).click();
   await expect(page.locator('#staffDir')).toBeVisible();
-  await expect(page.locator('#staffDirGrid .staff-card')).toHaveCount(12);
+  await expect(page.locator('#staffDirGrid .staff-card')).toHaveCount(13);
+
+  // Collapsible Staff Directory + 360° Office Rotation
+  await page.locator('#staffDirCollapse').click();
+  await expect(page.locator('#staffDir')).toHaveClass(/collapsed/);
+  await expect(page.locator('#staffDirOpen')).toBeVisible();
+  await page.locator('#staffDirOpen').click();
+  await expect(page.locator('#staffDir')).not.toHaveClass(/collapsed/);
+
+  await page.locator('#rotRightBtn').click();
+  await page.locator('#rotLeftBtn').click();
+
+  // Switch between Tim and Dale via top HUD pill
+  await page.locator('#pillSwitchDuo').click();
+  await expect(page.locator('#pSwitchText')).toContainText('Dale ⇄ Tim');
+  await page.locator('#pillSwitchDuo').click();
+  await expect(page.locator('#pSwitchText')).toContainText('Tim ⇄ Dale');
 
   await page.locator('#burger').click();
   await page.locator('[data-nav="quests"]').click();
@@ -151,6 +167,16 @@ test('Character Storylines, Desktop Staff Directory, Spot-the-Bug Code Challenge
   await page.locator('[data-close="profilePanel"]').click();
 
   await page.keyboard.press('e');
+  await page.locator('.app-icon[data-app="mail"]').click();
+  await expect(page.locator('#lapView')).toContainText('Neil');
+  await page.locator('#hrFetchBtn').click();
+  await page.locator('[data-hr-ack="0"]').click();
+
+  await page.locator('.app-icon[data-app="interview"]').click();
+  await expect(page.locator('#lapView')).toContainText('Joint Promotion Track');
+  await page.locator('[data-piv="1"]').click();
+  await expect(page.locator('#pivFb')).toContainText('Interview Passed!');
+
   await page.locator('.app-icon[data-app="code"]').click();
   await page.locator('[data-chal-line="1"]').click();
   await page.locator('[data-chal-opt="0"]').click();

@@ -95,6 +95,13 @@ export function createAcademyController(ctx) {
     else showHome();
   }
 
+  function openModule(modId) {
+    filterModule = modId || 'all';
+    filterLv = 'all';
+    query = '';
+    open(null);
+  }
+
   function close() {
     stopPlayback();
     stopNarration();
@@ -836,5 +843,5 @@ export function createAcademyController(ctx) {
     return false;
   }
 
-  return { open, close, showHome, startLesson, handleKey, isOpen: () => !$('academy').classList.contains('hidden') };
+  return { open, openModule, close, showHome, startLesson, handleKey, isOpen: () => !$('academy').classList.contains('hidden') };
 }
