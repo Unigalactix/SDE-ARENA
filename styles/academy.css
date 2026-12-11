@@ -51,6 +51,7 @@ button.acad-pill:disabled { opacity: .45; cursor: not-allowed; box-shadow: none;
 .acad-pill.primary:hover:not(:disabled) { background: var(--accent-hover); }
 .acad-pill.gold { background: var(--accent-soft); border-color: var(--ink); color: var(--ink); font-weight: 800; }
 .acad-pill.on { border-color: var(--ink); background: var(--placard); color: #FFFFFF; font-weight: 800; }
+button.acad-pill.on:hover:not(:disabled) { background: #2A2A2A; color: #FFFFFF; }
 .acad-pill.progress { background: var(--panel2); color: var(--ink); }
 
 /* ---------- Academy Home ---------- */
@@ -255,7 +256,34 @@ button.acad-pill:disabled { opacity: .45; cursor: not-allowed; box-shadow: none;
 .acad-complete { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 13px; align-items: center; }
 .see-animated { margin-top: 10px; }
 
-/* ---------- Interactive DSA Visual Sandbox (Colorful Comic Blocks) ---------- */
+/* ---------- Embedded DSA Sandbox & Per-Topic Interactive Visual Sandbox ---------- */
+.dsa-embedded-sandbox {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 2.5px dashed var(--ink);
+}
+.topic-sandbox {
+  margin-top: 14px;
+  background: var(--panel);
+  border: 2.5px solid var(--ink);
+  border-radius: 16px;
+  padding: 14px 16px;
+  box-shadow: 4px 4px 0px var(--ink);
+}
+.topic-sandbox-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 6px;
+}
+.topic-sandbox-sub {
+  font-size: 13.5px;
+  color: var(--muted);
+  font-weight: 600;
+}
+.topic-sandbox-sub b { color: var(--ink); }
+
 .sandbox-box { background: var(--panel); border: 2.5px solid var(--ink); border-radius: 14px; padding: 10px; margin-top: 10px; box-shadow: 4px 4px 0px var(--ink); }
 .sandbox-svg { display: block; width: 100%; height: auto; max-height: 250px; }
 .sandbox-bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 12px; }

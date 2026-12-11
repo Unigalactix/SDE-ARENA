@@ -32,7 +32,8 @@ import {
   STATIONS,
   TICKETS,
 } from '../src/data/office-data.js';
-import { createSandboxState, renderSandboxSvg, stepSandbox } from '../src/features/dsa-sandbox.js';
+import { createSandboxState, DSA_KINDS, renderSandboxSvg, stepSandbox } from '../src/features/dsa-sandbox.js';
+import { createTopicSandbox, renderTopicSandboxSvg, stepTopicSandbox, topicSandboxButtons } from '../src/features/topic-sandbox.js';
 import { cellBlocked, routePath } from '../src/features/office-canvas.js';
 
 test('office content integrity: 6 levels, 36 tickets, 6 offices, 6 stations (with Reception), playable Tim/Dale & cast', () => {
@@ -60,13 +61,18 @@ test('office content integrity: 6 levels, 36 tickets, 6 offices, 6 stations (wit
   assert.ok(CAST.some(c => c.id === 'penny') && CAST.some(c => c.id === 'mitch'));
 });
 
-test('visual curriculum integrity: 58 animated lessons, 17 modules, 7 templates, valid node/edge refs, 80 glossary & 24 free resources', () => {
+test('visual curriculum integrity: 90 animated lessons (>=5 per module across all 17 modules), 7 templates, valid refs & 24 free resources', () => {
   assert.equal(MODULES.length, 17);
-  assert.equal(LESSONS.length, 58);
+  assert.equal(LESSONS.length, 90);
   const validTemplates = new Set(['pipeline', 'loop', 'hub', 'stack', 'sequence', 'memory', 'tree']);
   const seenTemplates = new Set();
   const seenIds = new Set();
   const modIds = new Set(MODULES.map(m => m.id));
+
+  for (const m of MODULES) {
+    const count = LESSONS.filter(l => l.module === m.id).length;
+    assert.ok(count >= 5, `module "${m.id}" should have >= 5 lessons, found ${count}`);
+  }
 
   for (const l of LESSONS) {
     assert.ok(!seenIds.has(l.id), `duplicate lesson id ${l.id}`);
@@ -130,15 +136,33 @@ test('lesson completion + quiz awards +10 XP once (no double-pay), unlocks badge
   assert.ok(migrated.academyQuiz.includes('test-pyramid'));
 });
 
-test('Interactive DSA Sandbox handles all 6 structures and renders clean SVG', () => {
+test('Interactive DSA Sandbox handles all 9 structures and renders clean SVG', () => {
   const sb = createSandboxState();
-  for (const kind of ['array', 'stack', 'queue', 'hashmap', 'bst', 'heap']) {
+  assert.equal(DSA_KINDS.length, 9);
+  for (const [kind] of DSA_KINDS) {
     stepSandbox(sb, 'switch', kind);
-    stepSandbox(sb, 'push', kind === 'hashmap' ? 'penny' : '19');
-    if (['array', 'hashmap', 'bst'].includes(kind)) stepSandbox(sb, 'search', kind === 'hashmap' ? 'penny' : '19');
+    stepSandbox(sb, 'push', kind === 'hashmap' ? 'penny' : kind === 'trie' ? 'cache' : '19');
+    if (['array', 'linkedlist', 'hashmap', 'bst', 'graph', 'trie'].includes(kind)) {
+      stepSandbox(sb, 'search', kind === 'hashmap' ? 'penny' : kind === 'trie' ? 'ca' : '19');
+    }
     if (kind !== 'bst') stepSandbox(sb, 'pop', kind === 'hashmap' ? 'penny' : '');
     const svg = renderSandboxSvg(sb);
     assert.ok(svg.startsWith('<svg') && svg.includes('</svg>'));
+  }
+});
+
+test('Every single one of the 90 topics has a working interactive visual sandbox', () => {
+  for (const l of LESSONS) {
+    const sb = createTopicSandbox(l);
+    const svgBefore = renderTopicSandboxSvg(sb);
+    assert.ok(svgBefore.startsWith('<svg') && svgBefore.includes('</svg>'), `sandbox SVG failed for ${l.id}`);
+    const cfg = topicSandboxButtons(sb);
+    assert.ok(cfg.buttons.length >= 2, `sandbox needs >=2 buttons for ${l.id}`);
+    for (const [op] of cfg.buttons) {
+      stepTopicSandbox(sb, op, '21');
+      const svgAfter = renderTopicSandboxSvg(sb);
+      assert.ok(svgAfter.startsWith('<svg') && svgAfter.includes('</svg>'), `op "${op}" broke SVG for ${l.id}`);
+    }
   }
 });
 

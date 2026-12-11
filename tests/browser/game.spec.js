@@ -19,17 +19,33 @@ test('start screen allows choosing Tim or Dale and launches the expressive sitco
   expect(errors).toEqual([]);
 });
 
-test('Visual Learning Guide opens with 58 animated diagrams, moving packets, DSA Sandbox, Free Resources & 80-term Glossary', async ({ page }) => {
+test('Visual Learning Guide has 90 topics, DSA Sandbox inside DSA module, and per-topic interactive sandboxes across all tracks', async ({ page }) => {
   const errors = [];
   page.on('pageerror', err => errors.push(err.message));
 
   await page.getByRole('button', { name: 'Open Visual Guide', exact: true }).click();
   await expect(page.locator('#academy')).not.toHaveClass(/hidden/);
-  await expect(page.locator('#acadProgressPill')).toContainText('58 lessons');
+  await expect(page.locator('#acadProgressPill')).toContainText('90 lessons');
 
+  // Verify Interactive DSA Sandbox lives INSIDE the DSA module card itself!
+  const dsaSandbox = page.locator('section[data-module-id="dsa"] #acadSandbox');
+  await expect(dsaSandbox).toBeVisible();
+  await dsaSandbox.locator('[data-sb-kind="graph"]').click();
+  await dsaSandbox.locator('[data-sb-op="search"]').click();
+  await expect(dsaSandbox.locator('.sandbox-log')).toContainText('Dijkstra rerouted');
+
+  await dsaSandbox.locator('[data-sb-kind="heap"]').click();
+  await dsaSandbox.locator('#sbInput').fill('3');
+  await dsaSandbox.locator('[data-sb-op="push"]').click();
+  await expect(dsaSandbox.locator('.sandbox-log')).toContainText('Minimum at root = 3');
+
+  // Open a DSA topic and test its in-lesson Interactive Visual Sandbox + quiz
   await page.locator('.acad-lesson[data-acad-open="dsa-arrays"]').click();
   await expect(page.locator('#acadSvg')).toBeVisible();
   await expect(page.locator('#acadTitlePill')).toHaveText('Arrays & Contiguous Memory');
+  await expect(page.locator('#acadTopicSandbox svg')).toBeVisible();
+  await page.locator('#acadTopicSandbox [data-tsb-op="push"]').click();
+  await expect(page.locator('#acadTopicSandbox .sandbox-log')).toContainText('Appended');
 
   for (let i = 0; i < 5; i++) await page.locator('#acadNextBtn').click();
   await expect(page.locator('#acadQuiz')).not.toHaveClass(/hidden/);
@@ -37,12 +53,20 @@ test('Visual Learning Guide opens with 58 animated diagrams, moving packets, DSA
   await expect(page.locator('#acadQuizFb')).toContainText('Correct! +5 XP');
   await expect(page.locator('#pXpText')).toContainText('10 XP');
 
+  // Verify non-DSA topics (SQL Joins + MCP Transports) also have their own live interactive visual sandboxes!
   await page.locator('#acadHomeBtn').click();
-  await page.locator('[data-sb-kind="heap"]').click();
-  await page.locator('#sbInput').fill('3');
-  await page.locator('[data-sb-op="push"]').click();
-  await expect(page.locator('.sandbox-log')).toContainText('Minimum at root = 3');
+  await page.locator('.acad-lesson[data-acad-open="sql-joins"]').click();
+  await expect(page.locator('#acadTopicSandbox svg')).toBeVisible();
+  await page.locator('#acadTopicSandbox [data-tsb-op="LEFT"]').click();
+  await expect(page.locator('#acadTopicSandbox .sandbox-log')).toContainText('LEFT JOIN');
 
+  await page.locator('#acadHomeBtn').click();
+  await page.locator('.acad-lesson[data-acad-open="mcp-transports"]').click();
+  await expect(page.locator('#acadTopicSandbox svg')).toBeVisible();
+  await page.locator('#acadTopicSandbox [data-tsb-op="step"]').click();
+  await expect(page.locator('#acadTopicSandbox .sandbox-log')).toContainText('Step 2/4');
+
+  await page.locator('#acadHomeBtn').click();
   await page.locator('#glossSearch').fill('Bloom Filter');
   await expect(page.locator('.gloss-term')).toContainText('Bloom Filter');
   expect(errors).toEqual([]);
