@@ -773,6 +773,10 @@ pre.code { background: #222634; border: 1px solid #353b50; border-radius: 8px; p
 .share-preview { margin: 10px 0 12px; border: 2.5px solid var(--ink); border-radius: 12px; overflow: hidden; box-shadow: 4px 4px 0px var(--ink); }
 .share-preview img { display: block; width: 100%; height: auto; }
 
+@media (max-width: 960px) {
+  .pills { flex-wrap: wrap; justify-content: flex-start; overflow-x: visible; }
+}
+
 @media (max-width: 760px) {
   .wordmark { display: none; }
   .pill.hide-sm { display: none; }
