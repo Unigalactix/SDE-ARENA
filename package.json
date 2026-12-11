@@ -1,9 +1,9 @@
 {
-  "name": "sde-arena",
-  "version": "5.0.0",
+  "name": "somehow-we-manage",
+  "version": "7.0.0",
   "private": true,
   "type": "module",
-  "description": "SDE ARENA — An interactive software engineering career simulator from SDET to Principal SDE",
+  "description": "Somehow We Manage — Workplace-comedy software engineering career simulator & animated visual learning guide",
   "scripts": {
     "start": "node tools/serve.mjs",
     "test": "node --test tests/engine.test.mjs",
