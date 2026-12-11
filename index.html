@@ -8,25 +8,23 @@
   <title>Somehow We Manage — SDET to Principal</title>
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./styles/theme.css?v=10">
-  <link rel="stylesheet" href="./styles/office.css?v=10">
-  <link rel="stylesheet" href="./styles/academy.css?v=10">
+  <link rel="stylesheet" href="./styles/theme.css?v=11">
+  <link rel="stylesheet" href="./styles/office.css?v=11">
+  <link rel="stylesheet" href="./styles/academy.css?v=11">
 </head>
 <body>
 <div id="app">
-  <!-- Slim floating top bar: hamburger + wordmark + status pills -->
+  <!-- Clean, decluttered single-row floating top bar -->
   <header id="topbar">
     <button id="burger" class="icon-btn" type="button" aria-label="Open menu">&#9776;</button>
     <div class="wordmark">SOMEHOW<span>WE MANAGE</span></div>
+    <button class="pill accent-pill" id="pillAcademy" type="button" title="Open the Visual Learning Guide & SDE Academy"><b>Visual Guide</b></button>
+    <button class="pill pill-btn" id="pillSwitchDuo" type="button" title="Switch active character between Tim and Dale"><b id="pSwitchText">Tim ⇄ Dale</b></button>
     <div class="pills">
-      <button class="pill accent-pill" id="pillAcademy" type="button" title="Open the Visual Learning Guide & SDE Academy"><b>Visual Guide</b></button>
-      <button class="pill pill-btn" id="pillSwitchDuo" type="button" title="Switch active character between Tim and Dale"><b id="pSwitchText">Tim ⇄ Dale</b></button>
-      <span class="pill">Day <b id="pDay">1</b></span>
-      <span class="pill"><b id="pTime">9:00 AM</b></span>
-      <button class="pill pill-btn" id="pillLevel" type="button" title="Open your profile"><b id="pLevel">SDET</b></button>
-      <span class="pill pill-xp" id="pillXp"><span class="pill-bar"><span id="pXpFill"></span></span><b id="pXpText">0 XP</b></span>
+      <span class="pill">Day <b id="pDay">1</b> · <b id="pTime">9:00 AM</b></span>
+      <button class="pill pill-btn pill-xp" id="pillLevel" type="button" title="Open Profile & Promotion Checklist"><b id="pLevel">SDET</b><span class="pill-bar"><span id="pXpFill"></span></span><b id="pXpText">0 XP</b></button>
       <span class="pill">Rep <b id="pRep">70</b><span class="pill-bar rep"><span id="pRepFill"></span></span></span>
-      <span class="pill hide-sm">Concepts <b id="pConcepts">0</b></span>
+      <span class="hidden" id="pConcepts">0</span>
       <button class="pill pill-btn" id="fsBtn" type="button" title="Toggle fullscreen" aria-label="Toggle fullscreen">&#9974;</button>
     </div>
   </header>
@@ -359,6 +357,6 @@
 
 <div id="toasts"></div>
 
-<script type="module" src="./src/main.js?v=10"></script>
+<script type="module" src="./src/main.js?v=11"></script>
 </body>
 </html>

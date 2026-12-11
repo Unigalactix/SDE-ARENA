@@ -145,9 +145,15 @@ test('Character Storylines, Desktop Staff Directory, Spot-the-Bug Code Challenge
   await page.locator('#staffDirCollapse').click();
   await expect(page.locator('#staffDir')).toHaveClass(/collapsed/);
 
-  // Bottom-right HR Email Notification Card from Neil
+  // Bottom-right HR Email Notification Card from Neil — verify ZERO overlap with bottom-left quickJump or clipped text!
   await expect(page.locator('#hrNotifCard')).toBeVisible();
   await expect(page.locator('#hrNotifText')).toContainText('HR Email from Neil:');
+  const noBottomOverlap = await page.evaluate(() => {
+    const qj = document.getElementById('quickJump').getBoundingClientRect();
+    const hr = document.getElementById('hrNotifCard').getBoundingClientRect();
+    return qj.right < hr.left && hr.right <= innerWidth;
+  });
+  expect(noBottomOverlap).toBe(true);
 
   await page.locator('#rotRightBtn').click();
   await page.locator('#rotLeftBtn').click();

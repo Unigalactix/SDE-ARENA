@@ -89,7 +89,7 @@ let lastEventType = null;
 let eventCountdown = 0;
 
 const world = createWorldEntities();
-const { player, npcs, cam } = world;
+const { player, npcs, partner, cam } = world;
 let walkPath = [];
 let pendingAction = null;
 let hoverTarget = null;
@@ -266,6 +266,7 @@ function renderAlert() {
   b.classList.remove('hidden');
   b.classList.toggle('sev', sev);
   $('sevGlow').classList.toggle('hidden', !sev);
+  $('hrNotifCard')?.classList.add('hidden');
   b.innerHTML = `<span class="alert-dot"></span>${esc(activeEvent.ev.t)} — go to <b>${esc(stationById(activeEvent.ev.station).short.toUpperCase())}</b> · ${left} min left`
     + (activeEvent.ev.station === 'laptop' ? ' <button class="btn small" id="alertGo" type="button">Open laptop</button>' : '');
   const g = $('alertGo');
@@ -292,10 +293,12 @@ function updateHUD() {
   $('pRepFill').style.background = S.rep >= 50 ? 'var(--good)' : S.rep >= 30 ? 'var(--warn)' : 'var(--bad)';
   $('lapClock').textContent = fmtTime(S.mins);
   if (window.__lastXp !== undefined && window.__lastXp !== S.xp && started) {
-    const px = $('pillXp');
-    px.classList.remove('pulse');
-    void px.offsetWidth;
-    px.classList.add('pulse');
+    const px = $('pillLevel');
+    if (px) {
+      px.classList.remove('pulse');
+      void px.offsetWidth;
+      px.classList.add('pulse');
+    }
   }
   window.__lastXp = S.xp;
   $('setSoundBtn').textContent = S.muted ? 'Sound: Off' : 'Sound: On';
@@ -1434,16 +1437,58 @@ function renderStaffDirectory() {
   });
 }
 
+function seatForPersona(id) {
+  return id === 'dale'
+    ? { x: 280, y: 404, dir: 'up' }
+    : { x: 280, y: 304, dir: 'down' };
+}
+
 function setPersona(id) {
   if (!PLAYABLE_PERSONAS[id]) return;
   const prev = S.persona;
-  if (prev && prev !== id && S.charPos) {
-    S.charPos[prev] = { x: player.x, y: player.y };
-    const nextPos = S.charPos[id] || (id === 'dale' ? { x: 280, y: 408 } : { x: 280, y: 300 });
-    player.x = nextPos.x;
-    player.y = nextPos.y;
-    player.dir = id === 'dale' ? 'up' : 'down';
+  if (prev && prev !== id) {
+    // Hand off active player's current position to the living partner NPC, who walks back to sit in their own chair!
+    const takeX = partner.x;
+    const takeY = partner.y;
+    const prevSeat = seatForPersona(prev);
+    partner.id = prev;
+    partner.home = { x: prevSeat.x, y: prevSeat.y };
+    partner.homeDir = prevSeat.dir;
+    partner.x = player.x;
+    partner.y = player.y;
+    partner.carryingMug = false;
+    if (Math.hypot(partner.x - prevSeat.x, partner.y - prevSeat.y) < 12) {
+      partner.x = prevSeat.x;
+      partner.y = prevSeat.y;
+      partner.dir = prevSeat.dir;
+      partner.state = 'seated';
+      partner.moving = false;
+      partner.path = [];
+      partner.timer = 26 + Math.random() * 20;
+    } else {
+      partner.path = routePath(partner.x, partner.y, prevSeat.x, prevSeat.y);
+      partner.state = 'back';
+      partner.moving = partner.path.length > 0;
+    }
+    player.x = takeX;
+    player.y = takeY;
+    player.dir = seatForPersona(id).dir;
     player.vx = 0; player.vy = 0; walkPath = [];
+    if (S.charPos) {
+      S.charPos[prev] = { x: prevSeat.x, y: prevSeat.y };
+      S.charPos[id] = { x: player.x, y: player.y };
+    }
+  } else {
+    const otherId = id === 'dale' ? 'tim' : 'dale';
+    const otherSeat = seatForPersona(otherId);
+    partner.id = otherId;
+    partner.home = { x: otherSeat.x, y: otherSeat.y };
+    partner.homeDir = otherSeat.dir;
+    partner.x = otherSeat.x;
+    partner.y = otherSeat.y;
+    partner.dir = otherSeat.dir;
+    partner.state = 'seated';
+    partner.moving = false;
   }
   S.persona = id;
   save();
@@ -1522,7 +1567,7 @@ cv.addEventListener('mousemove', e => {
   const w = screenToWorld(e);
   let found = null;
   const partnerId = S.persona === 'dale' ? 'tim' : 'dale';
-  const partnerPos = S.charPos?.[partnerId] || (partnerId === 'dale' ? { x: 280, y: 408 } : { x: 280, y: 300 });
+  const partnerPos = { x: partner.x, y: partner.y };
   if (Math.hypot(w.x - partnerPos.x, w.y - partnerPos.y) < 42) {
     found = { kind: 'partner', label: `${PLAYABLE_PERSONAS[partnerId].name} — click to switch`, x: partnerPos.x, y: partnerPos.y };
   }
@@ -1561,7 +1606,7 @@ cv.addEventListener('click', e => {
   const w = screenToWorld(e);
   // Clicking the other playable engineer (Tim or Dale) on the floor switches control to them instantly!
   const partnerId = S.persona === 'dale' ? 'tim' : 'dale';
-  const partnerPos = S.charPos?.[partnerId] || (partnerId === 'dale' ? { x: 280, y: 408 } : { x: 280, y: 300 });
+  const partnerPos = { x: partner.x, y: partner.y };
   if (Math.hypot(w.x - partnerPos.x, w.y - partnerPos.y) < 42) {
     setPersona(partnerId);
     toast(`Switched control to ${PLAYABLE_PERSONAS[partnerId].name}!`);
@@ -1789,8 +1834,12 @@ function startGame(fresh) {
   }
   started = true;
   $('startScreen').classList.add('hidden');
-  player.x = 280; player.y = S.persona === 'dale' ? 408 : 300;
-  player.dir = S.persona === 'dale' ? 'up' : 'down';
+  const mySeat = seatForPersona(S.persona);
+  player.x = mySeat.x; player.y = mySeat.y; player.dir = mySeat.dir;
+  const otherId = S.persona === 'dale' ? 'tim' : 'dale';
+  const otherSeat = seatForPersona(otherId);
+  partner.id = otherId; partner.home = { x: otherSeat.x, y: otherSeat.y }; partner.homeDir = otherSeat.dir;
+  partner.x = otherSeat.x; partner.y = otherSeat.y; partner.dir = otherSeat.dir; partner.state = 'seated'; partner.moving = false;
   fitCanvas();
   save(); updateHUD(); renderTutorial(); renderBadges(); renderStaffDirectory();
   const latestHr = (S.hrInbox || []).find(m => !m.acked) || (S.hrInbox || [])[0];
@@ -1830,6 +1879,7 @@ function loop(now) {
       if (cb) cb();
     }, dt);
     npcs.forEach(n => stepNpc(n, dt));
+    stepNpc(partner, dt);
 
     bubbleTimer -= dt;
     if (bubbleTimer <= 0) {
@@ -1862,11 +1912,17 @@ function loop(now) {
     let ht = null;
     if (!modalOpen) {
       const np = nearProp(); const nn = nearNpc();
-      if (nearSt) ht = `${nearSt.label} — press E or click`;
-      else if (np) ht = `${np.label} — press E or click`;
-      else if (nn) ht = `${nn.n.name} (${nn.n.role}) — press E or click to chat`;
+      if (nearSt) ht = `${nearSt.label} — press E`;
+      else if (np) ht = `${np.label} — press E`;
+      else if (nn) ht = `${nn.n.name} — press E to talk`;
     }
-    $('hintText').textContent = ht || 'WASD / arrows or click to walk · E interact · L laptop · M menu · Space pause';
+    const hp = $('hintPill');
+    if (ht) {
+      $('hintText').textContent = ht;
+      hp.classList.remove('hidden');
+    } else {
+      hp.classList.add('hidden');
+    }
   }
   requestAnimationFrame(loop);
 }

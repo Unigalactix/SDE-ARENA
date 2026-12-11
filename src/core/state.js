@@ -56,10 +56,10 @@ export function freshState() {
       tim: { xp: 0, tasks: 0, interviewLv: -1 },
       dale: { xp: 0, tasks: 0, interviewLv: -1 },
     },
-    layoutVersion: 10,
+    layoutVersion: 11,
     charPos: {
-      tim: { x: 280, y: 300 },
-      dale: { x: 280, y: 408 },
+      tim: { x: 280, y: 304 },
+      dale: { x: 280, y: 404 },
     },
     hrInbox: [
       { ...HR_EMAILS[2], read: false, acked: false, time: '9:05 AM' },
@@ -116,9 +116,9 @@ export function migrateAndHydrate(rawJson) {
       dale: { xp: Math.ceil(s.xp / 2), tasks: 0, interviewLv: s.duoLevel - 1 },
     };
   }
-  if ((s.layoutVersion || 0) < 10 || !s.charPos || !s.charPos.tim || !s.charPos.dale) {
-    s.charPos = { tim: { x: 280, y: 300 }, dale: { x: 280, y: 408 } };
-    s.layoutVersion = 10;
+  if ((s.layoutVersion || 0) < 11 || !s.charPos || !s.charPos.tim || !s.charPos.dale) {
+    s.charPos = { tim: { x: 280, y: 304 }, dale: { x: 280, y: 404 } };
+    s.layoutVersion = 11;
   }
   if (!Array.isArray(s.hrInbox) || !s.hrInbox.length) {
     s.hrInbox = freshState().hrInbox;

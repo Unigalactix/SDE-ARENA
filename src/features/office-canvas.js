@@ -108,33 +108,50 @@ export function createWorldEntities() {
     ...c,
     x: c.home.x,
     y: c.home.y,
-    dir: 'down',
+    dir: c.homeDir || 'down',
     dist: 0,
     moving: false,
     state: 'seated',
-    timer: 3.5 + i * 2.8 + Math.random() * 5,
+    timer: c.stationary ? 9999 : 22 + i * 9 + Math.random() * 14,
     path: [],
     wait: 0,
     talkIdx: 0,
     carryingMug: c.id === 'mitch',
   }));
+  const partner = {
+    id: 'dale',
+    home: { x: 280, y: 404 },
+    homeDir: 'up',
+    x: 280, y: 404,
+    dir: 'up',
+    dist: 0,
+    moving: false,
+    state: 'seated',
+    timer: 28,
+    path: [],
+    wait: 0,
+    carryingMug: false,
+  };
   const cam = { x: 40, y: 50 };
-  return { player, npcs, cam };
+  return { player, npcs, partner, cam };
 }
 
 export function stepNpc(n, dt) {
-  // Even Mitch steps out from his desk to pace his office doorway and chat!
-  if (n.id === 'penny') return;
+  if (n.stationary) { n.moving = false; n.state = 'seated'; return; }
   if (n.state === 'seated') {
     n.timer -= dt;
     if (n.timer <= 0) {
-      const dests = n.id === 'mitch'
-        ? [{ x: 225, y: 196 }, { x: 165, y: 248 }, { x: 112, y: 256 }]
-        : [{ x: 840, y: 338 }, { x: 430, y: 218 }, { x: 590, y: 502 }, { x: 165, y: 342 }, { x: 820, y: 405 }];
+      const dests = [
+        { x: 825, y: 392 }, // Cafe coffee counter (clear of doorway!)
+        { x: 615, y: 505 }, // Copy station
+        { x: 165, y: 350 }, // Reception visit
+        { x: 385, y: 340 }, // Center bullpen corridor
+      ];
       const d = dests[Math.floor(Math.random() * dests.length)];
       n.path = routePath(n.x, n.y, d.x, d.y);
-      n.state = 'out';
-      n.moving = true;
+      n.state = n.path.length ? 'out' : 'seated';
+      n.moving = n.path.length > 0;
+      if (!n.path.length) n.timer = 18;
     }
     return;
   }
@@ -151,12 +168,15 @@ export function stepNpc(n, dt) {
     n.moving = false;
     if (n.state === 'out') {
       n.state = 'away';
-      n.wait = 2.6 + Math.random() * 2.8;
-      n.carryingMug = n.id === 'mitch' || n.x > 790;
+      n.wait = 2.4 + Math.random() * 2.2;
+      n.carryingMug = n.x > 780;
     } else if (n.state === 'back') {
       n.state = 'seated';
-      n.timer = 6 + Math.random() * 9;
-      n.dir = 'down';
+      n.x = n.home.x;
+      n.y = n.home.y;
+      n.timer = 26 + Math.random() * 28;
+      n.dir = n.homeDir || 'down';
+      n.carryingMug = false;
     }
     return;
   }
@@ -273,14 +293,14 @@ export function roomAt(wx, wy) {
   return 'Engineering Bullpen';
 }
 
-/* Ambient seated office colleagues (conference room, cafe bistro table, Mitch's visitor chair) */
+/* Ambient seated office colleagues snapped directly onto Conference chairs, Cafe bistro chairs & Mitch's visitor chair! */
 const AMBIENT_FOLKS = [
-  { x: 422, y: 102, dir: 'down', hair: '#3b2b20', hairStyle: 'short', skin: '#e6be9a', shirt: '#6c7c8c', tie: '#3a4a5a', pants: '#343840', outfit: 'buttondown' },
-  { x: 506, y: 102, dir: 'down', hair: '#8d5330', hairStyle: 'bob', skin: '#efd0b4', shirt: '#b6695d', tie: null, pants: '#3c3b45', outfit: 'cardigan' },
-  { x: 462, y: 174, dir: 'up', hair: '#252124', hairStyle: 'short', skin: '#9d6b48', shirt: '#5b7f6e', tie: null, pants: '#2d3138', outfit: 'buttondown' },
+  { x: 415, y: 76, dir: 'down', hair: '#3b2b20', hairStyle: 'short', skin: '#e6be9a', shirt: '#6c7c8c', tie: '#3a4a5a', pants: '#343840', outfit: 'buttondown' },
+  { x: 520, y: 76, dir: 'down', hair: '#8d5330', hairStyle: 'bob', skin: '#efd0b4', shirt: '#b6695d', tie: null, pants: '#3c3b45', outfit: 'cardigan' },
+  { x: 468, y: 182, dir: 'up', hair: '#252124', hairStyle: 'short', skin: '#9d6b48', shirt: '#5b7f6e', tie: null, pants: '#2d3138', outfit: 'buttondown' },
   { x: 794, y: 342, dir: 'right', hair: '#d2aa6d', hairStyle: 'bob', skin: '#f1d4b8', shirt: '#7b8aa8', tie: null, pants: '#3c4048', outfit: 'cardigan' },
   { x: 856, y: 342, dir: 'left', hair: '#2d241e', hairStyle: 'parted', skin: '#c58c63', shirt: '#8f6b56', tie: '#4a3528', pants: '#2e3139', outfit: 'vest' },
-  { x: 178, y: 156, dir: 'up', hair: '#c9a36b', hairStyle: 'bob', skin: '#f0d2b4', shirt: '#4f5d73', tie: null, pants: '#2e3138', outfit: 'blazer' },
+  { x: 178, y: 154, dir: 'up', hair: '#c9a36b', hairStyle: 'bob', skin: '#f0d2b4', shirt: '#4f5d73', tie: null, pants: '#2e3138', outfit: 'blazer' },
 ];
 
 export function drawOfficeScene(ctx, cv, state, world, opts) {
@@ -456,58 +476,86 @@ export function drawOfficeScene(ctx, cv, state, world, opts) {
   else if (r === 2) { drawSouthWall(); drawEastWall(); }
   else { drawEastWall(); drawNorthWall(); }
 
+  // Lobby storytelling rug + entrance mat
   floorQuad(12, 438, 28, 56, '#5A626A', INK, 1.3);
+  floorQuad(62, 392, 92, 108, '#E4D4B5', '#9C8A6D', 1.4);
+  floorQuad(70, 400, 76, 92, '#EFE3CA', '#B5A284', 1);
 
-  // ---- 4. Station & Prop Highlight Rings ----
+  // ---- 4. Subtle Interactive Station Affordance Floor Pads + Hover/Active Highlights ----
   STATIONS.forEach(st => {
+    const isSevTarget = activeEvent && activeEvent.ev.station === st.id;
     const active = (hoverTarget && hoverTarget.kind === 'station' && hoverTarget.ref === st) || nearSt === st;
-    if (active) floorQuad(st.x - 42, st.y - 36, 84, 72, 'rgba(242, 196, 90, 0.34)', '#D96B27', 2.4);
+    if (active || isSevTarget) {
+      floorQuad(st.x - 36, st.y - 30, 72, 60, isSevTarget ? 'rgba(217, 91, 74, 0.28)' : 'rgba(242, 196, 90, 0.34)', isSevTarget ? '#C93B3B' : '#D96B27', 2.2);
+    } else {
+      // Subtle ambient floor pad dot so interactive stations have clear natural visual affordance
+      const pt = P(st.x, st.y, 1);
+      ctx.fillStyle = 'rgba(217, 167, 68, 0.55)';
+      ctx.strokeStyle = 'rgba(31, 31, 29, 0.45)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.ellipse(pt.x, pt.y, 9 * s, 5 * s, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    }
   });
   PROPS.forEach(p => {
     if (p.id === 'sofa' && !of.sofa) return;
     if (hoverTarget && hoverTarget.kind === 'prop' && hoverTarget.ref === p) {
-      floorQuad(p.x - 32, p.y - 28, 64, 56, 'rgba(143, 184, 222, 0.38)', '#1A1A1A', 2.2);
+      floorQuad(p.x - 32, p.y - 28, 64, 56, 'rgba(143, 184, 222, 0.38)', '#1F1F1D', 2.0);
     }
   });
 
-  // ---- 5. Depth-Sorted Solid Interior Walls, Doorframes, Real Furniture & Expressive Characters ----
+  // ---- 5. Depth-Sorted Uniform-Height Solid Interior Walls, Real Open Doors, Furniture & Seated Characters ----
   const items = [];
   const pushItem = (wx, wy, draw, bias = 0) => items.push({ depth: depthOf(wx, wy) + bias, draw });
 
-  // Solid interior partition walls + wooden doorframes at every open doorway!
-  const addWallSeg = (x, y, w, d, h, glass = false) => {
+  // Uniform 56px interior partition walls (solid lower wainscoting + crisp glass window band for glass rooms!)
+  const IW = 56;
+  const addWallSeg = (x, y, w, d, h = IW, glass = false) => {
     pushItem(x + w / 2, y + d / 2, () => {
-      if (glass) isoPrism(x, y, 0, w, d, h, '#F4EEE2', 'rgba(187, 216, 242, 0.48)', 'rgba(165, 196, 224, 0.48)', 1.4);
-      else isoPrism(x, y, 0, w, d, h, '#F4EEE2', '#DDD4BF', '#C7BEA9', 1.45);
+      if (glass) {
+        isoPrism(x, y, 0, w, d, 24, '#EAE2D2', '#DDD4BF', '#C7BEA9', 1.35);
+        isoPrism(x, y, 24, w, d, 26, '#F4EEE2', 'rgba(187, 216, 242, 0.38)', 'rgba(165, 196, 224, 0.38)', 1.2);
+        isoPrism(x, y, 50, w, d, 6, '#F4EEE2', '#CFC6B2', '#B8B09E', 1.25);
+      } else {
+        isoPrism(x, y, 0, w, d, h, '#F4EEE2', '#DDD4BF', '#C7BEA9', 1.4);
+      }
     });
   };
+  // Real wooden doorframe + open hinged oak door leaf + brass doorknob!
   const addDoorFrame = (x1, x2, y) => {
     pushItem((x1 + x2) / 2, y, () => {
-      isoPrism(x1 - 3, y - 4, 0, 5, 10, 54, '#9B6E43', '#825832', '#6E4726', 1.1);
-      isoPrism(x2 - 2, y - 4, 0, 5, 10, 54, '#9B6E43', '#825832', '#6E4726', 1.1);
-      isoPrism(x1 - 3, y - 4, 52, x2 - x1 + 6, 10, 4, '#B88554', '#9B6E43', '#825832', 1.1);
+      floorQuad(x1, y - 4, x2 - x1, 8, '#B88554', INK, 1); // Threshold strip
+      isoPrism(x1 - 3, y - 4, 0, 5, 10, IW, '#9B6E43', '#825832', '#6E4726', 1.1);
+      isoPrism(x2 - 2, y - 4, 0, 5, 10, IW, '#9B6E43', '#825832', '#6E4726', 1.1);
+      isoPrism(x1 - 3, y - 4, IW - 4, x2 - x1 + 6, 10, 4, '#B88554', '#9B6E43', '#825832', 1.1);
+      // Hinged open wooden door leaf swung inward cleanly so walkway stays unobstructed!
+      isoPrism(x1 + 2, y - 34, 0, 4.5, 32, IW - 5, '#C99663', '#A67546', '#8A5E34', 1.15);
+      const knob = P(x1 + 4, y - 26, 26);
+      ctx.fillStyle = '#F2C45A'; ctx.strokeStyle = INK; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.arc(knob.x, knob.y, 2.2 * s, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
     }, -4);
   };
-  addWallSeg(286, 0, 8, 242, 62, false);
-  addWallSeg(671, 0, 8, 242, 62, false);
-  addWallSeg(0, 244, 118, 8, 54, false);
-  addWallSeg(188, 244, 100, 8, 54, true);
+  addWallSeg(286, 0, 8, 242, IW, false);
+  addWallSeg(671, 0, 8, 242, IW, false);
+  addWallSeg(0, 244, 118, 8, IW, false);
+  addWallSeg(188, 244, 100, 8, IW, true);
   addDoorFrame(118, 188, 248);
-  addWallSeg(290, 231, 130, 8, 54, true);
-  addWallSeg(500, 231, 175, 8, 54, true);
+  addWallSeg(290, 231, 130, 8, IW, true);
+  addWallSeg(500, 231, 175, 8, IW, true);
   addDoorFrame(420, 500, 235);
-  addWallSeg(675, 244, 85, 8, 54, false);
-  addWallSeg(845, 244, 115, 8, 54, false);
+  addWallSeg(675, 244, 85, 8, IW, false);
+  addWallSeg(845, 244, 115, 8, IW, false);
   addDoorFrame(760, 845, 248);
 
-  // Solid dividing wall between Cafe & HR Annex + private HR west partition with doorway!
-  addWallSeg(746, 466, 214, 8, 54, false);
-  addWallSeg(746, 466, 8, 38, 54, false);
-  addWallSeg(746, 566, 8, 34, 54, false);
+  // Solid uniform-height dividing wall between Cafe & HR Annex + private HR west partition with real open door!
+  addWallSeg(746, 466, 214, 8, IW, false);
+  addWallSeg(746, 466, 8, 38, IW, false);
+  addWallSeg(746, 566, 8, 34, IW, false);
   pushItem(750, 535, () => {
-    isoPrism(745, 502, 0, 10, 5, 54, '#9B6E43', '#825832', '#6E4726', 1.1);
-    isoPrism(745, 563, 0, 10, 5, 54, '#9B6E43', '#825832', '#6E4726', 1.1);
-    isoPrism(745, 502, 52, 10, 66, 4, '#B88554', '#9B6E43', '#825832', 1.1);
+    floorQuad(746, 504, 8, 62, '#B88554', INK, 1);
+    isoPrism(745, 502, 0, 10, 5, IW, '#9B6E43', '#825832', '#6E4726', 1.1);
+    isoPrism(745, 563, 0, 10, 5, IW, '#9B6E43', '#825832', '#6E4726', 1.1);
+    isoPrism(745, 502, IW - 4, 10, 66, 4, '#B88554', '#9B6E43', '#825832', 1.1);
+    isoPrism(754, 505, 0, 30, 4.5, IW - 5, '#C99663', '#A67546', '#8A5E34', 1.15); // Open HR door leaf
   }, -4);
 
   // Multi-orientation REAL Wooden Office Desk ('south' | 'north' | 'east' | 'west') for face-to-face pods!
@@ -588,30 +636,35 @@ export function drawOfficeScene(ctx, cv, state, world, opts) {
     // Scattered white legal pads on the table
     isoPrism(412, 106, 24.8, 16, 12, 1, '#FFFFFF', '#DDD', '#CCC', 0.8);
     isoPrism(492, 134, 24.8, 16, 12, 1, '#F9DF9B', '#E0C275', '#C9AA5E', 0.8);
-    // Wooden lectern podium
-    isoPrism(574, 52, 0, 16, 16, 32, '#B88554', '#94653B', '#7A502C', 1.3);
-    isoPrism(571, 49, 32, 22, 22, 3, '#D4A878', '#B38252', '#94663B', 1.2);
+    // Wooden lectern podium cleanly tucked in upper-right Conference corner away from chairs
+    isoPrism(604, 52, 0, 16, 16, 32, '#B88554', '#94653B', '#7A502C', 1.25);
+    isoPrism(601, 49, 32, 22, 22, 3, '#D4A878', '#B38252', '#94663B', 1.15);
   });
   [[415, 182], [468, 182], [520, 182]].forEach(([cx, cy]) => {
     pushItem(cx, cy, () => drawOfficeChair(cx, cy, 'front', '#464E56'));
   });
 
-  // Server Room Vented Cabinets with 1U Slots & Blinking Status LEDs
-  for (let i = 0; i < Math.max(2, of.racks + 1); i++) {
-    const rx = 710 + i * 68;
-    const ry = 76;
+  // Unmistakably IT Server Room: Dark Charcoal Vented 1U Blade Racks + Glowing LED Strips + Overhead Cable Tray!
+  const rackCount = Math.max(2, of.racks + 1);
+  for (let i = 0; i < rackCount; i++) {
+    const rx = 712 + i * 68;
+    const ry = 74;
     pushItem(rx + 20, ry + 16, () => {
-      isoPrism(rx, ry, 0, 40, 32, 62, '#6A737C', '#4A5159', '#343A40', 1.5);
+      // Dark matte-charcoal steel enclosure (#252A30) + top ventilation grill
+      isoPrism(rx, ry, 0, 42, 34, 62, '#343B44', '#252A30', '#1C2026', 1.5);
+      // 6 crisp 1U server blades with cyan/emerald telemetry LEDs
       for (let k = 0; k < 6; k++) {
-        const z = 10 + k * 8.5;
-        line3(P(rx + 4, ry + 32.3, z), P(rx + 36, ry + 32.3, z), '#22262B', 1.6);
+        const z = 8 + k * 8.5;
+        isoPrism(rx + 3, ry + 32, z, 36, 3, 5.5, '#3E4752', '#2E353E', '#20252C', 0.9);
         const on = Math.floor(tsec * 4 + i * 2 + k) % 3 === 0;
-        const led = P(rx + 10 + k * 4.5, ry + 32.5, z + 3);
+        const led = P(rx + 9 + (k % 3) * 8, ry + 35.5, z + 3);
         ctx.fillStyle = activeEvent && activeEvent.ev.station === 'server'
-          ? (on ? '#E6534B' : '#F2C45A')
-          : (on ? '#66C782' : '#8FB8DE');
-        ctx.beginPath(); ctx.arc(led.x, led.y, 2.2 * s, 0, Math.PI * 2); ctx.fill();
+          ? (on ? '#FF595E' : '#FFCA3A')
+          : (on ? '#3DDC84' : '#4CC9F0');
+        ctx.beginPath(); ctx.arc(led.x, led.y, 2.3 * s, 0, Math.PI * 2); ctx.fill();
       }
+      // Overhead metal cable tray linking racks
+      if (i < rackCount - 1) isoPrism(rx + 36, ry + 12, 62, 38, 10, 3, '#4A5460', '#38404A', '#2B313A', 1);
     });
   }
 
@@ -646,14 +699,22 @@ export function drawOfficeScene(ctx, cv, state, world, opts) {
   addRealDesk(878, 536, 'west', false, 11, true);
   pushItem(836, 536, () => drawOfficeChair(836, 536, 'left', '#7A6F5D'));
 
-  // Real Cushioned Reception Lobby Sofa (legs + cushions + backrest + armrests!)
+  // Reception Lobby Sofa + Visitor Coffee Table with Magazines + Wooden Coat Rack (fills foreground warmly!)
   pushItem(40, 418, () => {
-    isoPrism(26, 384, 0, 28, 70, 4, '#5A3D28', '#4A311F', '#382416', 1); // Short wood base
-    isoPrism(24, 382, 4, 30, 74, 10, '#8A9199', '#6D747C', '#585F66', 1.3); // Seat cushions
-    line3(P(26, 419, 14), P(52, 419, 14), INK, 1.1); // Cushion split
-    isoPrism(24, 382, 14, 10, 74, 14, '#7A8189', '#616870', '#4E545B', 1.3); // Backrest
-    isoPrism(24, 380, 10, 30, 7, 10, '#7A8189', '#616870', '#4E545B', 1.2); // Left armrest
-    isoPrism(24, 451, 10, 30, 7, 10, '#7A8189', '#616870', '#4E545B', 1.2); // Right armrest
+    isoPrism(26, 384, 0, 28, 70, 4, '#5A3D28', '#4A311F', '#382416', 1);
+    isoPrism(24, 382, 4, 30, 74, 10, '#8A9199', '#6D747C', '#585F66', 1.3);
+    line3(P(26, 419, 14), P(52, 419, 14), INK, 1.1);
+    isoPrism(24, 382, 14, 10, 74, 14, '#7A8189', '#616870', '#4E545B', 1.3);
+    isoPrism(24, 380, 10, 30, 7, 10, '#7A8189', '#616870', '#4E545B', 1.2);
+    isoPrism(24, 451, 10, 30, 7, 10, '#7A8189', '#616870', '#4E545B', 1.2);
+    // Wooden visitor coffee table + colorful magazines in front of lobby sofa!
+    isoPrism(74, 404, 0, 30, 46, 13, '#D4A878', '#B38252', '#94663B', 1.25);
+    isoPrism(82, 412, 13, 12, 14, 1.5, '#F6C3B8', '#D89E92', '#B88176', 0.8);
+    isoPrism(86, 428, 13, 12, 14, 1.5, '#BBD8F2', '#8FB8DE', '#6C94BA', 0.8);
+    // Wooden standing coat rack near Reception entrance
+    isoPrism(24, 356, 0, 10, 10, 3, '#6E4730', '#583724', '#42291A', 1);
+    line3(P(29, 361, 3), P(29, 361, 46), '#6E4730', 2.8);
+    line3(P(23, 361, 40), P(35, 361, 44), '#6E4730', 1.8);
   });
 
   // Real Bullpen Bookcase (colorful book shelves!) + Metal Filing Cabinet (3 drawers + handles!)
@@ -674,21 +735,27 @@ export function drawOfficeScene(ctx, cv, state, world, opts) {
     [6, 18.5, 31].forEach(z => line3(P(362, 270.5, z), P(368, 270.5, z), '#EAE4D6', 1.8));
   });
 
-  // Cafe / Break Room: Server Room doorway (760..845) is 100% CLEAR!
-  // Vending machines moved cleanly to the EAST wall; Kitchen Counter + Coffee + Microwave + Fridge along the new Cafe/HR wall!
+  // Cafe / Break Room: Clearly Kitchen-Styled Appliances (distinct from charcoal IT Server Racks!)
   pushItem(926, 308, () => {
-    isoPrism(912, 268, 0, 32, 34, 56, '#5A626A', '#3B424A', '#2B3036', 1.4); // Snack Vending
-    isoPrism(912, 310, 0, 32, 34, 56, '#8FB8DE', '#6994BC', '#52799E', 1.4); // Drink Vending
-    // Water Cooler tucked cleanly against north-east wall away from Server door
-    isoPrism(874, 262, 0, 18, 18, 26, '#FFFFFF', '#E2DDD2', '#CCC6BA', 1.25);
-    isoPrism(877, 265, 26, 12, 12, 16, '#BBD8F2', '#8FB8DE', '#6C98C2', 1.15);
+    // Colorful Snack & Cold-Drink Vending Machines on East wall (with warm snack-window displays)
+    isoPrism(912, 268, 0, 32, 34, 54, '#C9635B', '#A64D46', '#873C36', 1.35); // Red-coral Snack Vending
+    isoPrism(910, 274, 18, 3, 22, 26, '#FFFDF8', '#DCE8F0', '#BBD8F2', 1);     // Glass snack window
+    isoPrism(912, 310, 0, 32, 34, 54, '#6CA689', '#52876C', '#3F6B54', 1.35); // Sage-mint Beverage Vending
+    isoPrism(910, 316, 18, 3, 22, 26, '#FFFDF8', '#EAF5EC', '#BBE0C2', 1);     // Glass drink window
+    // Water Cooler with bright translucent blue jug
+    isoPrism(874, 262, 0, 18, 18, 25, '#FAF7F0', '#E2DDD2', '#CCC6BA', 1.2);
+    isoPrism(877, 265, 25, 12, 12, 16, '#BBD8F2', '#8FB8DE', '#6C98C2', 1.15);
   });
 
   pushItem(855, 438, () => {
-    // Kitchen Counter along South Cafe wall (y = 420..456, safely north of y=466 Cafe/HR wall!)
-    isoPrism(774, 422, 0, 116, 34, 22, '#B88554', '#9B6E43', '#825832', 1.35);
-    isoPrism(772, 420, 22, 120, 38, 2.5, '#F4EFE4', '#DDD6C7', '#C9C1B2', 1.25);
-    // Compact Coffee Maker with animated steam
+    // Warm Wood Kitchen Cabinets + Cream Countertop + Stainless Sink with Chrome Faucet + Coffee + Vintage Cream Fridge!
+    isoPrism(774, 422, 0, 118, 34, 22, '#C89868', '#A8794C', '#8C623B', 1.35);
+    isoPrism(772, 420, 22, 122, 38, 2.5, '#FAF6EC', '#E2DBC9', '#CEC6B4', 1.25);
+    // Stainless steel kitchen sink basin + curved faucet
+    isoPrism(784, 428, 24.5, 24, 18, 1.2, '#C2CCD4', '#9FAAB3', '#849099', 1);
+    line3(P(796, 444, 25.5), P(796, 444, 34), '#8A949E', 2.2);
+    line3(P(796, 444, 34), P(796, 436, 33), '#8A949E', 2.2);
+    // Drip Coffee Maker with glass carafe + animated rising steam
     isoPrism(826, 428, 24.5, 16, 14, 13, '#4A5159', '#32373D', '#22262A', 1.1);
     const stPt = P(834, 435, 41);
     ctx.strokeStyle = '#6E747B'; ctx.lineWidth = 1.5;
@@ -699,11 +766,14 @@ export function drawOfficeScene(ctx, cv, state, world, opts) {
     }
     // Compact Microwave
     isoPrism(858, 428, 24.5, 22, 14, 11, '#F4F1EA', '#D8D2C5', '#C2BBB0', 1.1);
-    // White Refrigerator cleanly at the South-East Cafe corner
-    isoPrism(904, 420, 0, 36, 36, 58, '#FFFFFF', '#EAE5DA', '#D6D0C4', 1.45);
+    // Vintage Cream Refrigerator with freezer seam & chrome handles
+    isoPrism(904, 420, 0, 36, 36, 56, '#FFFDF8', '#F2ECDF', '#DED6C6', 1.45);
+    line3(P(904, 420, 38), P(940, 420, 38), INK, 1.3);
   });
 
-  // Cafe Pedestal Bistro Table (open center of Cafe) + Lounge Sofa in Bullpen Alcove
+  // Cafe Pedestal Bistro Table + Two Real Wooden Bistro Chairs (for the seated Cafe colleagues!)
+  pushItem(794, 342, () => drawOfficeChair(794, 342, 'left', '#B88554'));
+  pushItem(856, 342, () => drawOfficeChair(856, 342, 'right', '#B88554'));
   pushItem(825, 342, () => {
     isoPrism(821, 338, 0, 8, 8, 20, '#5A626A', '#414850', '#31363B', 1.1);
     isoPrism(806, 323, 20, 38, 38, 3, '#DDB282', '#BA8A59', '#9B6F43', 1.3);
@@ -742,7 +812,7 @@ export function drawOfficeScene(ctx, cv, state, world, opts) {
   // Ambient seated colleagues
   AMBIENT_FOLKS.forEach((af, idx) => {
     pushItem(af.x, af.y, () => {
-      const sp = P(af.x, af.y, 0);
+      const sp = P(af.x, af.y, 6);
       ctx.save();
       ctx.translate(sp.x, sp.y - 7 * s);
       ctx.scale(s * 0.86, s * 0.86);
@@ -753,14 +823,15 @@ export function drawOfficeScene(ctx, cv, state, world, opts) {
     }, 4);
   });
 
-  // Main Interactive Cast (11 coworkers — Penny & Mitch seated visibly behind their desks!)
+  // Main Interactive Cast (11 coworkers — seated cleanly IN their chairs with bent-knee posture!)
   const personaStyle = PLAYABLE_PERSONAS[state.persona] || PLAYABLE_PERSONAS.tim;
   const sevActive = !!activeEvent;
 
   npcs.forEach((n, idx) => {
-    const depthOffset = (n.id === 'penny' || n.id === 'mitch') ? -4 : 8;
+    const depthOffset = (n.id === 'penny' || n.id === 'mitch') ? -4 : 6;
     pushItem(n.x, n.y, () => {
-      const sp = P(n.x, n.y, (n.id === 'penny' || n.id === 'mitch') ? 6 : 0);
+      const isSeated = n.state === 'seated';
+      const sp = P(n.x, n.y, isSeated ? 6 : 0);
       const closeToPlayer = Math.hypot(player.x - n.x, player.y - n.y) < 105;
       const faceDir = !n.moving && closeToPlayer
         ? (Math.abs(player.x - n.x) > Math.abs(player.y - n.y) ? (player.x < n.x ? 'left' : 'right') : (player.y < n.y ? 'up' : 'down'))
@@ -785,41 +856,78 @@ export function drawOfficeScene(ctx, cv, state, world, opts) {
     }, depthOffset);
   });
 
-  // BOTH Playable Characters (Tim AND Dale) present in the office FACE-TO-FACE across their shared pod!
+  // Living Partner NPC (Tim or Dale — whichever one you aren't currently controlling acts like a real NPC and sits in their chair!)
   const partnerId = state.persona === 'dale' ? 'tim' : 'dale';
   const partnerStyle = PLAYABLE_PERSONAS[partnerId];
-  const partnerPos = state.charPos?.[partnerId] || (partnerId === 'dale' ? { x: 280, y: 408 } : { x: 280, y: 300 });
+  const partnerNpc = world.partner;
+  const pX = partnerNpc ? partnerNpc.x : (partnerId === 'dale' ? 280 : 280);
+  const pY = partnerNpc ? partnerNpc.y : (partnerId === 'dale' ? 404 : 304);
+  const pSeated = partnerNpc ? partnerNpc.state === 'seated' : true;
+  const pDir = partnerNpc ? partnerNpc.dir : (partnerId === 'dale' ? 'up' : 'down');
 
-  pushItem(partnerPos.x, partnerPos.y, () => {
-    const sp = P(partnerPos.x, partnerPos.y, 0);
+  pushItem(pX, pY, () => {
+    const sp = P(pX, pY, pSeated ? 6 : 0);
     ctx.save();
     ctx.translate(sp.x, sp.y - 8 * s);
-    ctx.scale(s * 0.96, s * 0.96);
+    ctx.scale(s * 0.95, s * 0.95);
     drawHumanCharacter(ctx, 0, 0, partnerStyle, {
-      dir: partnerId === 'dale' ? 'up' : 'down',
+      dir: pDir,
+      walkPhase: partnerNpc ? partnerNpc.dist / 7 : 0,
+      moving: partnerNpc ? partnerNpc.moving : false,
       tsec,
-      seated: true,
-      typing: true,
+      seated: pSeated,
+      typing: pSeated,
+      mug: partnerNpc ? !!partnerNpc.carryingMug : false,
       expression: sevActive ? 'surprised' : partnerStyle.mood,
       seed: 99,
     });
     ctx.restore();
-  }, 8);
+  }, 6);
 
+  // Active Controlled Character (Tim or Dale) — sits cleanly in their chair when at desk + golden selection ring & overhead pointer!
+  const ownSeat = state.persona === 'dale' ? { x: 280, y: 404, dir: 'up' } : { x: 280, y: 304, dir: 'down' };
+  const playerSeated = !player.moving && Math.hypot(player.x - ownSeat.x, player.y - ownSeat.y) < 18;
   pushItem(player.x, player.y, () => {
-    const sp = P(player.x, player.y, 0);
+    const floorPt = P(player.x, player.y, 1);
+    // Subtle golden selection ring under the active player so you can always spot yourself instantly!
+    ctx.save();
+    ctx.strokeStyle = '#D99B26';
+    ctx.fillStyle = 'rgba(242, 196, 90, 0.25)';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.ellipse(floorPt.x, floorPt.y + 3 * s, 16 * s, 8.5 * s, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+
+    const sp = P(player.x, player.y, playerSeated ? 6 : 0);
     ctx.save();
     ctx.translate(sp.x, sp.y - 8 * s);
     ctx.scale(s * 0.98, s * 0.98);
     drawHumanCharacter(ctx, 0, 0, personaStyle, {
-      dir: player.dir,
+      dir: playerSeated ? ownSeat.dir : player.dir,
       walkPhase: player.dist / 7,
       moving: player.moving,
       tsec,
+      seated: playerSeated,
+      typing: playerSeated,
       expression: sevActive ? 'surprised' : (player.moving ? 'smile' : 'smirk'),
       seed: 0,
     });
     ctx.restore();
+
+    // Subtle bouncing golden downward indicator triangle above the active player's head
+    const arrowY = sp.y - 54 * s - Math.sin(tsec * 4.5) * 3 * s;
+    ctx.fillStyle = '#F2C45A';
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(sp.x, arrowY + 7 * s);
+    ctx.lineTo(sp.x - 5.5 * s, arrowY);
+    ctx.lineTo(sp.x + 5.5 * s, arrowY);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
   }, 8);
 
   items.sort((a, b) => a.depth - b.depth);

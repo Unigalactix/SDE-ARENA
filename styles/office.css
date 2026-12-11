@@ -160,17 +160,17 @@
 .pill {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 7px;
   white-space: nowrap;
-  background: var(--panel);
-  border: 2.2px solid #1F1F1D;
+  background: rgba(255, 253, 248, 0.94);
+  border: 1.6px solid #3B3834;
   border-radius: 9999px;
-  padding: 0 11px;
+  padding: 0 12px;
   min-height: 36px;
   font-size: 12.5px;
   font-weight: 600;
   color: var(--muted);
-  box-shadow: 2.5px 2.5px 0px #1F1F1D;
+  box-shadow: 2px 2px 0px rgba(59, 56, 52, 0.22);
 }
 .pill b { font-size: 13px; color: var(--ink); font-weight: 800; }
 button.pill { color: var(--ink); transition: transform .08s ease, box-shadow .08s ease, background .12s ease; }
@@ -635,59 +635,59 @@ pre.code { background: #222634; border: 1px solid #353b50; border-radius: 8px; p
 /* ---------- Floating Quick-Jump Room Pill Bar ---------- */
 #quickJump {
   position: fixed;
-  left: max(12px, env(safe-area-inset-left));
-  bottom: calc(12px + env(safe-area-inset-bottom));
+  left: max(14px, env(safe-area-inset-left));
+  bottom: calc(14px + env(safe-area-inset-bottom));
   display: flex;
   gap: 6px;
+  align-items: center;
   flex-wrap: wrap;
   z-index: 22;
   pointer-events: auto;
 }
-@media (min-width: 761px) {
-  #hintPill { left: auto; right: max(14px, env(safe-area-inset-right)); transform: none; }
-}
 #quickJump button {
-  background: var(--panel);
-  color: var(--ink);
-  border: 2px solid var(--ink);
+  background: rgba(255, 253, 248, 0.95);
+  color: #2B2825;
+  border: 1.6px solid #3B3834;
   border-radius: 9999px;
-  padding: 5px 12px;
-  font-size: 12px;
-  font-weight: 800;
-  box-shadow: 2.5px 2.5px 0px var(--ink);
+  padding: 0 13px;
+  min-height: 36px;
+  font-size: 12.5px;
+  font-weight: 700;
+  box-shadow: 2px 2px 0px rgba(59, 56, 52, 0.22);
   transition: transform .08s ease, box-shadow .08s ease, background .12s ease;
 }
-#quickJump button:hover { background: var(--brand-blue-soft); transform: translate(1px, 1px); box-shadow: 1.5px 1.5px 0px var(--ink); }
-#quickJump button.qj-sev { background: #F6C3B8; box-shadow: 0 0 0 2px #F3EFE6, 0 0 0 4px #D95B4A, 2.5px 2.5px 0px var(--ink); }
+#quickJump button:hover { background: var(--brand-blue-soft); transform: translate(1px, 1px); box-shadow: 1px 1px 0px rgba(59, 56, 52, 0.2); }
+#quickJump button.qj-sev { background: #F6C3B8; color: #5C1D18; border-color: #9E3D34; }
 #quickJump button.qj-sev:hover { background: #EC9C8B; }
 #quickJump button.qj-circle {
-  width: 32px;
-  height: 32px;
+  width: 36px;
+  height: 36px;
+  min-height: 36px;
   padding: 0;
   border-radius: 50%;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 14px;
-  font-weight: 900;
+  font-size: 16px;
+  font-weight: 800;
 }
 
-/* ---------- Bottom-Right Crisp HR Email Notification Card (Neil) ---------- */
+/* ---------- Bottom-Right Crisp HR Email Notification Card (Neil — zero overlap!) ---------- */
 .hr-notif-card {
   position: fixed;
   right: max(14px, env(safe-area-inset-right));
-  bottom: calc(56px + env(safe-area-inset-bottom));
+  bottom: calc(14px + env(safe-area-inset-bottom));
   z-index: 23;
   display: flex;
   align-items: center;
   gap: 8px;
-  background: #FFFDF8;
-  color: #1F1F1D;
-  border: 2.5px solid #1F1F1D;
+  background: rgba(255, 253, 248, 0.97);
+  color: #2B2825;
+  border: 1.6px solid #3B3834;
   border-radius: 14px;
   padding: 8px 10px 8px 12px;
-  max-width: min(460px, 90vw);
-  box-shadow: 4px 4px 0px #1F1F1D;
+  max-width: min(440px, 90vw);
+  box-shadow: 3px 3px 0px rgba(59, 56, 52, 0.22);
 }
 .hr-notif-body {
   display: flex;
