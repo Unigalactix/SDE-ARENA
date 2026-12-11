@@ -1,0 +1,1173 @@
+/* Somehow We Manage — Main Application Entry Point.
+   Wires the expressive sitcom-office simulation, playable Tim/Dale persona selection,
+   Reception (Penny), Manager (Mitch), Laptop WorkOS, Live Events, and Visual Learning Guide. */
+
+import { sAlert, sBad, sBadge, sClick, sGood, setMuted, unlockAudio } from './core/sfx.js';
+import {
+  academyDoneCount,
+  academyModuleProgress,
+  awardBadge,
+  buildQueue,
+  conceptOf,
+  esc,
+  fmtTime,
+  freshState,
+  levelIdxFor,
+  loadState,
+  recordConcept,
+  SAVE_KEY,
+  saveState,
+  timeCost,
+} from './core/state.js';
+import { CONCEPT_LESSON, LESSONS, MODULES } from './data/curriculum.js';
+import {
+  ACHIEVEMENTS,
+  AMBIENT_LINES,
+  CHAT_SEED,
+  CODE_TASKS,
+  DESIGN_TASKS,
+  EVENT_LEARN,
+  EVENTS,
+  HELP_TASKS,
+  LEVELS,
+  MAIL_SEED,
+  OFFICES,
+  PLAYABLE_PERSONAS,
+  PROPS,
+  SOP,
+  STANDUPS,
+  STATIONS,
+  TERM_CMDS,
+  WEATHER,
+} from './data/office-data.js';
+import { createAcademyController } from './features/academy.js';
+import { drawPortrait } from './features/characters.js';
+import {
+  createWorldEntities,
+  drawOfficeScene,
+  routePath,
+  stepNpc,
+  stepPlayer,
+  VIEW_H,
+  VIEW_W,
+} from './features/office-canvas.js';
+
+const $ = id => document.getElementById(id);
+const stationById = id => STATIONS.find(st => st.id === id);
+
+const loaded = loadState();
+let S = loaded.state;
+const hadSave = loaded.hadSave;
+setMuted(S.muted);
+
+let started = false;
+let paused = false;
+let modalOpen = false;
+let dayEnding = false;
+let lapApp = null;
+let currentTicket = null;
+let currentCode = -1;
+let activeEvent = null;
+let nextEventIn = 52 + Math.random() * 40;
+let lastEventType = null;
+let eventCountdown = 0;
+
+const world = createWorldEntities();
+const { player, npcs, cam } = world;
+let walkPath = [];
+let pendingAction = null;
+let hoverTarget = null;
+let bubble = null;
+let bubbleTimer = 15;
+let emotes = [];
+const EMOTE_GLYPHS = ['♪', '?', '♥', '★', '…', 'Zzz', '!'];
+
+/* ---------------- Helpers ---------------- */
+function save() { saveState(S); }
+
+function toast(msg, bad = false, ms = 4200) {
+  const t = document.createElement('div');
+  t.className = `toast${bad ? ' bad' : ''}`;
+  t.textContent = msg;
+  $('toasts').appendChild(t);
+  requestAnimationFrame(() => t.classList.add('show'));
+  setTimeout(() => {
+    t.classList.remove('show');
+    setTimeout(() => t.remove(), 300);
+  }, ms);
+}
+
+function log(msg) {
+  const L = $('log');
+  if (!L) return;
+  const d = document.createElement('div');
+  d.innerHTML = `<span class="log-t">${fmtTime(S.mins)}</span> ${esc(msg)}`;
+  L.prepend(d);
+  while (L.children.length > 40) L.lastChild.remove();
+}
+
+function notifyBadge(badge) {
+  if (!badge) return;
+  toast(`Achievement unlocked: ${badge.name}`);
+  sBadge();
+  log(`Achievement unlocked: ${badge.name} — ${badge.desc}`);
+  renderBadges();
+}
+
+function giveBadge(id) {
+  const b = awardBadge(S, id);
+  if (b) { save(); notifyBadge(b); }
+}
+
+function showEmote(who, glyph, ms = 2200) {
+  emotes = emotes.filter(e => e.who !== who);
+  emotes.push({ who, glyph, until: performance.now() + ms });
+}
+
+function anyOverlayOpen() {
+  return ['laptop', 'dialog', 'sopPanel', 'badgePanel', 'profilePanel', 'howPanel', 'dayModal', 'promoModal', 'winModal', 'academy']
+    .some(id => !$(id).classList.contains('hidden'));
+}
+
+function syncModal() {
+  modalOpen = anyOverlayOpen() || !$('drawerWrap').classList.contains('hidden');
+}
+
+/* ---------------- Visual Guide / Academy ---------------- */
+const academy = createAcademyController({
+  state: () => S,
+  save,
+  toast,
+  log,
+  updateHUD,
+  onBadge: notifyBadge,
+  onPromotion,
+  onBeforeOpen: () => {
+    closeDrawer();
+    closeDialog();
+    if (!$('laptop').classList.contains('hidden')) closeLaptop();
+    modalOpen = true;
+  },
+  onAfterClose: () => syncModal(),
+});
+
+/* ---------------- HUD & Profile ---------------- */
+function renderBadges() {
+  const el = $('badgeGrid');
+  if (!el) return;
+  el.innerHTML = ACHIEVEMENTS.map(a => {
+    const got = S.badges.includes(a.id);
+    return `<div class="badge${got ? ' got' : ''}"><div class="badge-ic">${got ? '◆' : '◇'}</div><b>${esc(a.name)}</b><small>${esc(a.desc)}</small></div>`;
+  }).join('');
+}
+
+function renderProfile() {
+  const el = $('profLadder');
+  if (!el || !S) return;
+  const li = levelIdxFor(S.xp);
+  const next = LEVELS[li + 1];
+  const persona = PLAYABLE_PERSONAS[S.persona] || PLAYABLE_PERSONAS.tim;
+
+  $('profRole').textContent = `${persona.name} · ${LEVELS[li].name}`;
+  $('profOffice').textContent = `${OFFICES[li].name} · Day ${S.day} · ${fmtTime(S.mins)}`;
+  $('dName').textContent = persona.name;
+  $('dRole').textContent = `${LEVELS[li].name} · ${S.xp} XP · ${OFFICES[li].name}`;
+  $('lapUser').textContent = persona.email;
+
+  if (next) {
+    const lo = LEVELS[li].xp; const span = next.xp - lo;
+    $('profXpFill').style.width = `${Math.min(100, Math.max(0, ((S.xp - lo) / span) * 100))}%`;
+    $('profXpText').textContent = `${S.xp} XP total · ${next.xp - S.xp} XP to ${next.name}`;
+  } else {
+    $('profXpFill').style.width = '100%';
+    $('profXpText').textContent = `${S.xp} XP total · Top of the ladder`;
+  }
+
+  el.innerHTML = LEVELS.map((L, i) =>
+    `<div class="rung${i < li ? ' done' : i === li ? ' now' : ''}"><span class="rung-dot"></span>${L.name}<small>${i < li ? 'Reached' : i === li ? 'Current role' : `${L.xp} XP`}</small></div>`).join('');
+
+  const stats = [
+    ['Tickets closed', S.closed],
+    ['Concepts mastered', S.concepts.length],
+    ['Badges earned', `${S.badges.length} / ${ACHIEVEMENTS.length}`],
+    ['Days played', S.day],
+    ['Events resolved', S.stats.eventsResolved],
+    ['Visual lessons', `${academyDoneCount(S)} / ${LESSONS.length}`],
+    ['Quizzes aced', S.stats.quizCorrect],
+    ['Promotions', S.promos],
+    ['Reputation', S.rep],
+  ];
+  $('profStats').innerHTML = stats.map(s => `<div class="stat"><b>${s[1]}</b><small>${s[0]}</small></div>`).join('');
+
+  const rh = S.repHistory || [];
+  $('profRepHist').innerHTML = rh.length
+    ? `<div class="rep-hist">${rh.slice(-14).map(v => `<span class="rep-col" title="Day-end rep ${v}" style="height:${Math.max(8, Math.round(v * 0.5))}px"></span>`).join('')}</div><small class="muted">Day-end reputation (last ${Math.min(14, rh.length)} days)</small>`
+    : '<small class="muted">Complete Day 1 to chart your day-end reputation.</small>';
+
+  const pa = $('profAcademy');
+  if (pa) {
+    pa.innerHTML = `<div class="prof-academy-row"><span><b>All visual lessons</b></span><span class="prof-academy-bar"><i style="width:${Math.round((academyDoneCount(S) / LESSONS.length) * 100)}%"></i></span><b>${academyDoneCount(S)} / ${LESSONS.length}</b></div>`
+      + MODULES.map(m => {
+        const p = academyModuleProgress(S, m.id);
+        return `<div class="prof-academy-row"><span>${esc(m.t)}</span><span class="prof-academy-bar"><i style="width:${p.total ? Math.round((p.done / p.total) * 100) : 0}%"></i></span><b>${p.done} / ${p.total}</b></div>`;
+      }).join('');
+  }
+
+  drawPortrait($('profAvatar'), persona);
+  drawPortrait($('dAvatar'), persona);
+  $('profPickTim').classList.toggle('primary', S.persona === 'tim');
+  $('profPickDale').classList.toggle('primary', S.persona === 'dale');
+}
+
+function renderAlert() {
+  const b = $('alertPill');
+  if (!activeEvent) {
+    b.classList.add('hidden');
+    b.innerHTML = '';
+    $('sevGlow').classList.add('hidden');
+    return;
+  }
+  const left = Math.max(0, Math.ceil(activeEvent.deadline - S.mins));
+  const sev = activeEvent.ev.type === 'outage' || activeEvent.ev.type === 'security';
+  b.classList.remove('hidden');
+  b.classList.toggle('sev', sev);
+  $('sevGlow').classList.toggle('hidden', !sev);
+  b.innerHTML = `<span class="alert-dot"></span>${esc(activeEvent.ev.t)} — go to <b>${esc(stationById(activeEvent.ev.station).short.toUpperCase())}</b> · ${left} min left`
+    + (activeEvent.ev.station === 'laptop' ? ' <button class="btn small" id="alertGo" type="button">Open laptop</button>' : '');
+  const g = $('alertGo');
+  if (g) g.onclick = () => walkToStation(stationById('laptop'));
+}
+
+function updateHUD() {
+  const li = levelIdxFor(S.xp);
+  $('pDay').textContent = S.day;
+  $('pTime').textContent = fmtTime(S.mins);
+  $('pLevel').textContent = LEVELS[li].name;
+  $('pRep').textContent = S.rep;
+  $('pConcepts').textContent = S.concepts.length;
+  const next = LEVELS[li + 1];
+  if (next) {
+    const lo = LEVELS[li].xp; const span = next.xp - lo;
+    $('pXpFill').style.width = `${Math.min(100, Math.max(0, ((S.xp - lo) / span) * 100))}%`;
+    $('pXpText').textContent = `${S.xp} XP`;
+  } else {
+    $('pXpFill').style.width = '100%';
+    $('pXpText').textContent = `${S.xp} XP · MAX`;
+  }
+  $('pRepFill').style.width = `${S.rep}%`;
+  $('pRepFill').style.background = S.rep >= 50 ? 'var(--good)' : S.rep >= 30 ? 'var(--warn)' : 'var(--bad)';
+  $('lapClock').textContent = fmtTime(S.mins);
+  if (window.__lastXp !== undefined && window.__lastXp !== S.xp && started) {
+    const px = $('pillXp');
+    px.classList.remove('pulse');
+    void px.offsetWidth;
+    px.classList.add('pulse');
+  }
+  window.__lastXp = S.xp;
+  $('setSoundBtn').textContent = S.muted ? 'Sound: Off' : 'Sound: On';
+  $('setPauseBtn').textContent = paused ? 'Resume game' : 'Pause game';
+  renderAlert();
+  renderBadges();
+  renderProfile();
+}
+
+/* ---------------- Movement & Proximity ---------------- */
+function walkToPoint(x, y, onArrive = null) {
+  walkPath = routePath(player.x, player.y, x, y);
+  pendingAction = onArrive;
+}
+
+function walkToStation(st) {
+  if (!st) return;
+  walkToPoint(st.x, st.y, () => openStation(st));
+}
+
+function nearStation() {
+  let best = null; let bd = 72;
+  STATIONS.forEach(st => {
+    const d = Math.hypot(player.x - st.x, player.y - st.y);
+    if (d < bd) { bd = d; best = st; }
+  });
+  return best;
+}
+
+function nearProp() {
+  let best = null; let bd = 58;
+  PROPS.forEach(p => {
+    if (p.id === 'sofa' && !OFFICES[levelIdxFor(S.xp)].sofa) return;
+    const d = Math.hypot(player.x - p.x, player.y - p.y);
+    if (d < bd) { bd = d; best = p; }
+  });
+  return best;
+}
+
+function nearNpc() {
+  let best = null; let bd = 60;
+  npcs.forEach((n, i) => {
+    const d = Math.hypot(player.x - n.x, player.y - n.y);
+    if (d < bd) { bd = d; best = { n, i }; }
+  });
+  return best;
+}
+
+/* ---------------- Dialogs & Results ---------------- */
+function openDialog(title, desc, choices, onPick, timerText = '') {
+  modalOpen = true;
+  $('dialog').classList.remove('hidden');
+  requestAnimationFrame(() => $('dialog').classList.add('open'));
+  $('dlgTitle').textContent = title;
+  $('dlgTimer').textContent = timerText;
+  $('dlgBody').innerHTML = `<p>${esc(desc)}</p>`;
+  $('dlgFeedback').classList.add('hidden');
+  $('dlgFeedback').innerHTML = '';
+  const box = $('dlgChoices');
+  box.innerHTML = '';
+  choices.forEach(ch => {
+    const btn = document.createElement('button');
+    btn.className = 'btn choice';
+    btn.type = 'button';
+    btn.textContent = ch[0];
+    btn.onclick = () => {
+      sClick();
+      box.querySelectorAll('button').forEach(b => { b.disabled = true; });
+      onPick(ch);
+    };
+    box.appendChild(btn);
+  });
+}
+
+function closeDialog() {
+  $('dialog').classList.add('hidden');
+  $('dialog').classList.remove('open');
+  syncModal();
+}
+
+function showDlgFeedback(html, good, btnLabel, onBtn) {
+  const f = $('dlgFeedback');
+  f.classList.remove('hidden');
+  f.className = good ? 'good' : 'bad';
+  f.innerHTML = `${html}<br><button class="btn small" id="dlgOk" type="button">${esc(btnLabel)}</button>`;
+  $('dlgOk').onclick = () => { closeDialog(); if (onBtn) onBtn(); };
+  wireSeeAnimated(f);
+}
+
+function feedbackHTML(ch, learn) {
+  let h = `<b>${ch[1] >= 15 ? 'Great call!' : ch[1] >= 7 ? 'Workable.' : 'Costly.'}</b> +${ch[1]} XP · Reputation ${ch[2] >= 0 ? '+' : ''}${ch[2]} · ${timeCost(ch[1])} min<br>${esc(ch[3])}`;
+  if (learn) {
+    const lid = CONCEPT_LESSON[learn.term];
+    h += `<div class="learn-box"><b>What you learned — ${esc(learn.term)}:</b> ${esc(learn.c)}${lid ? `<br><button class="acad-pill small see-animated" data-see-lesson="${lid}" type="button">▶ See it animated in Visual Guide</button>` : ''}</div>`;
+  }
+  return h;
+}
+
+function wireSeeAnimated(scope) {
+  scope.querySelectorAll('[data-see-lesson]').forEach(b => {
+    b.onclick = () => { sClick(); academy.open(b.dataset.seeLesson); };
+  });
+}
+
+function applyResult(ch, isTicket) {
+  const before = levelIdxFor(S.xp);
+  S.xp += ch[1];
+  S.rep = Math.max(0, Math.min(100, S.rep + ch[2]));
+  S.mins += timeCost(ch[1]);
+  if (ch[1] < 8) S.dayMistakes++;
+  if (isTicket) {
+    S.closed++;
+    S.todayClosed++;
+    S.todayXp += ch[1];
+    S.dayTickets++;
+    giveBadge('first_ticket');
+  }
+  if (ch[1] >= 15) sGood();
+  else if (ch[1] < 8) sBad();
+  save();
+  updateHUD();
+  if (levelIdxFor(S.xp) > before) { onPromotion(); return true; }
+  return false;
+}
+
+/* ---------------- Stations, Props & Coworkers ---------------- */
+function openStation(st) {
+  if (activeEvent && activeEvent.ev.station === st.id && st.id !== 'laptop') {
+    resolveEventDialog();
+    return;
+  }
+  if (st.id === 'laptop') { openLaptop(); tutAdvance(2); return; }
+
+  if (st.id === 'reception') {
+    if (S.usedReception) {
+      openDialog('Reception — Penny', 'Penny smiles from behind the monitor: "Quiet at the front desk now! Check back tomorrow morning for fresh office intel."', [['Back to work', 0, 0, '']], () => closeDialog());
+      return;
+    }
+    openDialog('Reception — Penny', 'Penny slides over a neat sticky note: "Heads up — leadership is asking about release readiness, and Mitch tried to reorganize the sprint board by color. Want the real briefing?"', [
+      ['Review the real sprint priorities with Penny and thank her for the heads-up', 10, 3, 'Good office instincts: Reception always knows what is coming before the calendar invite lands.'],
+      ['Grab a handful of reception candy and sprint back without listening', 4, 0, 'Tasty, but you missed the context that would have saved an hour later.'],
+    ], ch => {
+      S.usedReception = true;
+      applyResult(ch, false);
+      showDlgFeedback(feedbackHTML(ch), ch[1] >= 10, 'Thanks, Penny');
+      log(`Checked in at Reception with Penny (+${ch[1]} XP)`);
+    });
+    return;
+  }
+
+  if (st.id === 'teammate') {
+    if (S.usedHelp) {
+      openDialog('Teammate Desk — Renee', 'Renee is heads-down debugging right now. Pairing tasks refresh tomorrow.', [['Back to work', 0, 0, '']], () => closeDialog());
+      return;
+    }
+    const t = HELP_TASKS[Math.floor(Math.random() * HELP_TASKS.length)];
+    openDialog(t.t, t.d, t.c, ch => {
+      S.usedHelp = true;
+      S.stats.helpTotal++;
+      if (S.stats.helpTotal >= 3) giveBadge('mentor');
+      applyResult(ch, false);
+      showDlgFeedback(feedbackHTML(ch), ch[1] >= 15, 'Done');
+      log(`Helped a teammate: ${t.t} (+${ch[1]} XP)`);
+    });
+    return;
+  }
+
+  if (st.id === 'whiteboard') {
+    if (S.usedDesign) {
+      openDialog('Whiteboard', 'The board is covered in crisp diagrams today. Design sessions refresh tomorrow.', [['Back to work', 0, 0, '']], () => closeDialog());
+      return;
+    }
+    const t = DESIGN_TASKS[Math.floor(Math.random() * DESIGN_TASKS.length)];
+    openDialog(t.t, t.d, t.c, ch => {
+      S.usedDesign = true;
+      applyResult(ch, false);
+      showDlgFeedback(feedbackHTML(ch), ch[1] >= 15, 'Done');
+      log(`Whiteboard session: ${t.t} (+${ch[1]} XP)`);
+    });
+    return;
+  }
+
+  if (st.id === 'server') {
+    if (S.usedServer) {
+      openDialog('Server Room', 'Dashboards are green and the racks are humming smoothly. Nothing urgent here right now.', [['Back to work', 0, 0, '']], () => closeDialog());
+      return;
+    }
+    openDialog('Server Room — Health Check', 'You scan the dashboards: error rate 0.2%, p95 latency healthy, one cache node climbing to 78% memory. What do you do?', [
+      ['Log the cache node memory trend and set an alert at 90% before it becomes a page', 12, 3, 'You turned a yellow signal into a monitored one. Future-you gets a warning, not a 3 AM surprise.'],
+      ['Restart the cache node now to free memory', 6, -2, 'Restarting without checking cache contents trades a trend for a cold-cache latency spike.'],
+      ['Ignore it — 78% is not 100%', 3, -3, 'Capacity incidents are just trends nobody watched.'],
+    ], ch => {
+      S.usedServer = true;
+      applyResult(ch, false);
+      const b = recordConcept(S, 'Caching'); if (b) notifyBadge(b);
+      showDlgFeedback(feedbackHTML(ch), ch[1] >= 12, 'Done');
+      log(`Server room health check done (+${ch[1]} XP)`);
+    });
+    return;
+  }
+
+  if (st.id === 'manager') {
+    const li = levelIdxFor(S.xp);
+    const next = LEVELS[li + 1];
+    if (S.usedManager) {
+      openDialog("Mitch's Office", 'Mitch raises his "World’s #1 Eng Manager" mug: "Already crushed our 1:1 today! Go ship something inspiring."', [['Back to work', 0, 0, '']], () => closeDialog());
+      return;
+    }
+    const desc = next
+      ? `1:1 with Mitch. You're at ${S.xp} XP — ${next.name} needs ${next.xp} XP. Mitch leans forward: "Hit me with the real sprint pulse."`
+      : '1:1 with Mitch. You reached Principal SDE — Mitch asks what multi-year bet you want to sponsor next.';
+    openDialog('1:1 With Mitch', desc, [
+      ['Share concrete wins, one honest blocker, and the next growth area you are targeting', 12, 4, 'Specific wins, a real blocker, and a growth plan — exactly what promotion packets quote later.'],
+      ["Say 'all good' to everything and leave in 90 seconds", 4, -2, 'Short 1:1s feel easy and starve your manager of evidence to advocate for you.'],
+      ['Spend the whole meeting venting about flaky tests without proposing a fix', 5, -2, 'Frustration is real, but pairing the problem with a scoped proposal turns venting into leadership.'],
+    ], ch => {
+      S.usedManager = true;
+      applyResult(ch, false);
+      showDlgFeedback(feedbackHTML(ch), ch[1] >= 12, 'Done');
+      log(`1:1 with Mitch done (+${ch[1]} XP)`);
+    });
+  }
+}
+
+function openProp(p) {
+  const used = S.propsUsed[p.id] === S.day;
+  if (p.id === 'coffee') {
+    if (used) { openDialog('Coffee Machine', 'One fresh cup a day is the house rule — the second is pure jitter.', [['Back to work', 0, 0, '']], () => closeDialog()); return; }
+    openDialog('Coffee Machine', 'Fresh roast. Standup starts soon and your brain is warming up.', [['Pour a cup (+3 Rep)', 0, 0, '']], () => {
+      S.propsUsed.coffee = S.day;
+      S.stats.coffeeDays++;
+      S.rep = Math.min(100, S.rep + 3);
+      save(); updateHUD(); sGood();
+      if (S.stats.coffeeDays >= 3) giveBadge('coffee_powered');
+      showDlgFeedback('<b>Coffee Powered.</b> +3 Reputation. Ready for clean code reviews.', true, 'Back to work');
+      log('Coffee break: +3 Rep.');
+    });
+    return;
+  }
+  if (p.id === 'sofa') {
+    if (used) { openDialog('Break Sofa', 'Already took your power-rest today.', [['Back to work', 0, 0, '']], () => closeDialog()); return; }
+    openDialog('Break Sofa', 'Twenty minutes off-screen. Costs workday time, restores clarity.', [['Rest (+20 min, +4 Rep)', 0, 0, '']], () => {
+      S.propsUsed.sofa = S.day;
+      S.mins += 20;
+      S.rep = Math.min(100, S.rep + 4);
+      save(); updateHUD();
+      showDlgFeedback('<b>Rested.</b> +4 Reputation. Rest is a real trade, not wasted time.', true, 'Back to work');
+      log('Sofa rest: +4 Rep, +20 min.');
+    });
+    return;
+  }
+  if (p.id === 'printer') {
+    if (used) { openDialog('Printer', 'It printed once today without jamming. Never push that luck.', [['Back to work', 0, 0, '']], () => closeDialog()); return; }
+    const cats = Object.keys(SOP);
+    const cat = cats[Math.floor(Math.random() * cats.length)];
+    const tip = SOP[cat][Math.floor(Math.random() * SOP[cat].length)];
+    openDialog('Printer — SOP Cheat Sheet', `Print today's laminated ${cat} tip?`, [['Print sheet (+3 XP)', 0, 0, '']], () => {
+      S.propsUsed.printer = S.day;
+      const before = levelIdxFor(S.xp);
+      S.xp += 3; save(); updateHUD();
+      if (levelIdxFor(S.xp) > before) onPromotion();
+      showDlgFeedback(`<b>${esc(cat)}:</b> ${esc(tip)}<br>+3 XP — laminated knowledge.`, true, 'Back to work');
+      log(`Printed ${cat} SOP sheet (+3 XP).`);
+    });
+    return;
+  }
+  if (p.id === 'plant') {
+    if (used) { openDialog('Office Plant', 'Thriving! Still the only team member with 100% office attendance.', [['Back to work', 0, 0, '']], () => closeDialog()); return; }
+    openDialog('Office Plant', 'The lobby fern survived three reorgs and a cloud migration.', [['Water it (+1 Rep)', 0, 0, '']], () => {
+      S.propsUsed.plant = S.day;
+      S.rep = Math.min(100, S.rep + 1);
+      save(); updateHUD();
+      showDlgFeedback('<b>Watered.</b> +1 Reputation — caring for shared spaces counts.', true, 'Back to work');
+      log('Watered the office plant (+1 Rep).');
+    });
+  }
+}
+
+function talkTo(i) {
+  const n = npcs[i];
+  const line = activeEvent
+    ? `Heads up — "${activeEvent.ev.t}" needs eyes at ${stationById(activeEvent.ev.station).short}! Bonus XP if you beat the timer.`
+    : n.lines[n.talkIdx++ % n.lines.length];
+  const key = `talk_${n.id}`;
+  let bonus = 0;
+  if (S.propsUsed[key] !== S.day) {
+    S.propsUsed[key] = S.day;
+    bonus = 2;
+    const before = levelIdxFor(S.xp);
+    S.xp += 2;
+    save();
+    if (levelIdxFor(S.xp) > before) onPromotion();
+  }
+  showEmote(i, '✎', 1500);
+  toast(`${n.name}: “${line}”${bonus ? ' (+2 XP)' : ''}`, false, 5400);
+  log(`${n.name} (${n.role}): ${line}`);
+  sClick();
+  updateHUD();
+}
+
+/* ---------------- Promotions ---------------- */
+function onPromotion() {
+  const li = levelIdxFor(S.xp);
+  S.promos++;
+  save();
+  if (S.promos >= 3) giveBadge('climber');
+  log(`PROMOTED to ${LEVELS[li].name}! New office: ${OFFICES[li].name}`);
+  toast(`Promoted to ${LEVELS[li].name}!`);
+  showEmote('player', '★', 3200);
+  if (li >= LEVELS.length - 1 && !S.won) { S.won = true; save(); }
+  modalOpen = true;
+  $('promoModal').classList.remove('hidden');
+  $('promoTitle').textContent = `PROMOTION — ${LEVELS[li].name}`;
+  $('promoBody').innerHTML = `<p>Boxes packed! Welcome to your new office: <b>${esc(OFFICES[li].name)}</b> — fresh space, bigger engineering problems.</p>${li >= LEVELS.length - 1 ? '<p><b>You reached Principal SDE — Somehow We Manage is yours!</b></p>' : ''}`;
+  const cf = $('confetti');
+  cf.innerHTML = '';
+  const cols = ['#d4a253', '#6ea37b', '#789bc0', '#c76f69', '#9c8ec0', '#ece7dc'];
+  for (let i = 0; i < 28; i++) {
+    const sp = document.createElement('i');
+    sp.style.left = `${Math.random() * 100}%`;
+    sp.style.background = cols[i % cols.length];
+    sp.style.animationDelay = `${Math.random() * 0.6}s`;
+    sp.style.animationDuration = `${1.8 + Math.random() * 1.4}s`;
+    cf.appendChild(sp);
+  }
+  updateHUD();
+}
+
+/* ---------------- Laptop (WorkOS) ---------------- */
+function openLaptop() {
+  modalOpen = true;
+  $('laptop').classList.remove('hidden');
+  requestAnimationFrame(() => $('laptop').classList.add('open'));
+  const start = (activeEvent && activeEvent.ev.station === 'laptop')
+    ? (activeEvent.ev.type === 'chat' ? 'chat' : 'tickets')
+    : 'tickets';
+  showApp(start);
+}
+
+function closeLaptop() {
+  $('laptop').classList.add('hidden');
+  $('laptop').classList.remove('open');
+  lapApp = null;
+  syncModal();
+}
+
+function showApp(app) {
+  lapApp = app;
+  document.querySelectorAll('.app-icon').forEach(b => b.classList.toggle('on', b.dataset.app === app));
+  $('chatBadge').classList.toggle('hidden', !(activeEvent && activeEvent.ev.type === 'chat'));
+  if (app === 'tickets') viewTickets();
+  else if (app === 'code') viewCode();
+  else if (app === 'term') viewTerm();
+  else if (app === 'chat') viewChat();
+  else if (app === 'mail') viewMail();
+  else if (app === 'learn') academy.open();
+}
+
+function viewTickets() {
+  const v = $('lapView');
+  if (activeEvent && activeEvent.ev.station === 'laptop' && activeEvent.ev.type === 'build') {
+    v.innerHTML = `<h4>EVENT: Build Broken</h4><p>${esc(activeEvent.ev.d)}</p>${activeEvent.ev.c.map((c, i) => `<button class="ticket-row" data-evc="${i}" type="button">${esc(c[0])}</button>`).join('')}`;
+    v.querySelectorAll('[data-evc]').forEach(b => { b.onclick = () => resolveEventPick(+b.dataset.evc, 'tickets'); });
+    return;
+  }
+  if (currentTicket) {
+    const t = currentTicket;
+    const learn = conceptOf(t.t);
+    v.innerHTML = `<h4>${esc(t.t)}</h4><p><small>${esc(t.cat)} · Level: ${LEVELS[t.lv].name} · SOP: ${esc((SOP[t.cat] || [''])[0])}</small></p><p>${esc(t.d)}</p>`
+      + t.c.map((c, i) => `<button class="ticket-row" data-ch="${i}" type="button">${esc(c[0])}</button>`).join('')
+      + '<button class="ticket-row" id="tkBack" type="button">← Back to queue</button><div id="tkFb"></div>';
+    v.querySelector('#tkBack').onclick = () => { currentTicket = null; viewTickets(); };
+    v.querySelectorAll('[data-ch]').forEach(b => {
+      b.onclick = () => {
+        const ch = t.c[+b.dataset.ch];
+        S.queue = S.queue.filter(q => q !== t);
+        currentTicket = null;
+        const promoted = applyResult(ch, true);
+        if (learn) { const badge = recordConcept(S, learn.term); if (badge) notifyBadge(badge); }
+        save();
+        $('tkFb').innerHTML = `<div class="feedback-box${ch[1] < 15 ? ' bad' : ''}">${feedbackHTML(ch, learn)}<br><button class="btn small" id="tkNext" type="button">Back to queue</button></div>`;
+        wireSeeAnimated($('tkFb'));
+        $('tkNext').onclick = () => viewTickets();
+        log(`Closed ticket "${t.t}" (+${ch[1]} XP)${learn ? ` · Learned: ${learn.term}` : ''}`);
+        tutAdvance(3);
+        if (!promoted) updateHUD();
+      };
+    });
+    return;
+  }
+  if (!S.queue.length) {
+    v.innerHTML = '<h4>Ticket Queue</h4><p>Queue clear! Explore the 58 animated diagrams in the Visual Guide, visit Penny at Reception, or finish the day.</p>';
+    return;
+  }
+  v.innerHTML = `<h4>Ticket Queue — ${LEVELS[levelIdxFor(S.xp)].name}</h4>${S.queue.map((t, i) =>
+    `<button class="ticket-row" data-tk="${i}" type="button"><b>${esc(t.t)}</b><br><small>${esc(t.cat)} · ${esc(t.d.slice(0, 74))}…</small></button>`).join('')}`;
+  v.querySelectorAll('[data-tk]').forEach(b => {
+    b.onclick = () => { sClick(); currentTicket = S.queue[+b.dataset.tk]; viewTickets(); };
+  });
+}
+
+function viewCode() {
+  const v = $('lapView');
+  if (currentCode < 0 || currentCode >= CODE_TASKS.length || S.codeDone.includes(currentCode)) {
+    const avail = CODE_TASKS.map((_, i) => i).filter(i => !S.codeDone.includes(i));
+    if (!avail.length) { v.innerHTML = '<h4>Code Review Practice</h4><p>All 6 review snippets solved today! Fresh batch tomorrow.</p>'; return; }
+    currentCode = avail[0];
+  }
+  const t = CODE_TASKS[currentCode];
+  v.innerHTML = `<h4>Code Review Practice</h4><pre class="code">${esc(t.code)}</pre><p>${esc(t.q)}</p>`
+    + t.c.map((c, i) => `<button class="ticket-row" data-cc="${i}" type="button">${esc(c[0])}</button>`).join('') + '<div id="cdFb"></div>';
+  v.querySelectorAll('[data-cc]').forEach(b => {
+    b.onclick = () => {
+      const ch = t.c[+b.dataset.cc];
+      S.codeDone.push(currentCode);
+      const done = currentCode;
+      currentCode = -1;
+      const pr = applyResult(ch, false);
+      $('cdFb').innerHTML = `<div class="feedback-box${ch[1] < 15 ? ' bad' : ''}">${feedbackHTML(ch)}<br><button class="btn small" id="cdNext" type="button">Next snippet</button></div>`;
+      $('cdNext').onclick = () => viewCode();
+      log(`Code review #${done + 1} done (+${ch[1]} XP)`);
+      if (!pr) updateHUD();
+    };
+  });
+}
+
+function viewTerm() {
+  const v = $('lapView');
+  v.innerHTML = `<h4>Terminal</h4><div class="term-out" id="termOut">WorkOS shell — click any command to inspect live output.\n</div><div class="term-cmds">${TERM_CMDS.map((c, i) => `<button class="btn small ghost" data-tm="${i}" type="button">$ ${esc(c.cmd)}</button>`).join('')}</div>`;
+  v.querySelectorAll('[data-tm]').forEach(b => {
+    b.onclick = () => {
+      sClick();
+      const c = TERM_CMDS[+b.dataset.tm];
+      const out = $('termOut');
+      out.textContent += `\n$ ${c.cmd}\n${c.out.join('\n')}\n`;
+      out.scrollTop = out.scrollHeight;
+      if (!S.termDone.includes(c.cmd)) {
+        S.termDone.push(c.cmd);
+        S.xp += 2;
+        S.mins += 5;
+        save(); updateHUD();
+        toast('+2 XP — terminal explored');
+      }
+    };
+  });
+}
+
+function viewChat() {
+  const v = $('lapView');
+  let evHtml = '';
+  if (activeEvent && activeEvent.ev.type === 'chat') {
+    evHtml = `<h4>URGENT — needs a reply (${Math.max(0, Math.ceil(activeEvent.deadline - S.mins))} min left)</h4><p>${esc(activeEvent.ev.d)}</p>`
+      + activeEvent.ev.c.map((c, i) => `<button class="ticket-row" data-evc="${i}" type="button">${esc(c[0])}</button>`).join('');
+  }
+  v.innerHTML = `<h4>Office Chat</h4>${evHtml}${CHAT_SEED.map(m => `<div class="chat-msg"><b>${esc(m.from)}:</b> ${esc(m.text)}</div>`).join('')}`;
+  v.querySelectorAll('[data-evc]').forEach(b => { b.onclick = () => resolveEventPick(+b.dataset.evc, 'chat'); });
+}
+
+function viewMail() {
+  $('lapView').innerHTML = `<h4>Email</h4>${MAIL_SEED.map(m => `<div class="mail-row"><b>${esc(m.subj)}</b><br><small>from ${esc(m.from)}</small><br>${esc(m.body)}</div>`).join('')}`;
+}
+
+/* ---------------- Random Events ---------------- */
+function fireEvent() {
+  const lv = levelIdxFor(S.xp);
+  const pool = EVENTS.filter(e => lv >= e.minLv && e !== lastEventType);
+  const ev = pool[Math.floor(Math.random() * pool.length)];
+  lastEventType = ev;
+  activeEvent = { ev, deadline: S.mins + ev.timer };
+  showEmote('player', '!', 2600);
+  npcs.forEach((_, i) => showEmote(i, '!', 2600));
+  if (ev.type === 'outage') { sAlert(); document.title = 'SEV — Somehow We Manage'; }
+  toast(`Alert: ${ev.t}`, true);
+  log(`EVENT: ${ev.t}`);
+  updateHUD();
+}
+
+function expireEvent() {
+  if (!activeEvent) return;
+  const ev = activeEvent.ev;
+  activeEvent = null;
+  document.title = 'Somehow We Manage — SDET to Principal';
+  S.rep = Math.max(0, S.rep - 7);
+  S.dayMistakes++;
+  save(); updateHUD();
+  toast(`Missed: ${ev.t} (−7 Rep)`, true);
+  log(`Event expired: ${ev.t} (−7 Rep)`);
+  sBad();
+}
+
+function eventResolved(ev, ch) {
+  showEmote('player', '★', 2200);
+  S.stats.eventsResolved++;
+  if (S.stats.eventsResolved >= 3) giveBadge('incident_hero');
+  const b = recordConcept(S, EVENT_LEARN[ev.type]);
+  if (b) notifyBadge(b);
+  toast(`Event handled: ${ev.t}`);
+  log(`Event resolved: ${ev.t} (+${ch[1]} XP)`);
+}
+
+function resolveEventDialog() {
+  const ev = activeEvent.ev;
+  openDialog(ev.t, `${ev.d} (${Math.max(0, Math.ceil(activeEvent.deadline - S.mins))} min left)`, ev.c, ch => {
+    activeEvent = null;
+    document.title = 'Somehow We Manage — SDET to Principal';
+    applyResult(ch, false);
+    eventResolved(ev, ch);
+    showDlgFeedback(feedbackHTML(ch), ch[1] >= 20, 'Back to the floor');
+    updateHUD();
+  });
+}
+
+function resolveEventPick(i, fromApp) {
+  const ev = activeEvent.ev;
+  const ch = ev.c[i];
+  activeEvent = null;
+  document.title = 'Somehow We Manage — SDET to Principal';
+  applyResult(ch, false);
+  eventResolved(ev, ch);
+  $('lapView').innerHTML = `<h4>Event handled</h4><div class="feedback-box${ch[1] < 20 ? ' bad' : ''}">${feedbackHTML(ch)}<br><button class="btn small" id="evOk" type="button">Continue</button></div>`;
+  $('evOk').onclick = () => showApp(fromApp === 'chat' ? 'chat' : 'tickets');
+  updateHUD();
+}
+
+/* ---------------- Tutorial & Day Cycle ---------------- */
+const TUT_STEPS = [
+  'Step 1 of 4 — Walk to your desk: click it, or use WASD / arrow keys. Say hi to Penny at Reception too!',
+  'Step 2 of 4 — Open your laptop: click your desk, press E nearby, or press L.',
+  'Step 3 of 4 — Close a ticket in WorkOS Tickets and check out the "See it animated" link!',
+  'Step 4 of 4 — Watch for live alert pills at the top, and explore all 58 visual lessons in the Visual Guide!',
+];
+
+function renderTutorial() {
+  const b = $('tutPill');
+  if (!started || S.tutorialDone || S.tutorialStep >= 4) { b.classList.add('hidden'); return; }
+  b.classList.remove('hidden');
+  $('tutText').textContent = TUT_STEPS[S.tutorialStep];
+  $('tutDone').classList.toggle('hidden', S.tutorialStep !== 3);
+}
+
+function tutAdvance(step) {
+  if (S.tutorialDone) return;
+  if (S.tutorialStep < step) { S.tutorialStep = step; save(); }
+  renderTutorial();
+}
+
+function morningBriefing() {
+  log(WEATHER[(S.day - 1) % WEATHER.length]);
+  log(STANDUPS[(S.day - 1) % STANDUPS.length]);
+}
+
+function endDay() {
+  if (dayEnding) return;
+  dayEnding = true;
+  if (activeEvent) expireEvent();
+  if (S.dayTickets >= 3 && S.dayMistakes === 0) giveBadge('flawless_day');
+  S.repHistory.push(S.rep);
+  if (S.repHistory.length > 30) S.repHistory.shift();
+  modalOpen = true;
+  $('dayModal').classList.remove('hidden');
+  $('sumDay').textContent = S.day;
+  const learned = S.learnedToday.length ? S.learnedToday.map(t => esc(t)).join(', ') : 'none yet — open Visual Guide anytime';
+  const lessons = S.lessonsToday.length ? `<br><small>Visual lessons completed today: ${S.lessonsToday.map(t => esc(t)).join(', ')}</small>` : '';
+  $('sumBody').innerHTML = `<p>Tickets closed today: <b>${S.todayClosed}</b><br>XP earned today: <b>${S.todayXp}</b><br>Level: <b>${LEVELS[levelIdxFor(S.xp)].name}</b> (${S.xp} XP total)<br>Reputation: <b>${S.rep}</b></p>
+    <div class="learn-box"><b>Today you learned:</b> ${learned}${lessons}<br><small>Concepts mastered overall: ${S.concepts.length}</small></div>
+    <p>${S.rep < 35 ? 'Reputation is low — revisit the SOP Handbook or Visual Guide before tomorrow’s shift.' : 'Desk tidied, PRs green, Mitch only scheduled one unnecessary meeting. See you tomorrow!'}</p>`;
+  log(`Day ${S.day} ended: ${S.todayClosed} tickets, +${S.todayXp} XP.`);
+}
+
+/* ---------------- Drawer, Panels & Input ---------------- */
+function openDrawer() {
+  if (!started) return;
+  unlockAudio(); sClick(); renderProfile();
+  $('drawerWrap').classList.remove('hidden');
+  requestAnimationFrame(() => $('drawerWrap').classList.add('open'));
+  modalOpen = true;
+}
+
+function closeDrawer() {
+  $('drawerWrap').classList.add('hidden');
+  $('drawerWrap').classList.remove('open');
+  syncModal();
+}
+
+function openPanel(id) {
+  closeDrawer();
+  modalOpen = true;
+  $(id).classList.remove('hidden');
+  if (id === 'sopPanel') {
+    $('sopBody').innerHTML = Object.keys(SOP).map(cat => `<div class="sop-cat"><b>${esc(cat)}</b><ul>${SOP[cat].map(t => `<li>${esc(t)}</li>`).join('')}</ul></div>`).join('');
+  }
+  if (id === 'badgePanel') renderBadges();
+  if (id === 'profilePanel') renderProfile();
+}
+
+function closeSheets() {
+  ['sopPanel', 'badgePanel', 'profilePanel', 'howPanel'].forEach(id => $(id).classList.add('hidden'));
+  syncModal();
+}
+
+function setPersona(id) {
+  if (!PLAYABLE_PERSONAS[id]) return;
+  S.persona = id;
+  save();
+  document.querySelectorAll('[data-persona]').forEach(card => {
+    const on = card.dataset.persona === id;
+    card.classList.toggle('selected', on);
+    card.setAttribute('aria-checked', String(on));
+  });
+  updateHUD();
+}
+
+function restartGame() {
+  if (!confirm('Restart Somehow We Manage from Day 1 as an SDET? Your saved career will be cleared.')) return;
+  try { localStorage.removeItem(SAVE_KEY); } catch { /* ignore */ }
+  const keepPersona = S.persona;
+  S = freshState();
+  S.persona = keepPersona;
+  buildQueue(S);
+  activeEvent = null;
+  player.x = 245; player.y = 315; player.vx = 0; player.vy = 0; walkPath = [];
+  save(); updateHUD(); renderTutorial();
+  log(`New shift started in ${OFFICES[0].name}.`);
+  toast('Fresh start — good luck!');
+}
+
+/* ---------------- Canvas Input ---------------- */
+const cv = $('office');
+const ctx2d = cv.getContext('2d');
+const keys = { dx: 0, dy: 0 };
+
+function fitCanvas() {
+  const scale = Math.min((window.innerWidth - 20) / 960, (window.innerHeight - 20) / 600);
+  cv.style.width = `${Math.max(320, Math.floor(960 * scale))}px`;
+  cv.style.height = `${Math.max(200, Math.floor(600 * scale))}px`;
+}
+
+function screenToWorld(e) {
+  const r = cv.getBoundingClientRect();
+  return { x: ((e.clientX - r.left) / r.width) * VIEW_W + cam.x, y: ((e.clientY - r.top) / r.height) * VIEW_H + cam.y };
+}
+
+cv.addEventListener('mousemove', e => {
+  if (!started || modalOpen) { hoverTarget = null; return; }
+  const w = screenToWorld(e);
+  let found = null;
+  npcs.forEach((n, i) => {
+    if (Math.hypot(w.x - n.x, w.y - n.y) < 38) found = { kind: 'npc', ref: i, label: `${n.name} (${n.role}) — talk`, x: n.x, y: n.y };
+  });
+  if (!found) STATIONS.forEach(st => {
+    if (Math.abs(w.x - st.x) < 56 && Math.abs(w.y - st.y) < 54) found = { kind: 'station', ref: st, label: st.label, x: st.x, y: st.y };
+  });
+  if (!found) PROPS.forEach(p => {
+    if (p.id === 'sofa' && !OFFICES[levelIdxFor(S.xp)].sofa) return;
+    if (Math.hypot(w.x - p.x, w.y - p.y) < 42) found = { kind: 'prop', ref: p, label: p.label, x: p.x, y: p.y };
+  });
+  hoverTarget = found;
+  cv.style.cursor = found ? 'pointer' : 'default';
+  const hl = $('hoverLabel');
+  if (found) {
+    hl.classList.remove('hidden');
+    hl.textContent = found.label;
+    const r = cv.getBoundingClientRect();
+    hl.style.left = `${((found.x - cam.x) / VIEW_W) * r.width}px`;
+    hl.style.top = `${((found.y - cam.y) / VIEW_H) * r.height - 16}px`;
+  } else {
+    hl.classList.add('hidden');
+  }
+});
+
+cv.addEventListener('click', e => {
+  if (!started || modalOpen) return;
+  unlockAudio(); sClick();
+  const w = screenToWorld(e);
+  for (let i = 0; i < npcs.length; i++) {
+    const n = npcs[i];
+    if (Math.hypot(w.x - n.x, w.y - n.y) < 40) { walkToPoint(n.x + 34, n.y + 8, () => talkTo(i)); return; }
+  }
+  const hitSt = STATIONS.find(st => Math.abs(w.x - st.x) < 56 && Math.abs(w.y - st.y) < 54);
+  if (hitSt) { walkToStation(hitSt); return; }
+  const hitProp = PROPS.find(p => (p.id !== 'sofa' || OFFICES[levelIdxFor(S.xp)].sofa) && Math.hypot(w.x - p.x, w.y - p.y) < 42);
+  if (hitProp) { walkToPoint(hitProp.x, hitProp.y, () => openProp(hitProp)); return; }
+  walkToPoint(Math.max(30, Math.min(930, w.x)), Math.max(126, Math.min(572, w.y)), null);
+});
+
+document.addEventListener('keydown', e => {
+  if (academy.handleKey(e)) return;
+  const inInput = ['INPUT', 'TEXTAREA'].includes(e.target.tagName);
+  if (inInput) return;
+  const k = e.key.toLowerCase();
+  if (k === 'escape') {
+    if (!$('laptop').classList.contains('hidden')) closeLaptop();
+    else if (!$('drawerWrap').classList.contains('hidden')) closeDrawer();
+    else if (!$('dialog').classList.contains('hidden')) closeDialog();
+    else closeSheets();
+    return;
+  }
+  if (k === 'm' && started && !anyOverlayOpen()) {
+    if ($('drawerWrap').classList.contains('hidden')) openDrawer();
+    return;
+  }
+  if (!started || modalOpen) return;
+  if (k === ' ') { paused = !paused; updateHUD(); toast(paused ? 'Paused' : 'Resumed'); e.preventDefault(); return; }
+  if (k === 'l') { walkToStation(stationById('laptop')); return; }
+  if (k === 'arrowleft' || k === 'a') keys.dx = -1;
+  else if (k === 'arrowright' || k === 'd') keys.dx = 1;
+  else if (k === 'arrowup' || k === 'w') keys.dy = -1;
+  else if (k === 'arrowdown' || k === 's') keys.dy = 1;
+  else if (k === 'e') {
+    const st = nearStation(); const pr = nearProp(); const nn = nearNpc();
+    const ds = st ? Math.hypot(player.x - st.x, player.y - st.y) : 1e9;
+    const dp = pr ? Math.hypot(player.x - pr.x, player.y - pr.y) : 1e9;
+    const dn = nn ? Math.hypot(player.x - nn.n.x, player.y - nn.n.y) : 1e9;
+    if (ds <= dp && ds <= dn && st) openStation(st);
+    else if (dp <= dn && pr) openProp(pr);
+    else if (nn) talkTo(nn.i);
+  } else return;
+  e.preventDefault();
+});
+
+document.addEventListener('keyup', e => {
+  const k = e.key.toLowerCase();
+  if (['arrowleft', 'a'].includes(k) && keys.dx < 0) keys.dx = 0;
+  if (['arrowright', 'd'].includes(k) && keys.dx > 0) keys.dx = 0;
+  if (['arrowup', 'w'].includes(k) && keys.dy < 0) keys.dy = 0;
+  if (['arrowdown', 's'].includes(k) && keys.dy > 0) keys.dy = 0;
+});
+
+/* ---------------- Wire Static UI Controls ---------------- */
+$('burger').onclick = openDrawer;
+$('drawerClose').onclick = () => { sClick(); closeDrawer(); };
+$('drawerBackdrop').onclick = () => closeDrawer();
+$('pillLevel').onclick = () => { if (started) { unlockAudio(); sClick(); openPanel('profilePanel'); } };
+$('pillAcademy').onclick = () => { unlockAudio(); sClick(); academy.open(); };
+
+document.querySelectorAll('[data-nav]').forEach(b => {
+  b.onclick = () => {
+    sClick();
+    const n = b.dataset.nav;
+    if (n === 'profile') openPanel('profilePanel');
+    else if (n === 'sop') openPanel('sopPanel');
+    else if (n === 'badges') openPanel('badgePanel');
+    else if (n === 'how') openPanel('howPanel');
+    else if (n === 'learn') academy.open();
+  };
+});
+
+document.querySelectorAll('[data-close]').forEach(b => {
+  b.onclick = () => {
+    sClick();
+    const t = b.dataset.close;
+    if (t === 'laptop') closeLaptop();
+    else { $(t).classList.add('hidden'); syncModal(); }
+  };
+});
+
+document.querySelectorAll('.app-icon').forEach(b => { b.onclick = () => { sClick(); showApp(b.dataset.app); }; });
+document.querySelectorAll('[data-persona]').forEach(b => { b.onclick = () => { unlockAudio(); sClick(); setPersona(b.dataset.persona); }; });
+$('profPickTim').onclick = () => { sClick(); setPersona('tim'); toast('Now playing as Tim!'); };
+$('profPickDale').onclick = () => { sClick(); setPersona('dale'); toast('Now playing as Dale — SOP clipboard ready!'); };
+
+$('setPauseBtn').onclick = () => { unlockAudio(); paused = !paused; updateHUD(); toast(paused ? 'Paused' : 'Resumed'); };
+$('setSoundBtn').onclick = () => { S.muted = !S.muted; setMuted(S.muted); save(); updateHUD(); if (!S.muted) { unlockAudio(); sClick(); } toast(S.muted ? 'Sound off' : 'Sound on'); };
+const toggleFS = () => { try { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen?.(); } catch { /* ignore */ } };
+$('fsBtn').onclick = () => { unlockAudio(); sClick(); toggleFS(); };
+$('setFsBtn').onclick = () => { sClick(); toggleFS(); };
+$('setTutBtn').onclick = () => { S.tutorialDone = false; S.tutorialStep = 0; save(); closeDrawer(); renderTutorial(); toast('Tutorial restarted.'); };
+$('setResetBtn').onclick = () => { closeDrawer(); restartGame(); };
+$('tutSkip').onclick = () => { S.tutorialDone = true; save(); renderTutorial(); };
+$('tutDone').onclick = () => { S.tutorialDone = true; save(); renderTutorial(); sGood(); toast('Tutorial complete!'); };
+
+$('promoBtn').onclick = () => {
+  sClick();
+  $('promoModal').classList.add('hidden');
+  syncModal();
+  player.x = 245; player.y = 315; walkPath = [];
+  if (S.won && levelIdxFor(S.xp) >= LEVELS.length - 1) {
+    $('winModal').classList.remove('hidden');
+    modalOpen = true;
+    $('winBody').innerHTML = `<p>Days: ${S.day} · Tickets: ${S.closed} · XP: ${S.xp} · Rep: ${S.rep} · Concepts: ${S.concepts.length} · Badges: ${S.badges.length}/${ACHIEVEMENTS.length}</p>`;
+  }
+};
+$('keepPlayingBtn').onclick = () => { sClick(); $('winModal').classList.add('hidden'); syncModal(); };
+$('winRestartBtn').onclick = () => restartGame();
+
+$('nextDayBtn').onclick = () => {
+  sClick();
+  $('dayModal').classList.add('hidden');
+  modalOpen = false;
+  dayEnding = false;
+  S.day++; S.mins = 9 * 60; S.todayClosed = 0; S.todayXp = 0;
+  S.usedReception = false; S.usedHelp = false; S.usedDesign = false; S.usedServer = false; S.usedManager = false;
+  S.codeDone = []; S.termDone = []; S.learnedToday = []; S.lessonsToday = []; S.dayMistakes = 0; S.dayTickets = 0;
+  buildQueue(S);
+  player.x = 245; player.y = 315; player.vx = 0; player.vy = 0; walkPath = []; eventCountdown = 0;
+  save(); updateHUD(); morningBriefing();
+  toast(`Day ${S.day} — 9:00 AM. Penny says coffee is fresh.`);
+};
+
+$('stationBtns').innerHTML = STATIONS.map(st => `<button class="btn small ghost" data-st="${st.id}" type="button">${esc(st.short)}</button>`).join('');
+document.querySelectorAll('[data-st]').forEach(b => {
+  b.onclick = () => { unlockAudio(); sClick(); closeDrawer(); walkToStation(stationById(b.dataset.st)); };
+});
+
+/* ---------------- Start Screen & Boot ---------------- */
+drawPortrait($('pickTim'), PLAYABLE_PERSONAS.tim);
+drawPortrait($('pickDale'), PLAYABLE_PERSONAS.dale);
+setPersona(S.persona || 'tim');
+
+if (!hadSave) $('continueBtn').classList.add('hidden');
+
+function startGame(fresh) {
+  unlockAudio(); sClick();
+  const chosenPersona = S.persona || 'tim';
+  if (fresh) {
+    try { localStorage.removeItem(SAVE_KEY); } catch { /* ignore */ }
+    S = freshState();
+    S.persona = chosenPersona;
+    buildQueue(S);
+    activeEvent = null;
+  }
+  started = true;
+  $('startScreen').classList.add('hidden');
+  player.x = 245; player.y = 315;
+  save(); updateHUD(); renderTutorial(); renderBadges();
+  log(`Welcome to Somehow We Manage, ${PLAYABLE_PERSONAS[S.persona].name}! Walk to your desk or say hi to Penny at Reception.`);
+  morningBriefing();
+}
+
+$('newGameBtn').onclick = () => {
+  if (hadSave && !confirm('Start a new career? Your saved progress will be cleared.')) return;
+  startGame(true);
+};
+$('continueBtn').onclick = () => startGame(false);
+$('startAcademyBtn').onclick = () => {
+  unlockAudio(); sClick();
+  if (!started) startGame(false);
+  academy.open();
+};
+
+window.addEventListener('resize', fitCanvas);
+fitCanvas();
+updateHUD();
+renderBadges();
+
+/* ---------------- Main 60fps Loop + 1s Workday Clock ---------------- */
+let lastFrame = performance.now();
+function loop(now) {
+  const dt = Math.min(0.05, (now - lastFrame) / 1000);
+  lastFrame = now;
+  const tsec = now / 1000;
+
+  if (started && !modalOpen && !paused) {
+    stepPlayer(player, cam, keys, walkPath, () => {
+      const cb = pendingAction;
+      pendingAction = null;
+      if (cb) cb();
+    }, dt);
+    npcs.forEach(n => stepNpc(n, dt));
+
+    bubbleTimer -= dt;
+    if (bubbleTimer <= 0) {
+      bubbleTimer = 15 + Math.random() * 14;
+      const seated = npcs.map((n, i) => i).filter(i => npcs[i].state === 'seated');
+      if (seated.length) {
+        const bi = seated[Math.floor(Math.random() * seated.length)];
+        if (Math.random() < 0.55) showEmote(bi, EMOTE_GLYPHS[Math.floor(Math.random() * EMOTE_GLYPHS.length)], 2400);
+        else { bubble = { npc: bi, text: AMBIENT_LINES[Math.floor(Math.random() * AMBIENT_LINES.length)] }; setTimeout(() => { bubble = null; }, 4200); }
+      }
+    }
+    if (!S.tutorialDone && S.tutorialStep === 0 && nearStation() === stationById('laptop')) tutAdvance(1);
+  }
+
+  const nearSt = nearStation();
+  emotes = emotes.filter(e => now < e.until);
+  drawOfficeScene(ctx2d, cv, S, world, { tsec, hoverTarget, nearSt, bubble, emotes, activeEvent });
+
+  if (started) {
+    let ht = null;
+    if (!modalOpen) {
+      const np = nearProp(); const nn = nearNpc();
+      if (nearSt) ht = `${nearSt.label} — press E or click`;
+      else if (np) ht = `${np.label} — press E or click`;
+      else if (nn) ht = `${nn.n.name} (${nn.n.role}) — press E or click to chat`;
+    }
+    $('hintText').textContent = ht || 'WASD / arrows or click to walk · E interact · L laptop · M menu · Space pause';
+  }
+  requestAnimationFrame(loop);
+}
+
+setInterval(() => {
+  if (!started || paused || modalOpen) return;
+  S.mins += 1;
+  if (activeEvent) {
+    renderAlert();
+    if (S.mins >= activeEvent.deadline) expireEvent();
+  }
+  if (S.mins >= 17 * 60) { endDay(); return; }
+  eventCountdown += 1;
+  if (!activeEvent && eventCountdown >= nextEventIn) {
+    eventCountdown = 0;
+    nextEventIn = 55 + Math.random() * 50;
+    fireEvent();
+  }
+  save();
+  updateHUD();
+}, 1000);
+
+requestAnimationFrame(loop);

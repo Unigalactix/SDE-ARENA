@@ -1,0 +1,223 @@
+/* Somehow We Manage — 2D Cartoon Casual-Game Paper-Office Design System.
+   Sage green walls (#8B9A7B), warm wood-brown (#6E4730), slate gray (#5A626A),
+   soft paper off-white (#F4F1EA), dusty blue (#8FB8DE), crisp #1A1A1A ink outlines,
+   hard 4px offset comic-panel shadows, and #141414 corporate door-sign placards. */
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --sage: #8B9A7B;
+  --sage-light: #A4B395;
+  --wood: #6E4730;
+  --wood-light: #8A5C40;
+  --slate: #5A626A;
+  --bg: #F4F1EA;
+  --bg-stage: #8B9A7B;
+  --panel: #FFFFFF;
+  --panel2: #F4F1EA;
+  --panel3: #E9E4D8;
+
+  --ink: #1A1A1A;
+  --placard: #141414;
+  --line: #1A1A1A;
+  --line-soft: #C9C3B4;
+
+  --paper: #1A1A1A;
+  --paper-strong: #141414;
+  --muted: #4E555D;
+  --dim: #737B84;
+
+  --brand-blue: #8FB8DE;
+  --brand-blue-deep: #4A78A3;
+  --brand-blue-soft: #E5F0FA;
+  --accent: #E8B44B;
+  --accent-hover: #F2C464;
+  --accent-deep: #B58220;
+  --accent-ink: #141414;
+  --accent-soft: #FDF2D4;
+
+  --good: #5EA06E;
+  --good-soft: #E1F2E5;
+  --info: #4A78A3;
+  --info-soft: #E5F0FA;
+  --warn: #D99026;
+  --bad: #D45B52;
+  --bad-soft: #FCE8E6;
+
+  --pill-bg: #F4F1EA;
+  --shadow-sm: 3px 3px 0px #1A1A1A;
+  --shadow-md: 4px 4px 0px #1A1A1A;
+  --shadow-lg: 6px 6px 0px #1A1A1A;
+  --radius: 14px;
+  --radius-lg: 18px;
+}
+
+html, body {
+  height: 100%;
+  background: var(--sage);
+  color: var(--paper);
+  overflow: hidden;
+  font-family: "Inter", "Helvetica Neue", "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Subtle horizontal Venetian-blind office wall texture behind the stage */
+body {
+  background-color: var(--sage);
+  background-image: repeating-linear-gradient(
+    to bottom,
+    rgba(255, 255, 255, 0.08) 0px,
+    rgba(255, 255, 255, 0.08) 2px,
+    transparent 2px,
+    transparent 18px
+  );
+}
+
+button, input { font-family: inherit; }
+button { cursor: pointer; }
+.hidden { display: none !important; }
+b, strong { color: var(--paper-strong); }
+.muted { color: var(--muted); }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+/* ---------- Corporate Door-Sign Placard Helper ---------- */
+.placard-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--placard);
+  color: #FFFFFF;
+  border: 2.5px solid var(--ink);
+  border-radius: 16px;
+  padding: 9px 18px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  box-shadow: var(--shadow-md);
+}
+
+/* ---------- Pill Buttons with Crisp 2D Ink Outlines & Hard Comic Shadows ---------- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  background: var(--accent);
+  color: var(--ink);
+  border: 2.5px solid var(--ink);
+  padding: 9px 18px;
+  font-weight: 800;
+  border-radius: 9999px;
+  font-size: 14px;
+  box-shadow: 4px 4px 0px var(--ink);
+  transition: transform .08s ease, box-shadow .08s ease, background .12s ease;
+}
+.btn:hover:not(:disabled) {
+  background: var(--accent-hover);
+  transform: translate(1px, 1px);
+  box-shadow: 3px 3px 0px var(--ink);
+}
+.btn:active:not(:disabled) {
+  transform: translate(3px, 3px);
+  box-shadow: 1px 1px 0px var(--ink);
+}
+.btn:disabled { opacity: .45; cursor: not-allowed; box-shadow: none; }
+.btn.small { padding: 6px 14px; font-size: 13px; box-shadow: 3px 3px 0px var(--ink); }
+.btn.big { padding: 12px 26px; font-size: 15.5px; }
+
+.btn.ghost {
+  background: var(--panel);
+  color: var(--ink);
+  border-color: var(--ink);
+  box-shadow: 3px 3px 0px var(--ink);
+}
+.btn.ghost:hover:not(:disabled) { background: var(--brand-blue-soft); }
+.btn.ghost.danger { background: var(--bad-soft); color: #8B201B; }
+
+.btn.choice {
+  display: block;
+  width: 100%;
+  text-align: left;
+  margin: 9px 0;
+  padding: 12px 16px;
+  background: var(--panel);
+  color: var(--ink);
+  border: 2.5px solid var(--ink);
+  border-radius: 14px;
+  box-shadow: 3px 3px 0px var(--ink);
+  font-weight: 600;
+  line-height: 1.48;
+  transition: transform .08s ease, box-shadow .08s ease, background .12s ease;
+}
+.btn.choice:hover:not(:disabled) {
+  background: var(--brand-blue-soft);
+  transform: translate(1px, 1px);
+  box-shadow: 2px 2px 0px var(--ink);
+}
+
+.icon-btn {
+  background: var(--panel);
+  color: var(--ink);
+  border: 2.5px solid var(--ink);
+  border-radius: 9999px;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  font-size: 19px;
+  font-weight: 800;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 3px 3px 0px var(--ink);
+  transition: transform .08s ease, box-shadow .08s ease, background .12s ease;
+}
+.icon-btn:hover { background: var(--brand-blue-soft); transform: translate(1px, 1px); box-shadow: 2px 2px 0px var(--ink); }
+.icon-btn:active { transform: translate(3px, 3px); box-shadow: 0 0 0 var(--ink); }
+
+.gloss-input {
+  width: 100%;
+  background: var(--panel);
+  border: 2.5px solid var(--ink);
+  border-radius: 9999px;
+  color: var(--ink);
+  padding: 10px 18px;
+  font-size: 14px;
+  font-weight: 500;
+  margin: 6px 0 8px;
+  box-shadow: 3px 3px 0px var(--ink);
+}
+.gloss-input::placeholder { color: var(--dim); }
+.gloss-input:focus { outline: none; background: #FFFFFF; box-shadow: 4px 4px 0px var(--brand-blue-deep); }
+
+/* ---------- Floating Comic-Panel Toasts ---------- */
+#toasts {
+  position: fixed;
+  right: calc(14px + env(safe-area-inset-right));
+  bottom: calc(14px + env(safe-area-inset-bottom));
+  z-index: 65;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: min(390px, 90vw);
+  align-items: flex-end;
+}
+.toast {
+  background: var(--panel);
+  border: 2.5px solid var(--ink);
+  border-radius: 16px;
+  color: var(--ink);
+  padding: 10px 16px;
+  font-size: 13.5px;
+  font-weight: 650;
+  line-height: 1.45;
+  box-shadow: 4px 4px 0px var(--ink);
+  opacity: 0;
+  transform: translateY(10px);
+  transition: opacity .2s ease, transform .2s ease;
+}
+.toast.show { opacity: 1; transform: none; }
+.toast.bad { background: var(--bad-soft); color: #7C1E1A; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}

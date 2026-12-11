@@ -1,0 +1,293 @@
+/* Somehow We Manage — Light-Theme 2D Cartoon Visual Learning Guide.
+   Crisp #1A1A1A ink outlines, 4px hard offset shadows, #141414 corporate door-sign placards,
+   and colorful cel-shaded concept blocks on soft #F4F1EA office paper. */
+
+.academy-overlay {
+  z-index: 45;
+  padding: 0;
+  background-color: var(--sage);
+  background-image: repeating-linear-gradient(
+    to bottom,
+    rgba(255, 255, 255, 0.08) 0px,
+    rgba(255, 255, 255, 0.08) 2px,
+    transparent 2px,
+    transparent 18px
+  );
+  align-items: stretch;
+  justify-content: center;
+}
+
+.academy-shell {
+  width: min(1180px, 100vw);
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  padding: calc(12px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));
+}
+
+.acad-topbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+.acad-topbar .spacer { flex: 1; }
+
+.acad-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  background: var(--panel);
+  border: 2.5px solid var(--ink);
+  border-radius: 9999px;
+  padding: 6px 15px;
+  min-height: 39px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink);
+  box-shadow: 3px 3px 0px var(--ink);
+  transition: transform .08s ease, box-shadow .08s ease, background .12s ease;
+}
+button.acad-pill:hover:not(:disabled) { background: var(--brand-blue-soft); transform: translate(1px, 1px); box-shadow: 2px 2px 0px var(--ink); }
+button.acad-pill:active:not(:disabled) { transform: translate(3px, 3px); box-shadow: 0 0 0 var(--ink); }
+button.acad-pill:disabled { opacity: .45; cursor: not-allowed; box-shadow: none; }
+.acad-pill.small { min-height: 33px; padding: 4px 12px; font-size: 12px; box-shadow: 2px 2px 0px var(--ink); }
+.acad-pill.primary { background: var(--accent); color: var(--ink); border-color: var(--ink); font-weight: 800; }
+.acad-pill.primary:hover:not(:disabled) { background: var(--accent-hover); }
+.acad-pill.gold { background: var(--accent-soft); border-color: var(--ink); color: var(--ink); font-weight: 800; }
+.acad-pill.on { border-color: var(--ink); background: var(--placard); color: #FFFFFF; font-weight: 800; }
+.acad-pill.progress { background: var(--panel2); color: var(--ink); }
+
+/* ---------- Academy Home ---------- */
+#academyHome { overflow-y: auto; flex: 1; min-height: 0; padding-bottom: 24px; padding-right: 4px; scrollbar-width: thin; }
+
+.acad-hero {
+  background: var(--panel2);
+  border: 3px solid var(--ink);
+  border-radius: 18px;
+  padding: 18px 20px;
+  margin-bottom: 16px;
+  box-shadow: 5px 5px 0px var(--ink);
+}
+.acad-hero h3 {
+  display: inline-flex;
+  align-items: center;
+  background: var(--placard);
+  color: #FFFFFF;
+  border-radius: 14px;
+  padding: 8px 16px;
+  font-size: 19px;
+  font-weight: 800;
+  letter-spacing: .5px;
+  margin-bottom: 10px;
+}
+.acad-hero p { color: var(--muted); line-height: 1.6; font-size: 14px; max-width: 800px; font-weight: 500; }
+.acad-hero-pills { display: flex; gap: 8px; flex-wrap: wrap; margin: 13px 0 6px; }
+.acad-search { margin-top: 10px; }
+.acad-filters { display: flex; gap: 7px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
+.acad-filter-label {
+  background: var(--placard);
+  color: #FFFFFF;
+  border-radius: 99px;
+  padding: 3px 10px;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  margin-right: 4px;
+}
+
+.acad-module {
+  background: var(--panel2);
+  border: 3px solid var(--ink);
+  border-radius: 18px;
+  padding: 16px 18px;
+  margin-bottom: 16px;
+  box-shadow: 5px 5px 0px var(--ink);
+}
+.acad-module-head { display: flex; align-items: center; gap: 12px; }
+.acad-module-head h4 {
+  display: inline-block;
+  background: var(--placard);
+  color: #FFFFFF;
+  border-radius: 11px;
+  padding: 4px 12px;
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: .3px;
+}
+.acad-module-head small { color: var(--muted); font-size: 13px; line-height: 1.45; display: block; margin-top: 4px; font-weight: 500; }
+.acad-module-head .acad-pill { margin-left: auto; flex: 0 0 auto; }
+.acad-mod-glyph {
+  width: 46px; height: 46px; flex: 0 0 auto;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--mod-bg, #D6E8F8);
+  border: 2.5px solid var(--ink);
+  border-radius: 13px;
+  color: var(--ink);
+  font-size: 20px;
+  font-weight: 800;
+  box-shadow: 3px 3px 0px var(--ink);
+}
+.acad-mod-bar { height: 10px; background: var(--panel); border: 2px solid var(--ink); border-radius: 99px; overflow: hidden; margin: 12px 0 8px; }
+.acad-mod-bar span { display: block; height: 100%; background: var(--good); transition: width .45s ease; }
+
+.acad-lessons { display: grid; grid-template-columns: 1fr 1fr; gap: 11px; margin-top: 10px; }
+.acad-lesson {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  text-align: left;
+  background: var(--panel);
+  color: var(--ink);
+  border: 2.5px solid var(--ink);
+  border-radius: 14px;
+  padding: 12px 14px;
+  min-height: 78px;
+  box-shadow: 4px 4px 0px var(--ink);
+  transition: transform .08s ease, box-shadow .08s ease, background .12s ease;
+}
+.acad-lesson.lc0 { background: #EBF4FC; }
+.acad-lesson.lc1 { background: #EAF5EC; }
+.acad-lesson.lc2 { background: #FDF4DB; }
+.acad-lesson.lc3 { background: #F2ECFC; }
+.acad-lesson.lc4 { background: #FCECE8; }
+.acad-lesson.lc5 { background: #E8F6F5; }
+.acad-lesson:hover { filter: brightness(0.97); transform: translate(1px, 1px); box-shadow: 3px 3px 0px var(--ink); }
+.acad-lesson.done { background: var(--good-soft); }
+.acad-lesson-state {
+  width: 34px; height: 34px; flex: 0 0 auto;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: 50%;
+  background: var(--mod-bg, #D6E8F8);
+  border: 2px solid var(--ink);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 800;
+}
+.acad-lesson.done .acad-lesson-state { background: var(--good); color: #FFFFFF; }
+.acad-lesson-main { flex: 1; min-width: 0; }
+.acad-lesson-main b { display: block; font-size: 14.5px; margin-bottom: 3px; color: var(--ink); font-weight: 800; }
+.acad-lesson-main small { color: var(--muted); font-size: 12.5px; line-height: 1.45; display: block; }
+.acad-lesson-meta { display: flex; flex-direction: column; gap: 5px; align-items: flex-end; flex: 0 0 auto; }
+.acad-empty { padding: 24px; text-align: center; font-weight: 600; }
+
+/* ---------- Animated Visual Diagram Player (Colorful 2D Cartoon Comic Blocks!) ---------- */
+#academyPlayer { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow-y: auto; padding-bottom: 14px; scrollbar-width: thin; }
+.acad-player-head { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; }
+#acadTitlePill { font-weight: 800; background: var(--placard); color: #FFFFFF; border-color: var(--ink); }
+#acadNodeTip { background: var(--accent-soft); color: var(--ink); border-color: var(--ink); font-weight: 700; }
+
+#acadStage {
+  background: var(--panel2);
+  border: 3px solid var(--ink);
+  border-radius: 18px;
+  padding: 10px;
+  box-shadow: 5px 5px 0px var(--ink);
+}
+#acadSvg { display: block; width: 100%; height: auto; max-height: 52dvh; }
+
+.acad-grid-bg { stroke: rgba(26, 26, 26, 0.06); stroke-width: 1; }
+.acad-edge { fill: none; stroke: #5A626A; stroke-width: 3; stroke-dasharray: 7 6; opacity: .82; transition: stroke .22s ease, opacity .22s ease; }
+.acad-edge.active { stroke: #D96B27; stroke-width: 4.5; opacity: 1; animation: acadDash .8s linear infinite; }
+@keyframes acadDash { to { stroke-dashoffset: -26; } }
+.acad-arrowhead { fill: #5A626A; }
+.acad-arrowhead-active { fill: #D96B27; }
+.acad-lifeline { stroke: #9DA4AC; stroke-width: 2.2; stroke-dasharray: 5 6; }
+
+/* Crisp 2D cartoon cel-shaded colorful concept blocks with hard comic offset shadows! */
+.acad-node { cursor: pointer; outline: none; }
+.acad-node .acad-node-shadow { fill: #1A1A1A; }
+.acad-node .acad-node-box { stroke: #1A1A1A; stroke-width: 2.8; transition: fill .2s ease, transform .15s ease; }
+
+.acad-node.c0 .acad-node-box { fill: #BBD8F2; } /* Dusty Sky Blue */
+.acad-node.c1 .acad-node-box { fill: #BBE0C2; } /* Sage Mint Green */
+.acad-node.c2 .acad-node-box { fill: #F9DF9B; } /* Sticky-Note Gold */
+.acad-node.c3 .acad-node-box { fill: #D8CBF2; } /* Soft Lavender */
+.acad-node.c4 .acad-node-box { fill: #F6C3B8; } /* Warm Coral Peach */
+.acad-node.c5 .acad-node-box { fill: #B3E2E0; } /* Fresh Aqua Teal */
+
+.acad-node.c0.active .acad-node-box { fill: #8FB8DE; stroke-width: 3.6; }
+.acad-node.c1.active .acad-node-box { fill: #8CC999; stroke-width: 3.6; }
+.acad-node.c2.active .acad-node-box { fill: #F2C45A; stroke-width: 3.6; }
+.acad-node.c3.active .acad-node-box { fill: #B9A4E8; stroke-width: 3.6; }
+.acad-node.c4.active .acad-node-box { fill: #EC9C8B; stroke-width: 3.6; }
+.acad-node.c5.active .acad-node-box { fill: #7ECAC6; stroke-width: 3.6; }
+
+.acad-node-badge { fill: #141414; }
+.acad-node-glyph { fill: #FFFFFF; font-size: 13px; font-weight: 800; font-family: Consolas, monospace; text-anchor: middle; }
+.acad-node-label { fill: #141414; font-size: 15.5px; font-weight: 800; text-anchor: middle; }
+
+#acadPacket { fill: #F2B63C; stroke: #1A1A1A; stroke-width: 2.8; pointer-events: none; }
+#acadPacketGlow { fill: rgba(242, 182, 60, 0.35); pointer-events: none; }
+#acadPacketTag rect { fill: #141414; stroke: #1A1A1A; stroke-width: 2; }
+#acadPacketTag text { fill: #FFFFFF; font-size: 11.5px; font-weight: 800; font-family: Consolas, monospace; text-anchor: middle; }
+
+.acad-caption-bar {
+  margin-top: 12px;
+  background: var(--panel);
+  border: 2.5px solid var(--ink);
+  border-radius: 16px;
+  padding: 13px 16px;
+  box-shadow: 4px 4px 0px var(--ink);
+}
+.acad-caption-top { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.acad-progress { flex: 1; height: 9px; background: var(--panel2); border: 2px solid var(--ink); border-radius: 99px; overflow: hidden; }
+#acadProgressFill { display: block; height: 100%; width: 0; background: var(--accent); transition: width .4s ease; }
+#acadCaption { font-size: 16px; line-height: 1.58; color: var(--ink); font-weight: 600; min-height: 46px; }
+.acad-dots { display: flex; gap: 8px; justify-content: center; margin-top: 9px; }
+.acad-dot { width: 13px; height: 13px; border-radius: 50%; border: 2px solid var(--ink); background: var(--panel2); padding: 0; }
+.acad-dot.done { background: var(--good); }
+.acad-dot.on { background: var(--accent); transform: scale(1.22); }
+.acad-controls { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-top: 12px; }
+
+#acadNotes { margin-top: 12px; background: var(--panel); border: 2.5px solid var(--ink); border-radius: 14px; padding: 11px 16px; box-shadow: 4px 4px 0px var(--ink); }
+#acadNotes summary { cursor: pointer; color: var(--ink); font-weight: 800; font-size: 14px; }
+#acadNotes p { color: var(--muted); line-height: 1.65; font-size: 14px; margin-top: 8px; }
+#acadNotes pre { background: #1E2028; border: 2px solid var(--ink); border-radius: 10px; padding: 11px 13px; margin-top: 10px; font-family: Consolas, monospace; font-size: 12.5px; color: #E2F2DB; overflow-x: auto; white-space: pre-wrap; }
+.acad-ref-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.acad-ref-link {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 6px 13px; border-radius: 9999px;
+  background: var(--brand-blue-soft); border: 2px solid var(--ink);
+  color: var(--ink); font-size: 12.5px; font-weight: 700; text-decoration: none;
+  box-shadow: 2px 2px 0px var(--ink);
+}
+.acad-ref-link:hover { background: var(--brand-blue); }
+
+.acad-quiz-card { margin-top: 12px; background: var(--panel); border: 3px solid var(--ink); border-radius: 16px; padding: 16px; animation: sheetin .18s ease; box-shadow: 5px 5px 0px var(--ink); }
+.acad-quiz-card h4 { font-size: 16px; font-weight: 800; line-height: 1.48; margin-bottom: 10px; color: var(--ink); }
+.acad-complete { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 13px; align-items: center; }
+.see-animated { margin-top: 10px; }
+
+/* ---------- Interactive DSA Visual Sandbox (Colorful Comic Blocks) ---------- */
+.sandbox-box { background: var(--panel); border: 2.5px solid var(--ink); border-radius: 14px; padding: 10px; margin-top: 10px; box-shadow: 4px 4px 0px var(--ink); }
+.sandbox-svg { display: block; width: 100%; height: auto; max-height: 250px; }
+.sandbox-bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 12px; }
+.sandbox-bar .gloss-input { max-width: 240px; margin: 0; padding: 8px 14px; font-size: 13px; }
+.sandbox-log { margin-top: 10px; font-size: 13.5px; font-weight: 600; color: var(--ink); background: var(--accent-soft); border: 2px solid var(--ink); border-radius: 12px; padding: 9px 13px; line-height: 1.45; box-shadow: 3px 3px 0px var(--ink); }
+.sandbox-log b { color: var(--ink); }
+
+/* ---------- Free Resources & Glossary ---------- */
+.free-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 11px; margin-top: 10px; }
+.free-card { background: var(--panel); border: 2.5px solid var(--ink); border-radius: 14px; padding: 13px; box-shadow: 3px 3px 0px var(--ink); }
+.free-card h5 { display: inline-block; background: var(--placard); color: #FFFFFF; border-radius: 8px; padding: 3px 9px; font-size: 11px; font-weight: 800; letter-spacing: .6px; margin-bottom: 8px; text-transform: uppercase; }
+.free-item { display: flex; justify-content: space-between; gap: 10px; align-items: center; padding: 8px 10px; margin: 6px 0; border-radius: 10px; background: var(--panel2); border: 2px solid var(--ink); color: var(--ink); text-decoration: none; font-size: 13px; font-weight: 600; transition: background .12s ease; }
+.free-item:hover { background: var(--brand-blue-soft); }
+.free-item small { display: block; color: var(--muted); font-size: 11.5px; font-weight: 500; margin-top: 2px; }
+.free-item span { color: var(--ink); font-weight: 900; flex: 0 0 auto; }
+
+.gloss-row { border-bottom: 1.5px dashed var(--line-soft); }
+.gloss-term { display: block; width: 100%; text-align: left; background: none; border: 0; color: var(--ink); font-size: 14px; font-weight: 800; padding: 9px 4px; min-height: 38px; }
+.gloss-def { padding: 2px 4px 10px; font-size: 13.5px; line-height: 1.55; color: var(--muted); }
+
+/* ---------- Profile Academy Mini-Bars ---------- */
+.prof-academy-row { display: flex; align-items: center; gap: 9px; margin: 7px 0; font-size: 12.5px; }
+.prof-academy-row span:first-child { flex: 0 0 156px; color: var(--muted); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.prof-academy-bar { flex: 1; height: 9px; background: var(--panel); border: 1.5px solid var(--ink); border-radius: 99px; overflow: hidden; }
+.prof-academy-bar i { display: block; height: 100%; background: var(--good); }
+.prof-academy-row b { font-size: 12px; min-width: 44px; text-align: right; color: var(--ink); }
+
+@media (max-width: 760px) {
+  .acad-lessons, .free-grid { grid-template-columns: 1fr; }
+  #acadSvg { max-height: 44dvh; }
+  #acadCaption { font-size: 14.5px; min-height: 44px; }
+  .acad-lesson-meta { display: none; }
+  .acad-hero h3 { font-size: 17px; }
+  .prof-academy-row span:first-child { flex-basis: 116px; }
+}

@@ -1,138 +1,78 @@
 import { test, expect } from '@playwright/test';
 
-async function startWorkday(page) {
-  await page.getByRole('button', { name: 'Start workday', exact: true }).click();
-  await page.getByRole('button', { name: /Start Day 1/ }).click();
-}
-
 test.beforeEach(async ({ page }) => {
-  await page.clock.install();
   await page.goto('/');
 });
 
-test('office floor renders without errors and all 8 workspaces load cleanly', async ({ page }) => {
+test('start screen allows choosing Tim or Dale and launches the expressive sitcom office without errors', async ({ page }) => {
   const errors = [];
-  page.on('pageerror', error => errors.push(error.message));
+  page.on('pageerror', err => errors.push(err.message));
 
-  await expect(page.getByRole('heading', { name: 'Ship with judgment.' })).toBeVisible();
-  await expect(page.locator('.walkable-map')).toBeVisible();
-  await expect(page.locator('#player-avatar')).toBeVisible();
+  await expect(page.locator('.logo')).toContainText('SOMEHOW');
+  await page.locator('[data-persona="dale"]').click();
+  await expect(page.locator('[data-persona="dale"]')).toHaveClass(/selected/);
 
-  for (const label of ['Sprint Board', 'Code & CLI', 'Trade-Off Lab', 'Station Hub', 'SDE Academy', 'Shadow Mode', 'Profile', 'Office Floor']) {
-    await page.locator('.game-dock button', { hasText: label }).click();
-    await expect(page.locator('h1').first()).toBeVisible();
-  }
+  await page.getByRole('button', { name: 'Start Shift', exact: true }).click();
+  await expect(page.locator('#startScreen')).toHaveClass(/hidden/);
+  await expect(page.locator('#office')).toBeVisible();
+  await expect(page.locator('#pillLevel')).toContainText('SDET');
   expect(errors).toEqual([]);
 });
 
-test('sprint board ticket can be decided, shipped to Done, and restored from save', async ({ page }) => {
-  await startWorkday(page);
-  await page.locator('.game-dock button', { hasText: 'Sprint Board' }).click();
+test('Visual Learning Guide opens with 58 animated diagrams, moving packets, DSA Sandbox, Free Resources & 80-term Glossary', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', err => errors.push(err.message));
 
-  // Pick option 2 (best option for QA-101 "The 3 AM Flake")
-  await page.locator('.choice-btn').nth(1).click();
-  await expect(page.getByRole('dialog')).toContainText('Strong engineering call');
-  await page.getByRole('button', { name: /Continue/ }).click();
+  await page.getByRole('button', { name: 'Open Visual Guide', exact: true }).click();
+  await expect(page.locator('#academy')).not.toHaveClass(/hidden/);
+  await expect(page.locator('#acadProgressPill')).toContainText('58 lessons');
 
-  // Ship from In Review -> Done
-  await page.getByRole('button', { name: /Approve & Ship to Done/ }).click();
-  await expect(page.locator('.career-top')).toContainText('23 XP');
-  await expect(page.locator('[data-stat="concepts"]')).toHaveText('1');
+  await page.locator('.acad-lesson[data-acad-open="dsa-arrays"]').click();
+  await expect(page.locator('#acadSvg')).toBeVisible();
+  await expect(page.locator('#acadTitlePill')).toHaveText('Arrays & Contiguous Memory');
 
-  // Reload preserves career and pauses workday safely
-  await page.reload();
-  await expect(page.locator('.career-top')).toContainText('23 XP');
-  await expect(page.getByText('Workday paused', { exact: false })).toBeVisible();
+  for (let i = 0; i < 5; i++) await page.locator('#acadNextBtn').click();
+  await expect(page.locator('#acadQuiz')).not.toHaveClass(/hidden/);
+  await page.locator('[data-aq="1"]').click();
+  await expect(page.locator('#acadQuizFb')).toContainText('Correct! +5 XP');
+  await expect(page.locator('#pXpText')).toContainText('10 XP');
+
+  await page.locator('#acadHomeBtn').click();
+  await page.locator('[data-sb-kind="heap"]').click();
+  await page.locator('#sbInput').fill('3');
+  await page.locator('[data-sb-op="push"]').click();
+  await expect(page.locator('.sandbox-log')).toContainText('Minimum at root = 3');
+
+  await page.locator('#glossSearch').fill('Bloom Filter');
+  await expect(page.locator('.gloss-term')).toContainText('Bloom Filter');
+  expect(errors).toEqual([]);
 });
 
-test('drag shortcut from Backlog to Done explains workflow', async ({ page }) => {
-  await startWorkday(page);
-  await page.locator('.game-dock button', { hasText: 'Sprint Board' }).click();
+test('drawer, Profile persona switch, and WorkOS laptop ticket flow work cleanly', async ({ page }) => {
+  await page.getByRole('button', { name: 'Start Shift', exact: true }).click();
 
-  const backlogCard = page.locator('[data-stage="Backlog"] [data-ticket]').first();
-  await backlogCard.dragTo(page.locator('[data-stage="Done"]'));
-  await expect(page.getByRole('dialog')).toContainText('Follow the engineering workflow');
-  await page.getByRole('button', { name: /Continue/ }).click();
+  await page.locator('#burger').click();
+  await page.locator('[data-nav="profile"]').click();
+  await page.locator('#profPickDale').click();
+  await expect(page.locator('#profRole')).toContainText('Dale');
+  await page.locator('[data-close="profilePanel"]').click();
+
+  await page.keyboard.press('e');
+  await expect(page.locator('#laptop')).not.toHaveClass(/hidden/);
+  await page.locator('[data-tk="0"]').click();
+  await page.locator('[data-ch="1"]').click();
+  await expect(page.locator('#tkFb')).toContainText('What you learned');
+  await expect(page.locator('[data-see-lesson]')).toBeVisible();
 });
 
-test('Code & CLI Lab runs simulated terminal commands and PR code reviews', async ({ page }) => {
-  await startWorkday(page);
-  await page.locator('.game-dock button', { hasText: 'Code & CLI' }).click();
-
-  await page.locator('#cli-input').fill('npm test');
-  await page.getByRole('button', { name: 'Run', exact: true }).click();
-  await expect(page.locator('#terminal-scroll')).toContainText('Running 214 tests');
-
-  // Solve first PR code review snippet (N+1 Database Loop -> option 2)
-  await page.locator('[data-code-pick="code-1"][data-choice="1"]').click();
-  await expect(page.getByRole('dialog')).toContainText('Sharp code review');
-  await page.getByRole('button', { name: /Continue/ }).click();
-  await expect(page.locator('.career-top')).toContainText('17 XP');
-});
-
-test('Trade-Off Lab timed drill awards XP and shows debrief', async ({ page }) => {
-  await startWorkday(page);
-  await page.locator('.game-dock button', { hasText: 'Trade-Off Lab' }).click();
-
-  await page.getByRole('button', { name: /Start 25s round/ }).click();
-  await page.locator('.choice-btn').first().click();
-  await expect(page.getByRole('dialog')).toContainText('Sharp call! +15 XP');
-  await page.getByRole('button', { name: /Continue/ }).click();
-  await expect(page.locator('.career-top')).toContainText('15 XP');
-});
-
-test('SDE Academy Concept Atlas, Interactive DSA Sandbox, Free Resources, Glossary, Shadow Mode & Live Mentor work smoothly', async ({ page }) => {
-  await page.locator('.game-dock button', { hasText: 'SDE Academy' }).click();
-  await expect(page.getByText('ALL-IN-ONE VISUAL SDE CONCEPT ATLAS')).toBeVisible();
-  await expect(page.locator('.concept-svg')).toBeVisible();
-
-  // Filter Concept Atlas by AI / LLMs and mark a concept studied (+5 XP)
-  await page.locator('[data-atlas-domain="ai"]').click();
-  await page.locator('[data-atlas-id="ai-rag"]').click();
-  await expect(page.locator('.atlas-detail-panel h2')).toContainText('RAG, Hybrid Search');
-  await page.locator('[data-atlas-study="ai-rag"]').click();
-  await expect(page.locator('.career-top')).toContainText('5 XP');
-
-  // Test Live Interactive DSA Visual Sandbox
-  await page.locator('[data-academy-tab="sandbox"]').click();
-  await page.locator('[data-dsa-kind="heap"]').click();
-  await page.locator('#dsa-input').fill('3');
-  await page.locator('[data-dsa-op="push"]').click();
-  await expect(page.locator('.sandbox-stage-panel')).toContainText('Current minimum at root = 3');
-
-  // Test Free Resources tab
-  await page.locator('[data-academy-tab="resources"]').click();
-  await expect(page.getByText('100% FREE SDE MARKET REFERENCE LIBRARY')).toBeVisible();
-
-  // Test 80-term Glossary search
-  await page.locator('[data-academy-tab="glossary"]').click();
-  await page.locator('#glossary-search').fill('Strangler');
-  await expect(page.locator('.glossary-card')).toHaveCount(1);
-  await expect(page.locator('.glossary-card')).toContainText('Strangler fig pattern');
-
-  await page.locator('.game-dock button', { hasText: 'Shadow Mode' }).click();
-  await expect(page.getByText('MENTOR THOUGHT BUBBLE', { exact: true })).toBeVisible();
-
-  await page.getByRole('button', { name: /Open Live SDE Mentor/ }).click();
-  await page.locator('.assistant-chip', { hasText: 'How do I get promoted?' }).click();
-  await expect(page.locator('#assistant-scroll')).toContainText('95 more XP');
-});
-
-test('corrupt saved career warns visibly and does not overwrite storage', async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem('sde-arena.career.v5', '{broken-json'));
-  await page.reload();
-  await expect(page.getByRole('alert')).toContainText('could not be loaded');
-  await startWorkday(page);
-  expect(await page.evaluate(() => localStorage.getItem('sde-arena.career.v5'))).toBe('{broken-json');
-});
-
-test('mobile viewport renders cleanly with zero horizontal overflow across all 8 views', async ({ page }) => {
+test('mobile viewport renders cleanly without horizontal overflow', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  for (const label of ['Office Floor', 'Sprint Board', 'Code & CLI', 'Trade-Off Lab', 'Station Hub', 'SDE Academy', 'Shadow Mode', 'Profile']) {
-    const btn = page.locator('.game-dock button', { hasText: label });
-    await btn.scrollIntoViewIfNeeded();
-    await btn.click();
-    const widths = await page.evaluate(() => ({ content: document.documentElement.scrollWidth, viewport: innerWidth }));
-    expect(widths.content, `horizontal overflow in ${label}`).toBeLessThanOrEqual(widths.viewport);
-  }
+  await page.getByRole('button', { name: 'Start Shift', exact: true }).click();
+  const officeOverflow = await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
+  expect(officeOverflow).toBe(true);
+
+  await page.locator('#pillAcademy').click();
+  await expect(page.locator('#academyHome')).toBeVisible();
+  const guideOverflow = await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
+  expect(guideOverflow).toBe(true);
 });

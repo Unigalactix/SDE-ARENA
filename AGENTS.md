@@ -287,3 +287,114 @@ any earlier v5 naming in chat/commits refers to this same release.
   references in index.html/arena6.css/arena6.js (historical mentions in this
   file remain); local HTTP serve returns 200 for /, arena6.css, arena6.js.
   Visual layout verified by code, not by a browser screenshot.
+
+## Decisions (2026-12-10, v7 — "Somehow We Manage" · Modular Structure, Soft Studio Theme, Expressive Cast & 58 Visual Lessons)
+
+Rajesh's direction: expand visual learning concepts from fundamentals to
+professional with graphical moving arrows & packets, keep our own soft
+dark-slate & warm-paper theme identically across both Office and Academy
+(less vibrant, human-crafted, NOT Triage-ARENA teal and NOT AI slop), make
+employees more human and expressive with a workplace-comedy office feel,
+fix and document the folder structure in `AGENTS.md`, and rename the repo
+and app to **"Somehow We Manage"** (without using "The Office" branding),
+committed & pushed as `Unigalactix`.
+
+- **Name & Repo:** Renamed from `SDE-ARENA` to **`Somehow-We-Manage`**
+  (UI title: **Somehow We Manage**; live URL:
+  `https://unigalactix.github.io/Somehow-We-Manage/`). Zero copyrighted TV
+  show names, likenesses, art, or text are used — all workplace-comedy
+  characters, dialogue, diagrams, and assets remain 100% original.
+- **Standing Folder Structure (required for all future changes):**
+  ```
+  index.html                 # Clean shell loading styles/* and src/main.js
+  assets/
+    favicon.svg              # Vector icon matching soft slate/ochre palette
+  styles/
+    theme.css                # Single source of truth for palette tokens & base controls
+    office.css               # Office stage, HUD pills, persona picker, drawer, laptop & modals
+    academy.css              # Visual Learning Guide, animated diagrams, DSA sandbox & free refs
+  src/
+    main.js                  # App entry point, input, 60fps loop, HUD & event wiring
+    core/
+      state.js               # Save/load (sde-arena-save-v2 preserved), XP, badges, persona
+      sfx.js                 # Gentle optional WebAudio feedback
+    data/
+      office-data.js         # Career ladder, 36 tickets, SOPs, events, sitcom cast, offices, props
+      curriculum.js          # 58 animated diagram lessons (17 modules), 80-term glossary, 24 free refs
+    features/
+      characters.js          # Expressive human-proportioned Canvas characters (blinking, glasses, mugs, expressions)
+      office-canvas.js       # 60fps walkable studio office, Reception desk, BFS pathfinding & daylight
+      academy.js             # Animated SVG diagram player (7 templates, moving arrows + labeled packets)
+      dsa-sandbox.js         # Interactive live SVG DSA Visualizer (Array, Stack, Queue, HashMap, BST, Min-Heap)
+  tools/serve.mjs            # Zero-dependency local static dev server
+  tests/
+    engine.test.mjs          # Node built-in unit tests (content, state, sandbox, pathfinding)
+    browser/game.spec.js     # Playwright E2E regression tests using local Microsoft Edge (channel: 'msedge')
+  ```
+  Legacy monolithic `arena6.*` and flat `src/*.js` duplicates were removed.
+  Never add new monolithic root JS/CSS files — place new data in `src/data/`,
+  pure logic in `src/core/`, UI/renderers in `src/features/`, and tokens/styles
+  in `styles/`.
+- **Design System (Light-Theme 2D Cartoon Casual-Game Paper-Office Aesthetic):**
+  - Both the Office Home and the Visual Learning Guide MUST share the exact
+    same **light-theme 2D cartoon casual-game paper-office palette** defined
+    in `styles/theme.css`: sage-green walls (`#8B9A7B`), warm wood-brown desks
+    (`#6E4730`), slate grays (`#5A626A`), soft paper off-whites (`#F4F1EA`),
+    and dusty blue accents (`#8FB8DE`), contrasted against crisp charcoal/black
+    (`#1A1A1A`) outlines.
+  - **Borders & Comic Shadows:** Apply solid `2px`–`3px` `#1A1A1A` outlines to
+    cards, pills, buttons, inputs, and containers with hard offset shadows
+    (`4px 4px 0px #1A1A1A`) — no blurry soft drop shadows.
+  - **Header & Signage:** Style primary titles, room labels, and module headers
+    like corporate office door signs/placards (`#141414` rounded rectangles
+    with bold white geometric sans-serif labels).
+  - **Interactive Elements:** Pill-shaped (`9999px`) buttons and search inputs
+    with bold dark borders, high-contrast labels, and snappy press-down hover
+    states.
+  - **Colorful Visual Concept Blocks:** Animated diagram nodes (`c0`–`c5`),
+    Guide Home lesson cards (`lc0`–`lc5`), and DSA Sandbox cells use cheerful
+    cel-shaded light pastel fills (sky blue `#BBD8F2`, sage mint `#BBE0C2`,
+    sticky-note gold `#F9DF9B`, soft lavender `#D8CBF2`, coral peach `#F6C3B8`,
+    fresh aqua `#B3E2E0`) paired with `#1A1A1A` ink outlines and comic offset
+    shadows for instant visual hierarchy in light theme.
+- **2D Vector Cartoon Workplace-Comedy Cast (`src/features/characters.js`):**
+  - Playable persona choice on Start Screen & Profile: **Tim** (laid-back
+    prankster dev, shaggy hair, dusty-blue shirt & tie) or **Dale** (SOP &
+    uptime enforcer, wire-frame glasses, mustard shirt & tie). Persisted in
+    `S.persona`.
+  - Interactive cast: **Penny** at the **Reception Desk** station, **Mitch** in
+    his glass-walled **Manager's Office** (with coffee mug), plus **Renee** (QA
+    Lead), **Kev** (Backend), **Omar** (Staff Architect), and **Terry**
+    (Security & Compliance).
+  - Rendered as flat cel-shaded 2D vector cartoon characters with thick
+    `#1A1A1A` ink outlines, semi-caricatured slightly oversized heads, white
+    cartoon eyes with blinking, distinct nose shapes, expressive eyebrows &
+    mouths (`smile`, `smirk`, `focused`, `surprised` during live Sevs), lively
+    walking/typing/waving animations, and sage-green (`#8B9A7B`) waist-up
+    UI portraits.
+- **Multi-Room Daytime 2D Office (`src/features/office-canvas.js`):**
+  - Bright daytime corporate office interior featuring sage-green walls
+    (`#8B9A7B`), Venetian window blinds, framed wall certificates, slate-gray
+    filing cabinets (`#5A626A`), warm wood desks (`#6E4730`) with monitors &
+    swivel chairs, glass Manager's Office, Conference Room + whiteboard,
+    Reception Lobby, Server Room, Break Nook (steaming coffee & bubbling water
+    cooler), `#141414` room placards, BFS obstacle pathfinding, and frequent
+    lively coworker trips.
+- **Expanded Animated Visual Learning Guide (`58 lessons · 17 modules · 7 templates`):**
+  - Preserved all 39 v6 lessons and added 19 new animated lessons across 3 new
+    foundational-to-professional modules: **Data Structures & Algorithms** (8),
+    **Data Modeling & SQL** (6), and **Networking, Protocols & Security** (5).
+  - Added two new graphical SVG diagram templates (`memory` with curved
+    address-jump arcs and `tree` for hierarchical binary/B+ trees) alongside
+    `pipeline`, `loop`, `hub`, `stack`, and `sequence` — with animated moving
+    directional arrows, traveling glowing packets + inline packet tags, reading
+    notes, code/SQL snippets, and 100% free references per lesson.
+  - Embedded the **Interactive DSA Visual Sandbox** (6 live structures),
+    **100% Free SDE Reference Library** (24 zero-paywall resources), and
+    expanded **80-term searchable Glossary** right on Guide Home.
+- **Persistence:** Keeps save key `sde-arena-save-v2` (non-destructive upgrade;
+  adds `persona` & `usedReception` with defaults so existing careers survive).
+- **Verification (v7):** 5/5 Node unit tests (`npm test`) and 4/4 Playwright
+  Microsoft Edge E2E tests (`npm run test:browser`), plus visual screenshot
+  inspection of Start Screen, Expressive Office, Visual Guide Home, and
+  Animated Diagram Player.
