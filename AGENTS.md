@@ -262,3 +262,43 @@ professional" (and commit/push as `Unigalactix`).
   Microsoft Edge (`channel: 'msedge'`) E2E tests (`npm run test:browser`),
   covering desktop and mobile (`390×844`) zero-overflow rendering plus visual
   screenshot inspection.
+
+## Decisions (2026-12-10, v6 — All-in-One Visual Concept Atlas & DSA Sandbox)
+
+Rajesh's direction: "Update this repo with Data Structure concepts with
+graphical visual explantions, system design concepts, data modeling concepts,
+SQL, Devops, AI concepts, Protocol concepts (Reference make everything free
+though) etc etc everything needed for Today's market for SDE. Make this a all
+in one place to learn all software concepts. and in the end commit and pus as
+Unigalactix."
+
+- **All-in-One Visual SDE Concept Atlas (`src/atlas.js` + `src/visuals.js`):**
+  Added 37 inline-SVG graphical visual concept deep dives across 8 modern SDE
+  market domains — Data Structures & Algorithms (8), System Design (6), Data
+  Modeling & Storage Engines (4), SQL & Databases (4), Networking & Protocols
+  (4), DevOps, Cloud & Kubernetes (4), Modern AI, LLMs & Agents (4), and
+  Security, Concurrency & Clean Architecture (3). Every card pairs a bespoke
+  SVG diagram with a plain-English analogy, complexity/trade-off facts, a
+  production code/SQL/YAML snippet, interviewer rubric, and 100% free
+  curated reference links (zero paywalls).
+- **Interactive DSA Visual Sandbox (`src/visuals.js`):** Added a real-time SVG
+  playground inside SDE Academy supporting live operations (`Insert/Push`,
+  `Pop/Dequeue/Extract-Min`, `Search/Get`, `Reset`) on 6 core structures:
+  Dynamic Array, Stack (LIFO), Queue (FIFO), Hash Map (Chaining), Binary Search
+  Tree, and Min-Heap (synchronized tree + backing array view).
+- **Expanded Curriculum, Rewards & Free Resources:**
+  - Upgraded **SDE Academy** to 8 tabs with **Concept Atlas** as the default
+    landing tab, plus **DSA Sandbox** and **Free Resources** (24 curated zero-cost
+    books, interactive labs, official docs, and open courses across 6 tracks).
+  - Expanded **Glossary** from 40 to 80 terms and **Certification Quizzes**
+    from 12 to 20 covering all modern SDE market topics.
+  - Added `+5 XP` once per studied Concept Atlas guide (`atlas-study`, persisted
+    in `game.academy.atlasStudied`, backward-compatible with v5 saves) and the
+    10th badge (**Atlas Explorer** at 8 studied visual concepts).
+  - Enhanced CLI (`atlas <topic>`) and **Live SDE Mentor** to deep-link
+    directly to matching Concept Atlas visual diagrams and the DSA Sandbox.
+- **Verification (v6):** 11/11 Node unit tests (`npm test`) and 8/8 Playwright
+  Microsoft Edge (`channel: 'msedge'`) E2E tests (`npm run test:browser`),
+  plus visual screenshot verification of Concept Atlas (DSA & AI/RAG), DSA
+  Sandbox (Min-Heap), and Free Resources. Pushed to both `main` and `gh-pages`
+  as `Unigalactix`.

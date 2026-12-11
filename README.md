@@ -6,6 +6,23 @@ An original, static software-engineering career simulator inspired by the gamepl
 
 **Play it live:** https://unigalactix.github.io/SDE-ARENA/
 
+## What's new in v6 — All-in-One Visual Software Engineering Concept Atlas
+
+SDE ARENA is now a complete, 100% free, zero-paywall learning hub covering every core concept needed for today's SDE market:
+
+- **37 Graphical Visual Concept Guides (`Concept Atlas`):** Original inline-SVG diagrams, plain-English analogies, complexity/trade-off tables, production code/SQL/YAML snippets, interview talking points, and `+5 XP` mastery tracking across **8 core domains**:
+  1. **Data Structures & Algorithms (8):** Dynamic Arrays, Linked Lists, Stacks/Queues/Monotonic Deques, Hash Maps, BST & B+ Trees, Heaps/Priority Queues, Graphs/Dijkstra/Topo Sort, Tries & Bloom Filters.
+  2. **System Design & Distributed Systems (6):** Load Balancing/CDN/Consistent Hashing, Caching & Stampede Mitigation, Sharding/Replication/CAP & PACELC, Kafka/Outbox Event-Driven Systems, Rate Limiting & Circuit Breakers, Microservices/API Gateway/Sagas.
+  3. **Data Modeling & Storage Engines (4):** 3NF Relational ERDs, OLAP Star vs Snowflake Schema & SCD Type 2, NoSQL Access-Pattern Modeling, B+ Tree vs LSM-Tree + WAL.
+  4. **SQL & Databases (4):** Visual SQL Joins & Execution Order, Window Functions & CTEs, Composite Indexes & `EXPLAIN ANALYZE`, ACID/MVCC Isolation Levels.
+  5. **Networking & Protocols (4):** TCP 3-Way Handshake & TLS 1.3, DNS & HTTP/1.1 → HTTP/2 → HTTP/3 (QUIC), REST vs GraphQL vs gRPC vs WebSockets/SSE, OAuth 2.0 (PKCE) + OIDC + JWT + mTLS.
+  6. **DevOps, Cloud & Kubernetes (4):** CI/CD & Canary/Blue-Green Delivery, Kubernetes Control Plane & Probes, IaC (Terraform/Bicep) & GitOps, OpenTelemetry Observability & SLO Burn Rates.
+  7. **Modern AI, LLMs & Agent Engineering (4):** Transformers & Self-Attention, Hybrid RAG & Vector DBs with ACL Security, AI Agents / Tool Calling / MCP, LLM Evals, LoRA/DPO & KV Cache Optimization.
+  8. **Security, Concurrency & Craft (3):** OWASP Top 10 & Zero Trust (IDOR/SQLi/XSS/SSRF), Async Event Loops vs Threads/Locks, Hexagonal Clean Architecture & SOLID Patterns.
+- **Interactive DSA Visual Sandbox (`LIVE`):** Hands-on SVG playground inside SDE Academy to insert, pop, dequeue, search, and step through **Dynamic Arrays, Stacks, Queues, Hash Maps (Chaining), Binary Search Trees, and Min-Heaps** in real time.
+- **100% Free Resource Library (24 curated links):** Zero-paywall directory linking directly to VisuAlgo, NeetCode Roadmap, MIT OCW, System Design Primer, Google SRE Book, Use The Index Luke, PostgreSQL Docs, High Performance Browser Networking, Kubernetes Docs, OWASP, PortSwigger Academy, Hugging Face Free LLM/Agent Courses, MCP Docs, and roadmap.sh.
+- **Expanded Assessment & Search:** **20 Certification Quizzes** (`+10 XP` each), **80-term searchable Glossary**, **10 Career Badges** (including *Atlas Explorer*), CLI `atlas <topic>` lookup, and **Live SDE Mentor** deep links straight into visual diagrams.
+
 ## What's in v5 — Triage-ARENA gameplay & professional upgrade
 
 - **Full-screen walkable isometric office (`100vw × 100dvh`):** Vector SVG isometric engineering office that upgrades visually across all 6 career levels (QA Lab → Principal Executive Office), with animated human avatars (`YOU`, `Priya`, `Marco`, `Ana`), WASD/Arrow + click-to-walk movement, `E` to interact, collapsible Mission & Sprint Queue drawer, and native Fullscreen (`F`).
@@ -55,10 +72,11 @@ npm run test:browser
 ## Project layout
 
 - `index.html` & `styles.css`: Responsive full-screen command-center & workstation UI with reduced-motion support.
-- `src/content.js`: Career ladder, 36 tickets, 6-layer stack, 15 lessons, 12 quizzes, 40 glossary terms, 8 events, code reviews, Trade-Off cards, SOPs, and badges.
-- `src/engine.js`: Pure simulation engine, Sprint Board lifecycle, CLI, Trade-Off Lab, promotions, and save validation/migration.
+- `src/atlas.js` & `src/visuals.js`: 37 graphical inline-SVG concept guides across 8 SDE market domains, 24 curated 100% free resources, and the 6-structure Interactive DSA Visual Sandbox.
+- `src/content.js`: Career ladder, 36 tickets, 6-layer stack, 15 lessons, 20 quizzes, 80 glossary terms, 8 events, code reviews, Trade-Off cards, SOPs, and 10 badges.
+- `src/engine.js`: Pure simulation engine, Sprint Board lifecycle, CLI (`atlas`, `explain`, `npm test`, `git bisect`, `explain query`), Trade-Off Lab, promotions, and save validation/migration.
 - `src/office.js`: Interactive isometric SVG engineering office and animated avatars.
-- `src/academy.js`, `src/onboarding.js`, `src/assistant.js`, `src/sfx.js`, `src/app.js`: Academy, Onboarding & Shadow Mode, Live SDE Mentor, WebAudio SFX, and application orchestration.
+- `src/academy.js`, `src/onboarding.js`, `src/assistant.js`, `src/sfx.js`, `src/app.js`: 8-tab Academy & Concept Atlas, Onboarding & Shadow Mode, Live SDE Mentor, WebAudio SFX, and application orchestration.
 - `tests/`: Unit (`engine.test.mjs`) and Microsoft Edge E2E (`browser/game.spec.js`) test suites.
 
 ## Credits

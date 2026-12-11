@@ -81,10 +81,30 @@ test('Trade-Off Lab timed drill awards XP and shows debrief', async ({ page }) =
   await expect(page.locator('.career-top')).toContainText('15 XP');
 });
 
-test('SDE Academy tabs, glossary search, Shadow Mode, and Live SDE Mentor work smoothly', async ({ page }) => {
+test('SDE Academy Concept Atlas, Interactive DSA Sandbox, Free Resources, Glossary, Shadow Mode & Live Mentor work smoothly', async ({ page }) => {
   await page.locator('.game-dock button', { hasText: 'SDE Academy' }).click();
-  await expect(page.getByText('SDET TO PRINCIPAL · 6-LAYER ENGINEERING STACK')).toBeVisible();
+  await expect(page.getByText('ALL-IN-ONE VISUAL SDE CONCEPT ATLAS')).toBeVisible();
+  await expect(page.locator('.concept-svg')).toBeVisible();
 
+  // Filter Concept Atlas by AI / LLMs and mark a concept studied (+5 XP)
+  await page.locator('[data-atlas-domain="ai"]').click();
+  await page.locator('[data-atlas-id="ai-rag"]').click();
+  await expect(page.locator('.atlas-detail-panel h2')).toContainText('RAG, Hybrid Search');
+  await page.locator('[data-atlas-study="ai-rag"]').click();
+  await expect(page.locator('.career-top')).toContainText('5 XP');
+
+  // Test Live Interactive DSA Visual Sandbox
+  await page.locator('[data-academy-tab="sandbox"]').click();
+  await page.locator('[data-dsa-kind="heap"]').click();
+  await page.locator('#dsa-input').fill('3');
+  await page.locator('[data-dsa-op="push"]').click();
+  await expect(page.locator('.sandbox-stage-panel')).toContainText('Current minimum at root = 3');
+
+  // Test Free Resources tab
+  await page.locator('[data-academy-tab="resources"]').click();
+  await expect(page.getByText('100% FREE SDE MARKET REFERENCE LIBRARY')).toBeVisible();
+
+  // Test 80-term Glossary search
   await page.locator('[data-academy-tab="glossary"]').click();
   await page.locator('#glossary-search').fill('Strangler');
   await expect(page.locator('.glossary-card')).toHaveCount(1);
@@ -95,7 +115,7 @@ test('SDE Academy tabs, glossary search, Shadow Mode, and Live SDE Mentor work s
 
   await page.getByRole('button', { name: /Open Live SDE Mentor/ }).click();
   await page.locator('.assistant-chip', { hasText: 'How do I get promoted?' }).click();
-  await expect(page.locator('#assistant-scroll')).toContainText('100 more XP');
+  await expect(page.locator('#assistant-scroll')).toContainText('95 more XP');
 });
 
 test('corrupt saved career warns visibly and does not overwrite storage', async ({ page }) => {
