@@ -1139,12 +1139,12 @@ function renderStaffDirectory() {
     ...npcs.map((n, idx) => ({ kind: 'npc', idx, id: n.id, style: n, name: n.name, role: n.role.split('·')[0].trim() })),
   ];
   grid.innerHTML = entries.map((e, i) => `<button type="button" class="staff-card${e.kind === 'persona' && S.persona === e.id ? ' you' : ''}" data-sdir="${i}">
-    <canvas width="56" height="60" id="sdirCv${i}"></canvas>
+    <canvas width="64" height="80" id="sdirCv${i}"></canvas>
     <b>${esc(e.name)}</b>
     <small>${esc(e.role)}</small>
   </button>`).join('');
   entries.forEach((e, i) => {
-    drawPortrait($(`sdirCv${i}`), e.style);
+    drawPortrait($(`sdirCv${i}`), e.style, { fullBody: true });
   });
   grid.querySelectorAll('[data-sdir]').forEach(b => {
     b.onclick = () => {

@@ -137,7 +137,7 @@ test('Character Storylines, Desktop Staff Directory, Spot-the-Bug Code Challenge
 
   await page.getByRole('button', { name: 'Start Shift', exact: true }).click();
   await expect(page.locator('#staffDir')).toBeVisible();
-  await expect(page.locator('#staffDirGrid .staff-card')).toHaveCount(8);
+  await expect(page.locator('#staffDirGrid .staff-card')).toHaveCount(12);
 
   await page.locator('#burger').click();
   await page.locator('[data-nav="quests"]').click();

@@ -125,22 +125,30 @@ export function drawHumanCharacter(ctx, x, y, style, opts = {}) {
     roundRect(ctx, -1.6, -1, 3.2, 3.1, 0.6, '#E8C066', INK, 0.9);
   }
 
-  // Outfit-specific details: suit lapels, cardigan open blouse, vest V-neck, collar & tie
+  // Outfit-specific details: suit lapels, blazer, hoodie, cardigan, vest, scarf, collar & tie
   if (dir !== 'up') {
-    if (style.outfit === 'suit') {
-      // Crisp white dress shirt V + tailored blazer lapels
+    if (style.outfit === 'suit' || style.outfit === 'blazer') {
       ctx.fillStyle = '#F7F4EC'; ctx.strokeStyle = INK; ctx.lineWidth = 1.1;
       ctx.beginPath(); ctx.moveTo(-4.8, -18.8); ctx.lineTo(0, -8.5); ctx.lineTo(4.8, -18.8); ctx.closePath(); ctx.fill(); ctx.stroke();
       ctx.fillStyle = style.shirt;
       ctx.beginPath(); ctx.moveTo(-5.8, -18.5); ctx.lineTo(-3.2, -10.5); ctx.lineTo(-7.2, -13.5); ctx.closePath(); ctx.fill(); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(5.8, -18.5); ctx.lineTo(3.2, -10.5); ctx.lineTo(7.2, -13.5); ctx.closePath(); ctx.fill(); ctx.stroke();
     } else if (style.outfit === 'cardigan') {
-      // Open cardigan showing light inner blouse
       ctx.fillStyle = '#F7F4EC'; ctx.strokeStyle = INK; ctx.lineWidth = 1.1;
       ctx.beginPath(); ctx.moveTo(-3.6, -18.5); ctx.lineTo(3.6, -18.5); ctx.lineTo(2.6, 1.5); ctx.lineTo(-2.6, 1.5); ctx.closePath(); ctx.fill(); ctx.stroke();
+    } else if (style.outfit === 'hoodie') {
+      ctx.strokeStyle = '#F4F1EA'; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.moveTo(-2.5, -17.5); ctx.lineTo(-2.5, -10); ctx.moveTo(2.5, -17.5); ctx.lineTo(2.5, -10); ctx.stroke();
+    } else if (style.outfit === 'vest') {
+      ctx.fillStyle = '#F7F4EC'; ctx.strokeStyle = INK; ctx.lineWidth = 1.1;
+      ctx.beginPath(); ctx.moveTo(-5, -18.5); ctx.lineTo(0, -10.5); ctx.lineTo(5, -18.5); ctx.closePath(); ctx.fill(); ctx.stroke();
     } else {
       ctx.fillStyle = '#F7F4EC'; ctx.strokeStyle = INK; ctx.lineWidth = 1.1;
       ctx.beginPath(); ctx.moveTo(-4.4, -18.5); ctx.lineTo(0, -12.8); ctx.lineTo(4.4, -18.5); ctx.closePath(); ctx.fill(); ctx.stroke();
+    }
+    if (style.scarf) {
+      roundRect(ctx, -6.5, -19.2, 13, 4.2, 2, style.scarf, INK, 1.1);
+      roundRect(ctx, 1.5, -15.5, 3.6, 8, 1.5, style.scarf, INK, 1);
     }
     if (style.tie) {
       ctx.fillStyle = style.tie; ctx.strokeStyle = INK; ctx.lineWidth = 1.1;
@@ -182,6 +190,14 @@ export function drawHumanCharacter(ctx, x, y, style, opts = {}) {
     ctx.beginPath();
     ctx.moveTo(-7.8, -35); ctx.quadraticCurveTo(-1.5, -32.2, 3, -35.6); ctx.quadraticCurveTo(6.5, -33, 8.4, -35);
     ctx.lineTo(7.5, -39); ctx.lineTo(-7.5, -39); ctx.closePath(); ctx.fill();
+  } else if (style.hairStyle === 'wavy') {
+    ctx.beginPath(); ctx.ellipse(0, -33.6, 9.5, 7.2, 0, Math.PI * 0.9, Math.PI * 2.1); ctx.closePath(); ctx.fill(); ctx.stroke();
+    roundRect(ctx, -10.2, -32.5, 3.6, 15, 2, style.hair, INK, 1.35);
+    roundRect(ctx, 6.6, -32.5, 3.6, 15, 2, style.hair, INK, 1.35);
+  } else if (style.hairStyle === 'curly') {
+    [[-6.5, -37], [-2.5, -39], [2.5, -39], [6.5, -37], [-8, -33], [8, -33]].forEach(([cx, cy]) => {
+      ctx.beginPath(); ctx.arc(cx, cy, 3.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    });
   } else if (style.hairStyle === 'balding') {
     roundRect(ctx, -9.2, -33.5, 2.5, 6, 1.2, style.hair, INK, 1.2);
     roundRect(ctx, 6.7, -33.5, 2.5, 6, 1.2, style.hair, INK, 1.2);
@@ -239,6 +255,14 @@ export function drawHumanCharacter(ctx, x, y, style, opts = {}) {
       ctx.beginPath(); ctx.moveTo(exL + 2.5, ey); ctx.lineTo(exR - 2.5, ey); ctx.stroke();
     }
 
+    // Neat full beard option
+    if (style.beard) {
+      ctx.fillStyle = style.hair; ctx.strokeStyle = INK; ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.arc(faceX, -25.2, 6.5, 0.1 * Math.PI, 0.9 * Math.PI);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+    }
+
     // Subtle mouth
     ctx.strokeStyle = INK; ctx.lineWidth = 1.3;
     ctx.beginPath();
@@ -261,15 +285,25 @@ export function drawHumanCharacter(ctx, x, y, style, opts = {}) {
   ctx.restore();
 }
 
-export function drawPortrait(canvas, style) {
+export function drawPortrait(canvas, style, opts = {}) {
   if (!canvas) return;
   const ctx = canvas.getContext('2d');
   ctx.clearRect(0, 0, canvas.width, canvas.height);
-  ctx.fillStyle = '#8B9A7B';
+  // Crisp warm cream card or sage cutout backdrop
+  ctx.fillStyle = opts.fullBody ? '#F8F5EC' : '#8B9A7B';
   ctx.fillRect(0, 0, canvas.width, canvas.height);
-  drawHumanCharacter(ctx, canvas.width / 2, canvas.height - 6, style, {
-    dir: 'down',
-    expression: style.mood || 'smile',
-    scale: 1.18,
-  });
+  if (opts.fullBody) {
+    drawHumanCharacter(ctx, canvas.width / 2, canvas.height - 15, style, {
+      dir: 'down',
+      expression: style.mood || 'smile',
+      mug: style.id === 'mitch' || style.id === 'chloe',
+      scale: Math.min(canvas.width / 34, canvas.height / 64),
+    });
+  } else {
+    drawHumanCharacter(ctx, canvas.width / 2, canvas.height - 6, style, {
+      dir: 'down',
+      expression: style.mood || 'smile',
+      scale: 1.18,
+    });
+  }
 }

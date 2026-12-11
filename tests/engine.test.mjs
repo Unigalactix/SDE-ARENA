@@ -69,8 +69,8 @@ test('office content integrity: 6 levels, 36 tickets, 6 offices, 6 stations (wit
   assert.equal(QUESTS.length, 4);
   assert.equal(LEARNING_PATHS.length, 4);
   assert.deepEqual(Object.keys(PLAYABLE_PERSONAS), ['tim', 'dale']);
-  assert.equal(CAST.length, 6);
-  assert.ok(CAST.some(c => c.id === 'penny') && CAST.some(c => c.id === 'mitch'));
+  assert.equal(CAST.length, 10);
+  assert.ok(CAST.some(c => c.id === 'penny') && CAST.some(c => c.id === 'mitch') && CAST.some(c => c.id === 'priya') && CAST.some(c => c.id === 'marcus'));
 });
 
 test('visual curriculum integrity: 90 animated lessons (>=5 per module across all 17 modules), 7 templates, valid refs & 24 free resources', () => {
