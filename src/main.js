@@ -8,6 +8,8 @@ import {
   academyModuleProgress,
   awardBadge,
   buildQueue,
+  completeWarRoom,
+  completeWhiteboard,
   conceptOf,
   esc,
   fmtTime,
@@ -24,6 +26,7 @@ import {
   ACHIEVEMENTS,
   AMBIENT_LINES,
   CHAT_SEED,
+  CODE_CHALLENGES,
   CODE_TASKS,
   DESIGN_TASKS,
   EVENT_LEARN,
@@ -34,6 +37,7 @@ import {
   OFFICES,
   PLAYABLE_PERSONAS,
   PROPS,
+  QUESTS,
   SOP,
   STANDUPS,
   STATIONS,
@@ -43,14 +47,18 @@ import {
 import { createAcademyController } from './features/academy.js';
 import { drawPortrait } from './features/characters.js';
 import {
+  computeIsoViewport,
   createWorldEntities,
   drawOfficeScene,
+  isoToWorld,
   routePath,
   stepNpc,
   stepPlayer,
-  VIEW_H,
-  VIEW_W,
+  worldToIso,
 } from './features/office-canvas.js';
+import { renderShareCardCanvas } from './features/share-card.js';
+import { renderWarRoomMetricsSvg, WAR_ROOM_STEPS } from './features/war-room.js';
+import { evaluateWhiteboard, renderWhiteboardSvg, WB_COMPONENTS, WB_PROMPTS } from './features/whiteboard-lab.js';
 
 const $ = id => document.getElementById(id);
 const stationById = id => STATIONS.find(st => st.id === id);
@@ -125,7 +133,7 @@ function showEmote(who, glyph, ms = 2200) {
 }
 
 function anyOverlayOpen() {
-  return ['laptop', 'dialog', 'sopPanel', 'badgePanel', 'profilePanel', 'howPanel', 'dayModal', 'promoModal', 'winModal', 'academy']
+  return ['laptop', 'dialog', 'sopPanel', 'badgePanel', 'profilePanel', 'questsPanel', 'howPanel', 'dayModal', 'promoModal', 'winModal', 'whiteboardModal', 'warRoomModal', 'academy']
     .some(id => !$(id).classList.contains('hidden'));
 }
 
@@ -140,8 +148,10 @@ const academy = createAcademyController({
   toast,
   log,
   updateHUD,
+  notifyBadge,
   onBadge: notifyBadge,
   onPromotion,
+  openWhiteboardLab,
   onBeforeOpen: () => {
     closeDrawer();
     closeDialog();
@@ -431,11 +441,15 @@ function openStation(st) {
 
   if (st.id === 'whiteboard') {
     if (S.usedDesign) {
-      openDialog('Whiteboard', 'The board is covered in crisp diagrams today. Design sessions refresh tomorrow.', [['Back to work', 0, 0, '']], () => closeDialog());
+      openWhiteboardLab();
       return;
     }
     const t = DESIGN_TASKS[Math.floor(Math.random() * DESIGN_TASKS.length)];
-    openDialog(t.t, t.d, t.c, ch => {
+    openDialog(t.t, `${t.d} (Or launch the full Interactive System Design Whiteboard Lab!)`, [
+      ...t.c,
+      ['Open Interactive System Design Whiteboard Lab ->', 0, 0, ''],
+    ], ch => {
+      if (ch[0].startsWith('Open Interactive')) { closeDialog(); openWhiteboardLab(); return; }
       S.usedDesign = true;
       applyResult(ch, false);
       showDlgFeedback(feedbackHTML(ch), ch[1] >= 15, 'Done');
@@ -446,14 +460,15 @@ function openStation(st) {
 
   if (st.id === 'server') {
     if (S.usedServer) {
-      openDialog('Server Room', 'Dashboards are green and the racks are humming smoothly. Nothing urgent here right now.', [['Back to work', 0, 0, '']], () => closeDialog());
+      openWarRoom();
       return;
     }
     openDialog('Server Room — Health Check', 'You scan the dashboards: error rate 0.2%, p95 latency healthy, one cache node climbing to 78% memory. What do you do?', [
       ['Log the cache node memory trend and set an alert at 90% before it becomes a page', 12, 3, 'You turned a yellow signal into a monitored one. Future-you gets a warning, not a 3 AM surprise.'],
       ['Restart the cache node now to free memory', 6, -2, 'Restarting without checking cache contents trades a trend for a cold-cache latency spike.'],
-      ['Ignore it — 78% is not 100%', 3, -3, 'Capacity incidents are just trends nobody watched.'],
+      ['Launch the 60-Second Sev-1 Incident War Room Drill ->', 0, 0, ''],
     ], ch => {
+      if (ch[0].startsWith('Launch the 60-Second')) { closeDialog(); openWarRoom(); return; }
       S.usedServer = true;
       applyResult(ch, false);
       const b = recordConcept(S, 'Caching'); if (b) notifyBadge(b);
@@ -663,16 +678,80 @@ function viewTickets() {
   });
 }
 
+let codeMode = 'challenges'; // 'challenges' | 'review'
+let activeChalIdx = 0;
+let pickedBugLine = -1;
+
 function viewCode() {
   const v = $('lapView');
+  const modeBar = `<div class="acad-filters" style="margin-bottom:10px">
+    <button class="acad-pill small${codeMode === 'challenges' ? ' on' : ''}" id="cdModeChal" type="button">Spot-the-Bug Challenges (${(S.codeChallengeDone || []).length}/${CODE_CHALLENGES.length})</button>
+    <button class="acad-pill small${codeMode === 'review' ? ' on' : ''}" id="cdModeRev" type="button">PR Review Snippets (${S.codeDone.length}/${CODE_TASKS.length})</button>
+  </div>`;
+
+  if (codeMode === 'challenges') {
+    const ch = CODE_CHALLENGES[activeChalIdx % CODE_CHALLENGES.length];
+    const solved = (S.codeChallengeDone || []).includes(ch.id);
+    const tabs = CODE_CHALLENGES.map((c, i) => `<button class="acad-pill small${i === activeChalIdx ? ' on' : ''}" data-chal-tab="${i}" type="button">${(S.codeChallengeDone || []).includes(c.id) ? '✓ ' : ''}${esc(c.lang)} #${i + 1}</button>`).join('');
+    const linesHtml = ch.lines.map((ln, idx) => `<button class="code-chal-line${pickedBugLine === idx ? ' picked' : ''}${solved && idx === ch.bugLine ? ' correct' : ''}" data-chal-line="${idx}" type="button"><span>${idx + 1}</span>${esc(ln)}</button>`).join('');
+    v.innerHTML = `<h4>Code &amp; SQL Challenge Lab</h4>${modeBar}
+      <div class="acad-filters" style="margin-bottom:8px">${tabs}</div>
+      <p><b>${esc(ch.title)}</b> — ${esc(ch.prompt)}</p>
+      <div class="code-chal-box">${linesHtml}</div>
+      <div id="chalOpts">${ch.options.map((opt, i) => `<button class="ticket-row" data-chal-opt="${i}" type="button">${esc(opt)}</button>`).join('')}</div>
+      <div id="cdFb"></div>`;
+    $('cdModeChal').onclick = () => { sClick(); codeMode = 'challenges'; viewCode(); };
+    $('cdModeRev').onclick = () => { sClick(); codeMode = 'review'; viewCode(); };
+    v.querySelectorAll('[data-chal-tab]').forEach(b => {
+      b.onclick = () => { sClick(); activeChalIdx = +b.dataset.chalTab; pickedBugLine = -1; viewCode(); };
+    });
+    v.querySelectorAll('[data-chal-line]').forEach(b => {
+      b.onclick = () => { sClick(); pickedBugLine = +b.dataset.chalLine; viewCode(); };
+    });
+    v.querySelectorAll('[data-chal-opt]').forEach(b => {
+      b.onclick = () => {
+        const pick = +b.dataset.chalOpt;
+        const rightLine = pickedBugLine === ch.bugLine || pickedBugLine === -1;
+        const ok = pick === ch.correct && rightLine;
+        const fb = $('cdFb');
+        if (ok) {
+          sGood();
+          let xpGain = 0;
+          if (!S.codeChallengeDone.includes(ch.id)) {
+            S.codeChallengeDone.push(ch.id);
+            const before = levelIdxFor(S.xp);
+            S.xp += 10; S.todayXp += 10; xpGain = 10;
+            save(); updateHUD();
+            if (levelIdxFor(S.xp) > before) onPromotion();
+          }
+          fb.innerHTML = `<div class="feedback-box"><b>Nailed it!${xpGain ? ' +10 XP' : ''}</b> ${esc(ch.explain)}<br>
+            <button class="acad-pill small see-animated" data-see-lesson="${ch.lessonId}" type="button">▶ Open matching Visual Guide</button></div>`;
+          wireSeeAnimated(fb);
+          log(`Solved code challenge "${ch.title}"${xpGain ? ' (+10 XP)' : ''}`);
+        } else {
+          sBad();
+          fb.innerHTML = `<div class="feedback-box bad"><b>Not quite!</b> ${pickedBugLine !== -1 && pickedBugLine !== ch.bugLine ? `Hint: look closer at line ${ch.bugLine + 1}. ` : ''}Re-read the bug and pick the safest fix!</div>`;
+        }
+      };
+    });
+    return;
+  }
+
   if (currentCode < 0 || currentCode >= CODE_TASKS.length || S.codeDone.includes(currentCode)) {
     const avail = CODE_TASKS.map((_, i) => i).filter(i => !S.codeDone.includes(i));
-    if (!avail.length) { v.innerHTML = '<h4>Code Review Practice</h4><p>All 6 review snippets solved today! Fresh batch tomorrow.</p>'; return; }
+    if (!avail.length) {
+      v.innerHTML = `<h4>Code Review Practice</h4>${modeBar}<p>All 6 review snippets solved today! Switch to Spot-the-Bug Challenges above.</p>`;
+      $('cdModeChal').onclick = () => { sClick(); codeMode = 'challenges'; viewCode(); };
+      $('cdModeRev').onclick = () => { sClick(); codeMode = 'review'; viewCode(); };
+      return;
+    }
     currentCode = avail[0];
   }
   const t = CODE_TASKS[currentCode];
-  v.innerHTML = `<h4>Code Review Practice</h4><pre class="code">${esc(t.code)}</pre><p>${esc(t.q)}</p>`
+  v.innerHTML = `<h4>Code Review Practice</h4>${modeBar}<pre class="code">${esc(t.code)}</pre><p>${esc(t.q)}</p>`
     + t.c.map((c, i) => `<button class="ticket-row" data-cc="${i}" type="button">${esc(c[0])}</button>`).join('') + '<div id="cdFb"></div>';
+  $('cdModeChal').onclick = () => { sClick(); codeMode = 'challenges'; viewCode(); };
+  $('cdModeRev').onclick = () => { sClick(); codeMode = 'review'; viewCode(); };
   v.querySelectorAll('[data-cc]').forEach(b => {
     b.onclick = () => {
       const ch = t.c[+b.dataset.cc];
@@ -791,7 +870,7 @@ const TUT_STEPS = [
   'Step 1 of 4 — Walk to your desk: click it, or use WASD / arrow keys. Say hi to Penny at Reception too!',
   'Step 2 of 4 — Open your laptop: click your desk, press E nearby, or press L.',
   'Step 3 of 4 — Close a ticket in WorkOS Tickets and check out the "See it animated" link!',
-  'Step 4 of 4 — Watch for live alert pills at the top, and explore all 58 visual lessons in the Visual Guide!',
+  'Step 4 of 4 — Watch for live alert pills at the top, and explore all 90 visual lessons & sandboxes in the Visual Guide!',
 ];
 
 function renderTutorial() {
@@ -855,11 +934,231 @@ function openPanel(id) {
   }
   if (id === 'badgePanel') renderBadges();
   if (id === 'profilePanel') renderProfile();
+  if (id === 'questsPanel') renderQuests();
 }
 
 function closeSheets() {
-  ['sopPanel', 'badgePanel', 'profilePanel', 'howPanel'].forEach(id => $(id).classList.add('hidden'));
+  stopWarRoomTimer();
+  ['sopPanel', 'badgePanel', 'profilePanel', 'questsPanel', 'howPanel', 'whiteboardModal', 'warRoomModal'].forEach(id => $(id).classList.add('hidden'));
   syncModal();
+}
+
+/* ---------------- Character Storylines & Quests ---------------- */
+function renderQuests() {
+  const host = $('questsBody');
+  if (!host) return;
+  host.innerHTML = QUESTS.map(q => {
+    const prog = S.questProgress[q.id] ?? 0;
+    const done = prog === 'done';
+    const step = !done ? q.steps[prog] : null;
+    return `<div class="quest-card${done ? ' done' : ''}">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+        <h4>${esc(q.title)}</h4>
+        <span class="acad-pill small${done ? ' gold' : ''}">${done ? 'COMPLETED ✓' : `Step ${prog + 1}/${q.steps.length}`}</span>
+      </div>
+      <p>${esc(q.summary)}</p>
+      <small class="muted">Reward: +${q.rewardXp} XP · +${q.rewardRep} Rep · Desk Collectible: <b>${esc(q.collectible)}</b></small>
+      ${step ? `<div class="wb-feedback" style="margin-top:8px">
+        <b>${esc(step.label)}</b><p style="margin:5px 0">${esc(step.prompt)}</p>
+        ${step.choices.map((ch, ci) => `<button class="ticket-row" data-q-id="${q.id}" data-q-ci="${ci}" type="button">${esc(ch[0])}</button>`).join('')}
+      </div>` : ''}
+    </div>`;
+  }).join('');
+
+  host.querySelectorAll('[data-q-id]').forEach(b => {
+    b.onclick = () => {
+      const q = QUESTS.find(x => x.id === b.dataset.qId);
+      const prog = S.questProgress[q.id] ?? 0;
+      const step = q.steps[prog];
+      const ch = step.choices[+b.dataset.qCi];
+      if (ch[1]) {
+        sGood();
+        if (prog + 1 >= q.steps.length) {
+          S.questProgress[q.id] = 'done';
+          const before = levelIdxFor(S.xp);
+          S.xp += q.rewardXp; S.todayXp += q.rewardXp;
+          S.rep = Math.min(100, S.rep + q.rewardRep);
+          save(); updateHUD();
+          toast(`Storyline complete: ${q.title}! +${q.rewardXp} XP`);
+          log(`Completed storyline "${q.title}" (+${q.rewardXp} XP, unlocked ${q.collectible})`);
+          if (levelIdxFor(S.xp) > before) onPromotion();
+        } else {
+          S.questProgress[q.id] = prog + 1;
+          save();
+          toast(ch[2]);
+        }
+        renderQuests();
+      } else {
+        sBad();
+        toast(ch[2], true);
+      }
+    };
+  });
+}
+
+/* ---------------- Interactive System Design Whiteboard Lab ---------------- */
+let wbPromptId = WB_PROMPTS[0].id;
+let wbSelected = ['lb', 'app'];
+let wbResult = null;
+
+function openWhiteboardLab() {
+  closeDrawer();
+  modalOpen = true;
+  wbResult = null;
+  $('whiteboardModal').classList.remove('hidden');
+  renderWhiteboardLab();
+}
+
+function renderWhiteboardLab() {
+  const host = $('wbBody');
+  if (!host) return;
+  const prompt = WB_PROMPTS.find(p => p.id === wbPromptId) || WB_PROMPTS[0];
+  host.innerHTML = `
+    <div class="acad-filters" style="margin-bottom:8px">
+      ${WB_PROMPTS.map(p => `<button class="acad-pill small${p.id === wbPromptId ? ' on' : ''}" data-wb-p="${p.id}" type="button">${(S.whiteboardDone || []).includes(p.id) ? '✓ ' : ''}${esc(p.title)}</button>`).join('')}
+    </div>
+    <p class="muted" style="font-size:13.5px;margin-bottom:8px"><b>Prompt:</b> ${esc(prompt.brief)}</p>
+    <div class="sandbox-box">${renderWhiteboardSvg(prompt, wbSelected)}</div>
+    <div class="wb-palette">
+      ${WB_COMPONENTS.map(c => `<button class="wb-chip${wbSelected.includes(c.id) ? ' on' : ''}" data-wb-c="${c.id}" type="button">${c.glyph} ${esc(c.label)}</button>`).join('')}
+    </div>
+    <div class="sandbox-bar">
+      <button class="btn small" id="wbEvalBtn" type="button">Evaluate Architecture</button>
+      <button class="btn small ghost" id="wbClearBtn" type="button">Clear Board</button>
+    </div>
+    ${wbResult ? `<div class="wb-feedback${wbResult.passed ? ' pass' : ''}"><b>Score: ${wbResult.score}/100 ${wbResult.passed ? '— PASSED!' : '— Keep Iterating'}</b><ul>${wbResult.feedback.map(f => `<li>${esc(f)}</li>`).join('')}</ul></div>` : ''}`;
+
+  host.querySelectorAll('[data-wb-p]').forEach(b => {
+    b.onclick = () => { sClick(); wbPromptId = b.dataset.wbP; wbSelected = []; wbResult = null; renderWhiteboardLab(); };
+  });
+  host.querySelectorAll('[data-wb-c]').forEach(b => {
+    b.onclick = () => {
+      sClick();
+      const cid = b.dataset.wbC;
+      wbSelected = wbSelected.includes(cid) ? wbSelected.filter(x => x !== cid) : [...wbSelected, cid];
+      wbResult = null;
+      renderWhiteboardLab();
+    };
+  });
+  $('wbClearBtn').onclick = () => { sClick(); wbSelected = []; wbResult = null; renderWhiteboardLab(); };
+  $('wbEvalBtn').onclick = () => {
+    wbResult = evaluateWhiteboard(wbPromptId, wbSelected);
+    if (wbResult.passed) {
+      sGood();
+      const res = completeWhiteboard(S, wbPromptId);
+      save(); updateHUD();
+      res.badges.forEach(b => notifyBadge(b));
+      toast(res.fresh ? `Whiteboard passed! +${res.xp} XP + Blueprint unlocked!` : 'Clean architecture review!');
+      log(`Passed System Design Whiteboard: ${prompt.title}`);
+      if (res.promoted) onPromotion();
+    } else {
+      sBad();
+    }
+    renderWhiteboardLab();
+  };
+}
+
+/* ---------------- 60-Second Live Sev-1 Incident War Room Drill ---------------- */
+let wrStep = 0;
+let wrTime = 60;
+let wrTimer = null;
+let wrFeedback = '';
+let wrDone = false;
+
+function stopWarRoomTimer() {
+  if (wrTimer) { clearInterval(wrTimer); wrTimer = null; }
+}
+
+function openWarRoom() {
+  closeDrawer();
+  stopWarRoomTimer();
+  modalOpen = true;
+  wrStep = 0; wrTime = 60; wrFeedback = ''; wrDone = false;
+  $('warRoomModal').classList.remove('hidden');
+  sAlert();
+  renderWarRoom();
+  wrTimer = setInterval(() => {
+    if (wrDone) { stopWarRoomTimer(); return; }
+    wrTime = Math.max(0, wrTime - 1);
+    if (wrTime === 0) {
+      stopWarRoomTimer();
+      wrDone = true;
+      wrFeedback = 'Time expired! In a real Sev-1, mitigate fast and roll back before digging deep into logs. Try again!';
+      sBad();
+    }
+    renderWarRoom();
+  }, 1000);
+}
+
+function renderWarRoom() {
+  const host = $('wrBody');
+  if (!host) return;
+  const st = WAR_ROOM_STEPS[Math.min(wrStep, WAR_ROOM_STEPS.length - 1)];
+  host.innerHTML = `
+    <div class="sandbox-box">${renderWarRoomMetricsSvg(st, wrTime)}</div>
+    <p style="margin:10px 0 6px;font-weight:700">${esc(st.headline)}</p>
+    ${!wrDone ? st.choices.map((ch, ci) => `<button class="ticket-row" data-wr-c="${ci}" type="button">${esc(ch[0])}</button>`).join('') : ''}
+    ${wrFeedback ? `<div class="wb-feedback${wrDone && wrTime > 0 ? ' pass' : ''}">${esc(wrFeedback)}${wrDone ? '<br><button class="btn small" id="wrRetryBtn" type="button" style="margin-top:8px">Run Drill Again</button>' : ''}</div>` : ''}`;
+
+  host.querySelectorAll('[data-wr-c]').forEach(b => {
+    b.onclick = () => {
+      const ch = st.choices[+b.dataset.wrC];
+      if (ch[1]) {
+        sGood();
+        wrFeedback = ch[2];
+        if (wrStep + 1 >= WAR_ROOM_STEPS.length) {
+          wrDone = true;
+          stopWarRoomTimer();
+          const res = completeWarRoom(S);
+          save(); updateHUD();
+          res.badges.forEach(badge => notifyBadge(badge));
+          toast(`Sev-1 War Room Victory in ${60 - wrTime}s! +${res.xp} XP`);
+          log(`Won 60s Sev-1 War Room Drill (+${res.xp} XP, +${res.rep} Rep)`);
+          if (res.promoted) onPromotion();
+        } else {
+          wrStep++;
+        }
+      } else {
+        sBad();
+        wrTime = Math.max(1, wrTime - 8);
+        wrFeedback = `${ch[2]} (-8s penalty!)`;
+      }
+      renderWarRoom();
+    };
+  });
+  const retry = $('wrRetryBtn');
+  if (retry) retry.onclick = () => openWarRoom();
+}
+
+function renderStaffDirectory() {
+  const grid = $('staffDirGrid');
+  if (!grid) return;
+  const entries = [
+    { kind: 'persona', id: 'tim', style: PLAYABLE_PERSONAS.tim, name: 'Tim', role: 'Playable · Dev' },
+    { kind: 'persona', id: 'dale', style: PLAYABLE_PERSONAS.dale, name: 'Dale', role: 'Playable · SOP' },
+    ...npcs.map((n, idx) => ({ kind: 'npc', idx, id: n.id, style: n, name: n.name, role: n.role.split('·')[0].trim() })),
+  ];
+  grid.innerHTML = entries.map((e, i) => `<button type="button" class="staff-card${e.kind === 'persona' && S.persona === e.id ? ' you' : ''}" data-sdir="${i}">
+    <canvas width="56" height="60" id="sdirCv${i}"></canvas>
+    <b>${esc(e.name)}</b>
+    <small>${esc(e.role)}</small>
+  </button>`).join('');
+  entries.forEach((e, i) => {
+    drawPortrait($(`sdirCv${i}`), e.style);
+  });
+  grid.querySelectorAll('[data-sdir]').forEach(b => {
+    b.onclick = () => {
+      unlockAudio(); sClick();
+      const e = entries[+b.dataset.sdir];
+      if (e.kind === 'persona') {
+        setPersona(e.id);
+        toast(`Now playing as ${e.name}!`);
+      } else if (started && !modalOpen) {
+        const n = npcs[e.idx];
+        walkToPoint(n.x + 34, n.y + 8, () => talkTo(e.idx));
+      }
+    };
+  });
 }
 
 function setPersona(id) {
@@ -872,6 +1171,7 @@ function setPersona(id) {
     card.setAttribute('aria-checked', String(on));
   });
   updateHUD();
+  renderStaffDirectory();
 }
 
 function restartGame() {
@@ -888,20 +1188,32 @@ function restartGame() {
   toast('Fresh start — good luck!');
 }
 
-/* ---------------- Canvas Input ---------------- */
+/* ---------------- Canvas Input (Full-Viewport 2D Isometric Cutaway) ---------------- */
 const cv = $('office');
 const ctx2d = cv.getContext('2d');
 const keys = { dx: 0, dy: 0 };
+let canvasCssW = 1200;
+let canvasCssH = 800;
+let canvasDpr = 1;
 
 function fitCanvas() {
-  const scale = Math.min((window.innerWidth - 20) / 960, (window.innerHeight - 20) / 600);
-  cv.style.width = `${Math.max(320, Math.floor(960 * scale))}px`;
-  cv.style.height = `${Math.max(200, Math.floor(600 * scale))}px`;
+  const wrap = $('canvasWrap');
+  const rect = wrap ? wrap.getBoundingClientRect() : { width: window.innerWidth, height: window.innerHeight };
+  canvasCssW = Math.max(320, Math.floor(rect.width || window.innerWidth));
+  canvasCssH = Math.max(240, Math.floor(rect.height || window.innerHeight));
+  canvasDpr = Math.min(window.devicePixelRatio || 1, 2);
+  cv.width = Math.round(canvasCssW * canvasDpr);
+  cv.height = Math.round(canvasCssH * canvasDpr);
+  cv.style.width = `${canvasCssW}px`;
+  cv.style.height = `${canvasCssH}px`;
 }
 
 function screenToWorld(e) {
   const r = cv.getBoundingClientRect();
-  return { x: ((e.clientX - r.left) / r.width) * VIEW_W + cam.x, y: ((e.clientY - r.top) / r.height) * VIEW_H + cam.y };
+  const sx = e.clientX - r.left;
+  const sy = e.clientY - r.top;
+  const vp = computeIsoViewport(canvasCssW, canvasCssH, player);
+  return isoToWorld(sx, sy, vp);
 }
 
 cv.addEventListener('mousemove', e => {
@@ -909,14 +1221,14 @@ cv.addEventListener('mousemove', e => {
   const w = screenToWorld(e);
   let found = null;
   npcs.forEach((n, i) => {
-    if (Math.hypot(w.x - n.x, w.y - n.y) < 38) found = { kind: 'npc', ref: i, label: `${n.name} (${n.role}) — talk`, x: n.x, y: n.y };
+    if (Math.hypot(w.x - n.x, w.y - n.y) < 42) found = { kind: 'npc', ref: i, label: `${n.name} (${n.role}) — talk`, x: n.x, y: n.y };
   });
   if (!found) STATIONS.forEach(st => {
-    if (Math.abs(w.x - st.x) < 56 && Math.abs(w.y - st.y) < 54) found = { kind: 'station', ref: st, label: st.label, x: st.x, y: st.y };
+    if (Math.abs(w.x - st.x) < 58 && Math.abs(w.y - st.y) < 56) found = { kind: 'station', ref: st, label: st.label, x: st.x, y: st.y };
   });
   if (!found) PROPS.forEach(p => {
     if (p.id === 'sofa' && !OFFICES[levelIdxFor(S.xp)].sofa) return;
-    if (Math.hypot(w.x - p.x, w.y - p.y) < 42) found = { kind: 'prop', ref: p, label: p.label, x: p.x, y: p.y };
+    if (Math.hypot(w.x - p.x, w.y - p.y) < 44) found = { kind: 'prop', ref: p, label: p.label, x: p.x, y: p.y };
   });
   hoverTarget = found;
   cv.style.cursor = found ? 'pointer' : 'default';
@@ -924,9 +1236,10 @@ cv.addEventListener('mousemove', e => {
   if (found) {
     hl.classList.remove('hidden');
     hl.textContent = found.label;
-    const r = cv.getBoundingClientRect();
-    hl.style.left = `${((found.x - cam.x) / VIEW_W) * r.width}px`;
-    hl.style.top = `${((found.y - cam.y) / VIEW_H) * r.height - 16}px`;
+    const vp = computeIsoViewport(canvasCssW, canvasCssH, player);
+    const sp = worldToIso(found.x, found.y, vp);
+    hl.style.left = `${sp.x}px`;
+    hl.style.top = `${sp.y - 24}px`;
   } else {
     hl.classList.add('hidden');
   }
@@ -1002,12 +1315,45 @@ document.querySelectorAll('[data-nav]').forEach(b => {
     sClick();
     const n = b.dataset.nav;
     if (n === 'profile') openPanel('profilePanel');
+    else if (n === 'quests') openPanel('questsPanel');
+    else if (n === 'whiteboard') openWhiteboardLab();
+    else if (n === 'warroom') openWarRoom();
     else if (n === 'sop') openPanel('sopPanel');
     else if (n === 'badges') openPanel('badgePanel');
     else if (n === 'how') openPanel('howPanel');
     else if (n === 'learn') academy.open();
   };
 });
+
+document.querySelectorAll('[data-qjump]').forEach(b => {
+  b.onclick = () => {
+    if (!started || modalOpen) return;
+    unlockAudio(); sClick();
+    const st = stationById(b.dataset.qjump);
+    if (st) walkToStation(st);
+  };
+});
+$('qWarRoom').onclick = () => { if (!started) return; unlockAudio(); sClick(); openWarRoom(); };
+$('wbCloseBtn').onclick = () => { sClick(); $('whiteboardModal').classList.add('hidden'); syncModal(); };
+$('wrCloseBtn').onclick = () => { sClick(); stopWarRoomTimer(); $('warRoomModal').classList.add('hidden'); syncModal(); };
+
+$('exportCardBtn').onclick = () => {
+  sClick();
+  const cardCanvas = renderShareCardCanvas(S);
+  const url = cardCanvas.toDataURL('image/png');
+  const box = $('shareCardPreview');
+  box.className = 'share-preview';
+  box.innerHTML = `<img src="${url}" alt="Somehow We Manage Mastery Card">`;
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `somehow-we-manage-${S.persona}-day${S.day}.png`;
+  a.click();
+  toast('Mastery Card PNG exported!');
+};
+
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  navigator.serviceWorker.register('./sw.js').catch(() => {});
+}
 
 document.querySelectorAll('[data-close]').forEach(b => {
   b.onclick = () => {
@@ -1086,7 +1432,8 @@ function startGame(fresh) {
   started = true;
   $('startScreen').classList.add('hidden');
   player.x = 245; player.y = 315;
-  save(); updateHUD(); renderTutorial(); renderBadges();
+  fitCanvas();
+  save(); updateHUD(); renderTutorial(); renderBadges(); renderStaffDirectory();
   log(`Welcome to Somehow We Manage, ${PLAYABLE_PERSONAS[S.persona].name}! Walk to your desk or say hi to Penny at Reception.`);
   morningBriefing();
 }
@@ -1109,6 +1456,7 @@ renderBadges();
 
 /* ---------------- Main 60fps Loop + 1s Workday Clock ---------------- */
 let lastFrame = performance.now();
+let drewInitialFrame = false;
 function loop(now) {
   const dt = Math.min(0.05, (now - lastFrame) / 1000);
   lastFrame = now;
@@ -1137,7 +1485,10 @@ function loop(now) {
 
   const nearSt = nearStation();
   emotes = emotes.filter(e => now < e.until);
-  drawOfficeScene(ctx2d, cv, S, world, { tsec, hoverTarget, nearSt, bubble, emotes, activeEvent });
+  if ((started && !modalOpen) || !drewInitialFrame) {
+    drewInitialFrame = true;
+    drawOfficeScene(ctx2d, cv, S, world, { tsec, hoverTarget, nearSt, bubble, emotes, activeEvent, cssW: canvasCssW, cssH: canvasCssH, dpr: canvasDpr });
+  }
 
   if (started) {
     let ht = null;

@@ -100,3 +100,61 @@ test('mobile viewport renders cleanly without horizontal overflow', async ({ pag
   const guideOverflow = await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
   expect(guideOverflow).toBe(true);
 });
+
+test('Role Roadmaps, Standup Flashcards, Whiteboard Lab & 60s Sev-1 War Room work cleanly', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', err => errors.push(err.message));
+
+  await page.getByRole('button', { name: 'Start Shift', exact: true }).click();
+
+  await page.locator('#pillAcademy').click();
+  await expect(page.locator('#acadRoadmaps .roadmap-card')).toHaveCount(4);
+  await page.locator('#fcFlipBtn').click();
+  await page.locator('#fcKnowBtn').click();
+  await expect(page.locator('#acadFlashcards')).toContainText('Streak: 1d');
+
+  await page.locator('#acadWbBtn').click();
+  await expect(page.locator('#whiteboardModal')).not.toHaveClass(/hidden/);
+  await page.locator('[data-wb-c="cache"]').click();
+  await page.locator('[data-wb-c="db"]').click();
+  await page.locator('#wbEvalBtn').click();
+  await expect(page.locator('.wb-feedback')).toContainText('PASSED!');
+  await page.locator('#wbCloseBtn').click();
+
+  await page.locator('#qWarRoom').click();
+  await expect(page.locator('#warRoomModal')).not.toHaveClass(/hidden/);
+  for (let s = 0; s < 4; s++) await page.locator('[data-wr-c="0"]').click();
+  await expect(page.locator('#wrBody')).toContainText('War Room Victory');
+  await page.locator('#wrCloseBtn').click();
+
+  expect(errors).toEqual([]);
+});
+
+test('Character Storylines, Desktop Staff Directory, Spot-the-Bug Code Challenge & PNG Mastery Card work cleanly', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', err => errors.push(err.message));
+  await page.setViewportSize({ width: 1440, height: 900 });
+
+  await page.getByRole('button', { name: 'Start Shift', exact: true }).click();
+  await expect(page.locator('#staffDir')).toBeVisible();
+  await expect(page.locator('#staffDirGrid .staff-card')).toHaveCount(8);
+
+  await page.locator('#burger').click();
+  await page.locator('[data-nav="quests"]').click();
+  await expect(page.locator('#questsBody .quest-card')).toHaveCount(4);
+  await page.locator('[data-q-id="penny_demo"][data-q-ci="0"]').click();
+  await page.locator('[data-close="questsPanel"]').click();
+
+  await page.locator('#pillLevel').click();
+  await page.locator('#exportCardBtn').click();
+  await expect(page.locator('#shareCardPreview img')).toBeVisible();
+  await page.locator('[data-close="profilePanel"]').click();
+
+  await page.keyboard.press('e');
+  await page.locator('.app-icon[data-app="code"]').click();
+  await page.locator('[data-chal-line="1"]').click();
+  await page.locator('[data-chal-opt="0"]').click();
+  await expect(page.locator('#cdFb')).toContainText('Nailed it!');
+
+  expect(errors).toEqual([]);
+});

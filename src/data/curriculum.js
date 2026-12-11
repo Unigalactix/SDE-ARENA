@@ -949,5 +949,36 @@ export const FREE_RESOURCES = [
   },
 ];
 
+export const LEARNING_PATHS = [
+  {
+    id: 'path-sde1',
+    title: 'Crack SDE I Interviews',
+    badge: 'FUNDAMENTALS',
+    desc: 'Core data structures, Big-O growth, SQL joins, Git bisect & deterministic testing.',
+    lessons: ['dsa-arrays', 'dsa-linked-list', 'dsa-stack-queue', 'dsa-hashmap', 'dsa-trees', 'dsa-heaps', 'sql-joins', 'big-o', 'bisect-debugging', 'test-pyramid', 'flaky-tests'],
+  },
+  {
+    id: 'path-backend',
+    title: 'Backend, SQL & Distributed Systems',
+    badge: 'SDE II → SENIOR',
+    desc: 'Storage engines, MVCC, TCP/TLS, OAuth, caching, queues, load balancing & K8s.',
+    lessons: ['dm-normalization', 'dm-btree-lsm', 'sql-acid-mvcc', 'indexes', 'caching', 'queues', 'load-balancing', 'proto-tcp-tls', 'proto-oauth-jwt', 'sec-owasp', 'deployment-strategies', 'containers-kubernetes'],
+  },
+  {
+    id: 'path-ai-mcp',
+    title: 'Production AI, Agents & MCP',
+    badge: 'MODERN AI',
+    desc: 'LLMs, structured JSON, Hybrid RAG, agent loops, MCP transports/auth, memory & Azure AI.',
+    lessons: ['how-llm-works', 'context-window', 'prompt-structured-output', 'embeddings-rag', 'agent-loop', 'tool-calling', 'mcp-architecture', 'mcp-transports', 'mcp-auth-security', 'memory-types', 'guardrails-hitl', 'azure-ai-search-rag', 'azure-content-safety-gateway'],
+  },
+  {
+    id: 'path-staff',
+    title: 'Staff+ Architecture & Strategy',
+    badge: 'STAFF → PRINCIPAL',
+    desc: 'Strangler migrations, Outbox/CQRS, Multi-Region DR, SLO burn rates, RFCs & org design.',
+    lessons: ['strangler-fig-migration', 'event-driven-cqrs', 'multi-region-dr', 'sli-slo-error-budgets', 'blameless-postmortems', 'paved-roads', 'build-vs-buy', 'rfcs', 'tech-debt-investment', 'org-design', 'cross-org-alignment'],
+  },
+];
+
 export function moduleById(id) { return MODULES.find(m => m.id === id); }
 export function lessonById(id) { return LESSONS.find(l => l.id === id); }
