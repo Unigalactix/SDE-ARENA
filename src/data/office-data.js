@@ -56,7 +56,7 @@ export const PLAYABLE_PERSONAS = {
 export const CAST = [
   {
     id: 'penny', name: 'Penny', role: 'Reception & Office Glue',
-    home: { x: 102, y: 274 }, stationary: true,
+    home: { x: 100, y: 266 }, homeDir: 'down', stationary: true,
     hair: '#9c5b3b', hairStyle: 'bob', skin: '#edd0b6', shirt: '#D88EA3', tie: null, pants: '#5A626A', outfit: 'cardigan', skirt: true, clipboard: true, glasses: false, mood: 'smile',
     lines: [
       'Morning! Mitch left three sticky notes on your monitor and one says "URGENT: biscuits".',
@@ -67,7 +67,7 @@ export const CAST = [
   },
   {
     id: 'mitch', name: 'Mitch', role: 'Engineering Manager · World’s #1 Boss Mug',
-    home: { x: 152, y: 78 }, stationary: true,
+    home: { x: 152, y: 80 }, homeDir: 'down', stationary: true,
     hair: '#2a2420', hairStyle: 'swept', skin: '#e8bc9a', shirt: '#3B485A', tie: '#8C3B44', pants: '#272936', outfit: 'suit', glasses: false, mood: 'smile',
     lines: [
       'Would I rather be feared or loved? Easy. Both. I want the team to be afraid of how much they love clean PRs.',
@@ -78,7 +78,7 @@ export const CAST = [
   },
   {
     id: 'renee', name: 'Renee', role: 'QA Lead & Flaky-Test Hunter',
-    home: { x: 450, y: 356 }, stationary: false,
+    home: { x: 458, y: 356 }, homeDir: 'right', stationary: false,
     hair: '#221c1d', hairStyle: 'bun', skin: '#c88d68', shirt: '#9C6D9B', tie: null, pants: '#2e2b3d', outfit: 'cardigan', skirt: true, glasses: true, mood: 'focused',
     lines: [
       "Repro is everything. If you can't make it fail on demand, you're not fixing it yet.",
@@ -88,7 +88,7 @@ export const CAST = [
   },
   {
     id: 'kev', name: 'Kev', role: 'Backend Dev & Snack Strategist',
-    home: { x: 230, y: 500 }, stationary: false,
+    home: { x: 238, y: 500 }, homeDir: 'right', stationary: false,
     hair: '#5c4636', hairStyle: 'balding', skin: '#e2b797', shirt: '#6F685A', tie: '#385240', pants: '#2e313d', outfit: 'suit', clipboard: true, glasses: false, mood: 'smile',
     lines: [
       'Why run many small queries when one batched query do trick?',
@@ -98,7 +98,7 @@ export const CAST = [
   },
   {
     id: 'omar', name: 'Omar', role: 'Staff Systems Architect',
-    home: { x: 485, y: 562 }, stationary: false,
+    home: { x: 485, y: 558 }, homeDir: 'up', stationary: false,
     hair: '#1e1b22', hairStyle: 'short', skin: '#9d6b48', shirt: '#C6B79B', tie: null, pants: '#2b2a3b', outfit: 'vest', glasses: true, mood: 'focused',
     lines: [
       'Check the EXPLAIN plan before you check your feelings. Query plans do not lie.',
@@ -108,7 +108,7 @@ export const CAST = [
   },
   {
     id: 'terry', name: 'Terry', role: 'Security & Compliance Lead',
-    home: { x: 742, y: 190 }, stationary: false,
+    home: { x: 738, y: 186 }, homeDir: 'up', stationary: false,
     hair: '#7a6049', hairStyle: 'parted', skin: '#e8c1a0', shirt: '#9A856D', tie: '#4a4032', pants: '#2e2d38', outfit: 'suit', glasses: false, mood: 'neutral',
     lines: [
       'Hey… just a friendly reminder to parameterize your SQL queries and check object ownership.',
@@ -118,7 +118,7 @@ export const CAST = [
   },
   {
     id: 'priya', name: 'Priya', role: 'Data Platform Lead',
-    home: { x: 485, y: 454 }, stationary: false,
+    home: { x: 485, y: 458 }, homeDir: 'down', stationary: false,
     hair: '#1e191c', hairStyle: 'wavy', skin: '#b97b56', shirt: '#4B828E', tie: null, pants: '#2F3640', outfit: 'blazer', clipboard: true, glasses: false, mood: 'smile',
     lines: [
       'Model your data in 3NF for OLTP integrity, then project Star Schemas for fast analytics.',
@@ -128,7 +128,7 @@ export const CAST = [
   },
   {
     id: 'marcus', name: 'Marcus', role: 'Site Reliability Engineer',
-    home: { x: 825, y: 185 }, stationary: false,
+    home: { x: 834, y: 186 }, homeDir: 'up', stationary: false,
     hair: '#221d1a', hairStyle: 'curly', skin: '#8a593c', shirt: '#526A7E', tie: null, pants: '#2C313A', outfit: 'hoodie', beard: true, glasses: false, mood: 'smile',
     lines: [
       'Alert on SLO burn rates, never noisy CPU spikes. Your sleep schedule will thank you.',
@@ -138,7 +138,7 @@ export const CAST = [
   },
   {
     id: 'chloe', name: 'Chloe', role: 'Frontend & UX Architect',
-    home: { x: 346, y: 500 }, stationary: false,
+    home: { x: 338, y: 500 }, homeDir: 'left', stationary: false,
     hair: '#a64d32', hairStyle: 'bob', skin: '#f1ccb0', shirt: '#5F8F6E', tie: null, pants: '#3E434D', outfit: 'cardigan', scarf: '#E8B44B', glasses: false, mood: 'smile',
     lines: [
       'Every extra click in an incident UI costs precious minutes — design for clarity under stress.',
@@ -148,7 +148,7 @@ export const CAST = [
   },
   {
     id: 'devon', name: 'Devon', role: 'DevOps & Cloud Engineer',
-    home: { x: 566, y: 356 }, stationary: false,
+    home: { x: 558, y: 356 }, homeDir: 'left', stationary: false,
     hair: '#4a3726', hairStyle: 'short', skin: '#e8bfa0', shirt: '#6C7D99', tie: '#8C4A3B', pants: '#3A3E48', outfit: 'vest', glasses: false, mood: 'smirk',
     lines: [
       'If a cloud change was clicked in the portal and not in Git, it does not exist.',
@@ -158,7 +158,7 @@ export const CAST = [
   },
   {
     id: 'neil', name: 'Neil', role: 'HR Representative · Payroll & Policy',
-    home: { x: 906, y: 536 }, stationary: false,
+    home: { x: 906, y: 536 }, homeDir: 'left', stationary: true,
     hair: '#876d56', hairStyle: 'balding', skin: '#edd0b6', shirt: '#B5A184', tie: '#6E5A47', pants: '#4A443C', outfit: 'suit', clipboard: true, glasses: false, mood: 'neutral',
     lines: [
       'Hi there… just sent a quick payroll reminder to your WorkOS Email. No rush, whenever you have a minute.',

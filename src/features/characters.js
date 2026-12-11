@@ -32,39 +32,72 @@ export function drawHumanCharacter(ctx, x, y, style, opts = {}) {
   ctx.translate(x, y);
   ctx.scale(scale, scale);
 
-  // Soft isometric ground shadow
-  ctx.fillStyle = 'rgba(35, 32, 30, 0.18)';
-  ctx.beginPath();
-  ctx.ellipse(0, 15.5, moving ? 12 : 13.5, 4.6, 0, 0, Math.PI * 2);
-  ctx.fill();
+  // Soft isometric ground shadow (skipped when nested inside a chair seat)
+  if (!seated) {
+    ctx.fillStyle = 'rgba(35, 32, 30, 0.18)';
+    ctx.beginPath();
+    ctx.ellipse(0, 15.5, moving ? 12 : 13.5, 4.6, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
 
   const swing = moving ? Math.sin(walkPhase) * 6.5 : 0;
   const lean = moving ? (dir === 'left' ? -0.05 : dir === 'right' ? 0.05 : 0) : 0;
   const bob = moving
     ? Math.abs(Math.sin(walkPhase)) * 2.8
-    : Math.sin(tsec * 2.4 + seed * 1.3) * 0.65;
-  ctx.translate(0, -bob);
+    : seated
+      ? Math.sin(tsec * 2.0 + seed * 1.3) * 0.35
+      : Math.sin(tsec * 2.4 + seed * 1.3) * 0.65;
+  ctx.translate(0, seated ? 3 - bob : -bob);
   if (lean) ctx.rotate(lean);
 
-  // Tailored trousers / pencil skirt + shoes
-  const legL = seated ? 0 : swing;
-  const legR = seated ? 0 : -swing;
-  const drawLeg = (ox, dx) => {
-    const fy = seated ? 9 : 12.5;
-    ctx.strokeStyle = INK; ctx.lineWidth = 6.2; ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.moveTo(ox, 1.5); ctx.lineTo(ox + dx * 0.55, fy); ctx.stroke();
-    ctx.strokeStyle = style.skirt ? style.skin : (style.pants || '#3C424A'); ctx.lineWidth = 3.5;
-    ctx.beginPath(); ctx.moveTo(ox, 1.5); ctx.lineTo(ox + dx * 0.55, fy); ctx.stroke();
-    ctx.fillStyle = '#2E2622'; ctx.strokeStyle = INK; ctx.lineWidth = 1.25;
-    ctx.beginPath(); ctx.ellipse(ox + dx * 0.55 + (dir === 'left' ? -1 : 1), fy + 1.8, 3.7, 1.9, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-  };
-  drawLeg(-3.5, legL);
-  drawLeg(3.5, legR);
-  if (style.skirt) {
-    ctx.fillStyle = style.pants || '#5A626A'; ctx.strokeStyle = INK; ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.moveTo(-7.8, -0.5); ctx.lineTo(7.8, -0.5); ctx.lineTo(8.8, 7.5); ctx.lineTo(-8.8, 7.5);
-    ctx.closePath(); ctx.fill(); ctx.stroke();
+  // Tailored trousers / pencil skirt + shoes (bent-knee seated posture when seated === true!)
+  if (seated) {
+    // Seated thighs forward onto chair cushion + bent knees tucked beneath desk
+    const kneeShift = dir === 'left' ? -3.5 : dir === 'right' ? 3.5 : 0;
+    const drawSeatedLeg = ox => {
+      ctx.strokeStyle = INK; ctx.lineWidth = 6.2; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      ctx.beginPath();
+      ctx.moveTo(ox, 0.5);
+      ctx.lineTo(ox + kneeShift, 4.5);
+      ctx.lineTo(ox + kneeShift * 0.6, 10.5);
+      ctx.stroke();
+      ctx.strokeStyle = style.skirt ? style.skin : (style.pants || '#3C424A'); ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.moveTo(ox, 0.5);
+      ctx.lineTo(ox + kneeShift, 4.5);
+      ctx.lineTo(ox + kneeShift * 0.6, 10.5);
+      ctx.stroke();
+      ctx.fillStyle = '#2E2622'; ctx.strokeStyle = INK; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.ellipse(ox + kneeShift * 0.6 + 1, 11.8, 3.4, 1.7, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    };
+    drawSeatedLeg(-3.4);
+    drawSeatedLeg(3.4);
+    if (style.skirt) {
+      ctx.fillStyle = style.pants || '#5A626A'; ctx.strokeStyle = INK; ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(-7.6, -1); ctx.lineTo(7.6, -1); ctx.lineTo(8.4, 5.2); ctx.lineTo(-8.4, 5.2);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+    }
+  } else {
+    const legL = swing;
+    const legR = -swing;
+    const drawLeg = (ox, dx) => {
+      const fy = 12.5;
+      ctx.strokeStyle = INK; ctx.lineWidth = 6.2; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(ox, 1.5); ctx.lineTo(ox + dx * 0.55, fy); ctx.stroke();
+      ctx.strokeStyle = style.skirt ? style.skin : (style.pants || '#3C424A'); ctx.lineWidth = 3.5;
+      ctx.beginPath(); ctx.moveTo(ox, 1.5); ctx.lineTo(ox + dx * 0.55, fy); ctx.stroke();
+      ctx.fillStyle = '#2E2622'; ctx.strokeStyle = INK; ctx.lineWidth = 1.25;
+      ctx.beginPath(); ctx.ellipse(ox + dx * 0.55 + (dir === 'left' ? -1 : 1), fy + 1.8, 3.7, 1.9, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    };
+    drawLeg(-3.5, legL);
+    drawLeg(3.5, legR);
+    if (style.skirt) {
+      ctx.fillStyle = style.pants || '#5A626A'; ctx.strokeStyle = INK; ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(-7.8, -0.5); ctx.lineTo(7.8, -0.5); ctx.lineTo(8.8, 7.5); ctx.lineTo(-8.8, 7.5);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+    }
   }
 
   // Natural bent arms + typing/waving

@@ -189,25 +189,27 @@ b, strong { color: var(--paper-strong); }
 .gloss-input::placeholder { color: var(--dim); }
 .gloss-input:focus { outline: none; background: #FFFFFF; box-shadow: 4px 4px 0px var(--brand-blue-deep); }
 
-/* ---------- Floating Comic-Panel Toasts ---------- */
+/* ---------- Floating Paper-Office Toasts (Top-Right below Staff Toggle — zero bottom-bar overlap!) ---------- */
 #toasts {
   position: fixed;
   right: calc(14px + env(safe-area-inset-right));
-  bottom: calc(14px + env(safe-area-inset-bottom));
+  top: calc(112px + env(safe-area-inset-top));
   z-index: 65;
   display: flex;
   flex-direction: column;
   gap: 8px;
-  max-width: min(390px, 90vw);
+  max-width: min(360px, 88vw);
   align-items: flex-end;
+  pointer-events: none;
 }
 .toast {
-  background: var(--panel);
-  border: 2.5px solid var(--ink);
-  border-radius: 16px;
-  color: var(--ink);
-  padding: 10px 16px;
-  font-size: 13.5px;
+  background: rgba(255, 253, 248, 0.97);
+  border: 1.6px solid #3B3834;
+  border-radius: 14px;
+  color: #2B2825;
+  padding: 9px 14px;
+  font-size: 13px;
+  box-shadow: 2.5px 2.5px 0px rgba(59, 56, 52, 0.22);
   font-weight: 650;
   line-height: 1.45;
   box-shadow: 4px 4px 0px var(--ink);
