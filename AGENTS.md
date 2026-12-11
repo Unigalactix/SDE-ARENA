@@ -212,13 +212,15 @@ pills etc UI designs."
   serve returns 200 for /, arena4.css, arena4.js. Visual layout verified
   by code, not by a browser screenshot.
 
-## Decisions (2026-12-10, v5 — animated-diagram Academy, Atlas-style)
+## Decisions (2026-12-10, v6 — animated-diagram Academy, Atlas-style)
 
 Rajesh's direction: "I want my SDE Arena something similar to this, update my
 AGENTS.md and code according to this" — "this" being AI Atlas
 (aiatlas.codefirsttech.ai), a free course where every lesson is an animated,
 narrated, interactive diagram in the browser. The education layer is rebuilt
-in that format; the game around it is unchanged.
+in that format; the game around it is unchanged. Rajesh renumbered this
+release to **v6** ("It's V6 now", 2026-12-10) — assets are `arena6.*`;
+any earlier v5 naming in chat/commits refers to this same release.
 
 - **Originality (hard rule):** the FORMAT is inspired-by (short modules,
   animated narrated diagrams, packets/tokens moving between components step
@@ -226,7 +228,7 @@ in that format; the game around it is unchanged.
   assets are original to SDE ARENA. Do NOT copy AI Atlas (or any course's)
   text, scripts, or assets. Generic topic names (agent loop, MCP, RAG…) are
   facts and fine.
-- **File bump (v5):** assets are now `arena5.css` / `arena5.js`; `index.html`
+- **File bump (v6):** assets are now `arena6.css` / `arena6.js`; `index.html`
   references only those. `arena4.*` were deleted from the local project in
   this change (parent removes the remote copies too — the snapshot push does
   not delete files by itself).
@@ -269,12 +271,12 @@ in that format; the game around it is unchanged.
   Diagram Reader (10 lessons) and Systems Thinker (25 lessons); 11 total.
   Lesson completion is a toast pill, never a modal (v4 popup rule intact;
   promotion popup still outranks the Academy if XP crosses a threshold).
-- **Persistence:** save key stays `sde-arena-save-v2`. v5 adds `academyDone`,
+- **Persistence:** save key stays `sde-arena-save-v2`. v6 adds `academyDone`,
   `academyQuiz` (lesson-id arrays), `academyLast`, `academyNarrate`,
   `academySpeed`, `lessonsToday` — all defaulted by the freshState merge.
   `load()` migrates old index-based `stats.lessonsRead`/`quizDone` into
   lesson ids via `LEGACY_LESSON_IDS`, so v3/v4 lesson progress survives.
-- **Verification (v5):** `node --check arena5.js`; a DOM-stub harness
+- **Verification (v6):** `node --check arena6.js`; a DOM-stub harness
   (53/53: 39 lessons, 14 modules incl. all required topic modules, 5
   templates, every lesson ≥3 steps with valid node/edge references and quiz
   schema, unique ids, 36 tickets + concepts + glossary terms, 40 glossary
@@ -282,6 +284,6 @@ in that format; the game around it is unchanged.
   "See it animated" link, lesson completion +10 XP with no double-pay,
   badge awards at 5/10 lessons, profile/HUD render, and v4-save migration
   preserving career + lesson progress); grep confirms zero `arena4`
-  references in index.html/arena5.css/arena5.js (historical mentions in this
-  file remain); local HTTP serve returns 200 for /, arena5.css, arena5.js.
+  references in index.html/arena6.css/arena6.js (historical mentions in this
+  file remain); local HTTP serve returns 200 for /, arena6.css, arena6.js.
   Visual layout verified by code, not by a browser screenshot.

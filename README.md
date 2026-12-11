@@ -8,7 +8,7 @@ An original pixel-art browser game about climbing the software-engineering caree
 
 Inspired by helpdesk-simulator games generally: you start at the bottom of the ladder in a shared QA lab, and how you handle the work decides how fast you rise. Instead of printers and password resets, your world is flaky tests, code reviews, production outages, design reviews, and executive trade-offs — in a living pixel office you walk around in, with coworkers who wander off for coffee and windows that change with the time of day.
 
-## What's new in v5 — the SDE Academy: animated diagram lessons
+## What's new in v6 — the SDE Academy: animated diagram lessons
 
 The education layer is now a full visual course, in the spirit of modern animated-diagram learning (format inspired by AI Atlas; every lesson, script, and diagram here is original):
 
@@ -16,7 +16,7 @@ The education layer is now a full visual course, in the spirit of modern animate
 - **Watch systems move.** Each lesson is a diagram of labeled components; press **Play** and a glowing packet travels the edges step by step while a caption explains each move. Step through manually with Prev/Next or arrow keys, tap any component to see its role, switch 1×/1.5× speed, and optionally turn on spoken **narration** (off by default). Five diagram shapes: pipeline, loop, hub, stack, and sequence.
 - **A real course home.** Module cards with progress pills, search, module/role filters, "Continue where you left off," and a recommendation for your current role. The 40-term glossary and Interview Corner live there too. Open it from the hamburger menu or the laptop's Learn app.
 - **Wired into the game.** Finishing a lesson + quiz pays +10 XP (once each), masters a concept, and shows up in your day summary and Profile progress bars. Ticket feedback now has a **"See it animated"** pill that jumps to the matching lesson. Two new badges — Diagram Reader (10 lessons) and Systems Thinker (25) — for 11 total.
-- Your save carries over: v5 migrates your old lesson progress into the new Academy automatically.
+- Your save carries over: v6 migrates your old lesson progress into the new Academy automatically.
 
 ## What's new in v4 — a full-screen game with a pill + hamburger UX
 
@@ -39,7 +39,7 @@ The education layer is now a full visual course, in the spirit of modern animate
 ## The education layer (new in v3)
 
 - **Learn-as-you-play tickets.** Every one of the 36 tickets ends with a **"What you learned"** box: a short concept lesson (flaky tests, idempotency thinking, caching, CAP-style trade-offs, incident command, tech-debt pricing…) plus its key term.
-- **SDE Academy.** Originally 15 bite-size text lessons by level; in v5 it became the 39-lesson animated-diagram course above (the original 15 are converted, notes and quizzes intact).
+- **SDE Academy.** Originally 15 bite-size text lessons by level; in v6 it became the 39-lesson animated-diagram course above (the original 15 are converted, notes and quizzes intact).
 - **Glossary.** 40 engineering terms in plain language, searchable from the Learn app.
 - **Interview Corner.** A rotating interview question per day with a model-answer outline — the game's content doubles as interview prep.
 - **Learning recap.** The day summary lists what you learned that day, and the HUD tracks **Concepts mastered** across your whole career.
@@ -68,7 +68,7 @@ Reach **Principal SDE** to win. The game contains **36 original tickets** (6 per
 
 ## Tech
 
-Vanilla HTML, CSS, and JavaScript — no build step, no dependencies, no external images, fonts, or audio. `index.html` loads `arena5.css` and `arena5.js` (versioned filenames, so GitHub Pages never serves a stale mix). The office, characters, and lighting are drawn with canvas pixel art generated in code; movement runs on a `requestAnimationFrame` loop with delta timing and grid pathfinding; Academy diagrams are inline SVG with rAF-animated packets and optional `speechSynthesis` narration. It runs on GitHub Pages and works on mobile.
+Vanilla HTML, CSS, and JavaScript — no build step, no dependencies, no external images, fonts, or audio. `index.html` loads `arena6.css` and `arena6.js` (versioned filenames, so GitHub Pages never serves a stale mix). The office, characters, and lighting are drawn with canvas pixel art generated in code; movement runs on a `requestAnimationFrame` loop with delta timing and grid pathfinding; Academy diagrams are inline SVG with rAF-animated packets and optional `speechSynthesis` narration. It runs on GitHub Pages and works on mobile.
 
 ## Credits
 
