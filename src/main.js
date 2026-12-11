@@ -313,15 +313,17 @@ function walkToPoint(x, y, onArrive = null) {
 
 function walkToStation(st) {
   if (!st) return;
-  const tx = st.id === 'laptop' && S.persona === 'dale' ? 348 : st.x;
-  walkToPoint(tx, st.y, () => openStation(st));
+  const tx = st.id === 'laptop' ? 280 : st.x;
+  const ty = st.id === 'laptop' && S.persona === 'dale' ? 408 : st.y;
+  walkToPoint(tx, ty, () => openStation(st));
 }
 
 function nearStation() {
-  let best = null; let bd = 72;
+  let best = null; let bd = 76;
   STATIONS.forEach(st => {
-    const sx = st.id === 'laptop' && S.persona === 'dale' ? 348 : st.x;
-    const d = Math.hypot(player.x - sx, player.y - st.y);
+    const sx = st.id === 'laptop' ? 280 : st.x;
+    const sy = st.id === 'laptop' && S.persona === 'dale' ? 408 : st.y;
+    const d = Math.hypot(player.x - sx, player.y - sy);
     if (d < bd) { bd = d; best = st; }
   });
   return best;
@@ -1437,9 +1439,10 @@ function setPersona(id) {
   const prev = S.persona;
   if (prev && prev !== id && S.charPos) {
     S.charPos[prev] = { x: player.x, y: player.y };
-    const nextPos = S.charPos[id] || (id === 'dale' ? { x: 348, y: 315 } : { x: 245, y: 315 });
+    const nextPos = S.charPos[id] || (id === 'dale' ? { x: 280, y: 408 } : { x: 280, y: 300 });
     player.x = nextPos.x;
     player.y = nextPos.y;
+    player.dir = id === 'dale' ? 'up' : 'down';
     player.vx = 0; player.vy = 0; walkPath = [];
   }
   S.persona = id;
@@ -1519,7 +1522,7 @@ cv.addEventListener('mousemove', e => {
   const w = screenToWorld(e);
   let found = null;
   const partnerId = S.persona === 'dale' ? 'tim' : 'dale';
-  const partnerPos = S.charPos?.[partnerId] || (partnerId === 'dale' ? { x: 348, y: 315 } : { x: 245, y: 315 });
+  const partnerPos = S.charPos?.[partnerId] || (partnerId === 'dale' ? { x: 280, y: 408 } : { x: 280, y: 300 });
   if (Math.hypot(w.x - partnerPos.x, w.y - partnerPos.y) < 42) {
     found = { kind: 'partner', label: `${PLAYABLE_PERSONAS[partnerId].name} — click to switch`, x: partnerPos.x, y: partnerPos.y };
   }
@@ -1558,7 +1561,7 @@ cv.addEventListener('click', e => {
   const w = screenToWorld(e);
   // Clicking the other playable engineer (Tim or Dale) on the floor switches control to them instantly!
   const partnerId = S.persona === 'dale' ? 'tim' : 'dale';
-  const partnerPos = S.charPos?.[partnerId] || (partnerId === 'dale' ? { x: 348, y: 315 } : { x: 245, y: 315 });
+  const partnerPos = S.charPos?.[partnerId] || (partnerId === 'dale' ? { x: 280, y: 408 } : { x: 280, y: 300 });
   if (Math.hypot(w.x - partnerPos.x, w.y - partnerPos.y) < 42) {
     setPersona(partnerId);
     toast(`Switched control to ${PLAYABLE_PERSONAS[partnerId].name}!`);
@@ -1768,7 +1771,8 @@ function startGame(fresh) {
   }
   started = true;
   $('startScreen').classList.add('hidden');
-  player.x = 245; player.y = 315;
+  player.x = 280; player.y = S.persona === 'dale' ? 408 : 300;
+  player.dir = S.persona === 'dale' ? 'up' : 'down';
   fitCanvas();
   save(); updateHUD(); renderTutorial(); renderBadges(); renderStaffDirectory();
   log(`Welcome to Somehow We Manage, ${PLAYABLE_PERSONAS[S.persona].name}! Walk to your desk or say hi to Penny at Reception.`);

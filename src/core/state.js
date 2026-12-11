@@ -57,8 +57,8 @@ export function freshState() {
       dale: { xp: 0, tasks: 0, interviewLv: -1 },
     },
     charPos: {
-      tim: { x: 245, y: 315 },
-      dale: { x: 348, y: 315 },
+      tim: { x: 280, y: 300 },
+      dale: { x: 280, y: 408 },
     },
     hrInbox: [
       { ...HR_EMAILS[0], read: false, acked: false, time: '9:00 AM' },
@@ -115,7 +115,7 @@ export function migrateAndHydrate(rawJson) {
     };
   }
   if (!s.charPos || !s.charPos.tim || !s.charPos.dale) {
-    s.charPos = { tim: { x: 245, y: 315 }, dale: { x: 348, y: 315 } };
+    s.charPos = { tim: { x: 280, y: 300 }, dale: { x: 280, y: 408 } };
   }
   if (!Array.isArray(s.hrInbox) || !s.hrInbox.length) {
     s.hrInbox = freshState().hrInbox;

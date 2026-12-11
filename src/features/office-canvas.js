@@ -13,7 +13,7 @@ export const VIEW_W = 800;
 export const VIEW_H = 500;
 export const ZOOM = 1.2;
 
-/* Real solid interior walls (with open doorways at x=120..188, 420..500, 760..845) + furniture obstacles */
+/* Real solid interior walls (with open doorways at Mitch, Conference, Server & HR Annex!) + furniture obstacles */
 const WALL_OBSTACLES = [
   { x: 280, y: 0, w: 20, h: 250 },   // Mitch <-> Conference dividing wall
   { x: 665, y: 0, w: 20, h: 250 },   // Conference <-> Server dividing wall
@@ -21,24 +21,25 @@ const WALL_OBSTACLES = [
   { x: 188, y: 240, w: 102, h: 20 }, // Mitch front glass wall right
   { x: 290, y: 225, w: 130, h: 20 }, // Conference front glass wall left (doorway 420..500 open!)
   { x: 500, y: 225, w: 175, h: 20 }, // Conference front glass wall right
-  { x: 675, y: 240, w: 85, h: 20 },  // Server front wall left (doorway 760..845 open!)
+  { x: 675, y: 240, w: 85, h: 20 },  // Server front wall left (doorway 760..845 100% clear!)
   { x: 845, y: 240, w: 115, h: 20 }, // Server front wall right
+  { x: 746, y: 462, w: 214, h: 18 }, // Solid Cafe <-> HR Annex dividing wall!
+  { x: 740, y: 468, w: 16, h: 36 },  // HR Annex west wall north segment (doorway 504..566 open!)
+  { x: 740, y: 566, w: 16, h: 34 },  // HR Annex west wall south segment
 ];
 
 const OBSTACLES = [
   ...WALL_OBSTACLES,
-  { x: 64, y: 292, w: 92, h: 36 },   // reception desk
-  { x: 202, y: 336, w: 86, h: 46 },  // Tim's desk
-  { x: 305, y: 336, w: 86, h: 46 },  // Dale's desk
-  { x: 427, y: 336, w: 86, h: 46 },  // Renee's desk
-  { x: 599, y: 326, w: 86, h: 46 },  // Devon's desk
-  { x: 219, y: 450, w: 86, h: 46 },  // Kev's desk
-  { x: 313, y: 452, w: 86, h: 46 },  // Chloe's desk
-  { x: 482, y: 432, w: 86, h: 46 },  // Priya's desk
-  { x: 647, y: 450, w: 86, h: 46 },  // Omar's desk
-  { x: 105, y: 146, w: 86, h: 44 },  // Mitch's desk
-  { x: 385, y: 92, w: 170, h: 74 },  // conference table
-  { x: 772, y: 462, w: 116, h: 46 }, // sofa
+  { x: 64, y: 292, w: 92, h: 36 },   // Reception desk
+  { x: 240, y: 312, w: 80, h: 84 },  // Pod 1: Tim & Dale face-to-face desks
+  { x: 466, y: 316, w: 84, h: 80 },  // Pod 2: Renee & Devon face-to-face desks (E/W)
+  { x: 246, y: 460, w: 84, h: 80 },  // Pod 3: Kev & Chloe face-to-face desks (E/W)
+  { x: 445, y: 466, w: 80, h: 84 },  // Pod 4: Priya & Omar face-to-face desks (N/S)
+  { x: 112, y: 88, w: 80, h: 42 },   // Mitch's desk (pushed back from doorway!)
+  { x: 385, y: 92, w: 170, h: 74 },  // Conference table
+  { x: 858, y: 496, w: 40, h: 80 },  // Neil's HR Annex desk
+  { x: 906, y: 266, w: 44, h: 86 },  // Break Room vending machines on East wall
+  { x: 768, y: 416, w: 178, h: 44 }, // Break Room kitchen counter & fridge along Cafe/HR wall
 ];
 
 const CELL = 20;
@@ -266,20 +267,20 @@ export function roomAt(wx, wy) {
   if (wx > 290 && wx <= 675 && wy <= 235) return 'Conference Room · Whiteboard';
   if (wx > 675 && wy <= 250) return 'Server Room';
   if (wx <= 185 && wy > 250) return 'Reception Lobby';
-  if (wx >= 750 && wy > 495) return 'HR Annex';
-  if (wx >= 750 && wy > 250) return 'Break Room & Kitchen';
-  if (wx >= 540 && wx <= 665 && wy >= 490) return 'Copy Station';
+  if (wx >= 746 && wy >= 468) return 'HR Annex';
+  if (wx >= 746 && wy > 250) return 'Cafe & Break Room';
+  if (wx >= 595 && wx <= 710 && wy >= 490) return 'Copy Station';
   return 'Engineering Bullpen';
 }
 
-/* Ambient seated office colleagues (conference room, break room, Mitch's visitor chair) */
+/* Ambient seated office colleagues (conference room, cafe bistro table, Mitch's visitor chair) */
 const AMBIENT_FOLKS = [
   { x: 422, y: 102, dir: 'down', hair: '#3b2b20', hairStyle: 'short', skin: '#e6be9a', shirt: '#6c7c8c', tie: '#3a4a5a', pants: '#343840', outfit: 'buttondown' },
   { x: 506, y: 102, dir: 'down', hair: '#8d5330', hairStyle: 'bob', skin: '#efd0b4', shirt: '#b6695d', tie: null, pants: '#3c3b45', outfit: 'cardigan' },
   { x: 462, y: 174, dir: 'up', hair: '#252124', hairStyle: 'short', skin: '#9d6b48', shirt: '#5b7f6e', tie: null, pants: '#2d3138', outfit: 'buttondown' },
-  { x: 806, y: 404, dir: 'right', hair: '#d2aa6d', hairStyle: 'bob', skin: '#f1d4b8', shirt: '#7b8aa8', tie: null, pants: '#3c4048', outfit: 'cardigan' },
-  { x: 870, y: 404, dir: 'left', hair: '#2d241e', hairStyle: 'parted', skin: '#c58c63', shirt: '#8f6b56', tie: '#4a3528', pants: '#2e3139', outfit: 'vest' },
-  { x: 215, y: 196, dir: 'left', hair: '#c9a36b', hairStyle: 'bob', skin: '#f0d2b4', shirt: '#4f5d73', tie: null, pants: '#2e3138', outfit: 'blazer' },
+  { x: 794, y: 342, dir: 'right', hair: '#d2aa6d', hairStyle: 'bob', skin: '#f1d4b8', shirt: '#7b8aa8', tie: null, pants: '#3c4048', outfit: 'cardigan' },
+  { x: 856, y: 342, dir: 'left', hair: '#2d241e', hairStyle: 'parted', skin: '#c58c63', shirt: '#8f6b56', tie: '#4a3528', pants: '#2e3139', outfit: 'vest' },
+  { x: 178, y: 156, dir: 'up', hair: '#c9a36b', hairStyle: 'bob', skin: '#f0d2b4', shirt: '#4f5d73', tie: null, pants: '#2e3138', outfit: 'blazer' },
 ];
 
 export function drawOfficeScene(ctx, cv, state, world, opts) {
@@ -410,10 +411,11 @@ export function drawOfficeScene(ctx, cv, state, world, opts) {
   floorQuad(0, 0, 290, 250, '#B9C7B0', INK, 1.3);            // Mitch's sage corner office
   floorQuad(290, 0, 385, 235, '#CFC9B8', INK, 1.3);          // Conference room carpet
   floorQuad(675, 0, 285, 250, '#C7CDD1', INK, 1.3);          // Server room slate floor
-  floorQuad(750, 250, 210, 350, '#ECE4D2', INK, 1.3);        // Break room cream tile
+  floorQuad(750, 250, 210, 218, '#ECE4D2', INK, 1.3);        // Cafe / Break room cream tile
+  floorQuad(750, 468, 210, 132, '#DDD7C8', INK, 1.3);        // Private HR Annex carpet
 
-  for (let gx = 750; gx <= 960; gx += 35) line3(P(gx, 250), P(gx, 600), 'rgba(35,32,30,0.1)', 1);
-  for (let gy = 250; gy <= 600; gy += 35) line3(P(750, gy), P(960, gy), 'rgba(35,32,30,0.1)', 1);
+  for (let gx = 750; gx <= 960; gx += 35) line3(P(gx, 250), P(gx, 468), 'rgba(35,32,30,0.1)', 1);
+  for (let gy = 250; gy <= 468; gy += 35) line3(P(750, gy), P(960, gy), 'rgba(35,32,30,0.1)', 1);
 
   // ---- 3. Dynamic Back Cutaway Outer Walls (always behind the camera for 0°, 90°, 180°, 270°!) ----
   const WH = 78;
@@ -498,50 +500,80 @@ export function drawOfficeScene(ctx, cv, state, world, opts) {
   addWallSeg(845, 244, 115, 8, 54, false);
   addDoorFrame(760, 845, 248);
 
-  // REAL Wooden Office Desk with legs, open knee space, drawer pedestal with pulls, overhanging oak top, chair & slim monitor!
-  const addRealDesk = (cx, cy, label, isPlayerDesk = false, seed = 1, hasChair = true) => {
+  // Solid dividing wall between Cafe & HR Annex + private HR west partition with doorway!
+  addWallSeg(746, 466, 214, 8, 54, false);
+  addWallSeg(746, 466, 8, 38, 54, false);
+  addWallSeg(746, 566, 8, 34, 54, false);
+  pushItem(750, 535, () => {
+    isoPrism(745, 502, 0, 10, 5, 54, '#9B6E43', '#825832', '#6E4726', 1.1);
+    isoPrism(745, 563, 0, 10, 5, 54, '#9B6E43', '#825832', '#6E4726', 1.1);
+    isoPrism(745, 502, 52, 10, 66, 4, '#B88554', '#9B6E43', '#825832', 1.1);
+  }, -4);
+
+  // Multi-orientation REAL Wooden Office Desk ('south' | 'north' | 'east' | 'west') for face-to-face pods!
+  const addRealDesk = (cx, cy, orient = 'south', isPlayerDesk = false, seed = 1, hasChair = true) => {
+    const horiz = orient === 'south' || orient === 'north';
+    const w = horiz ? 80 : 40;
+    const d = horiz ? 40 : 80;
+    const x0 = cx - w / 2;
+    const y0 = cy - d / 2;
+
     if (hasChair) {
-      pushItem(cx - 4, cy - 26, () => drawOfficeChair(cx - 4, cy - 26, 'back'));
+      if (orient === 'south') pushItem(cx, cy - 28, () => drawOfficeChair(cx, cy - 28, 'back'));
+      else if (orient === 'north') pushItem(cx, cy + 28, () => drawOfficeChair(cx, cy + 28, 'front'));
+      else if (orient === 'east') pushItem(cx - 28, cy, () => drawOfficeChair(cx - 28, cy, 'left'));
+      else pushItem(cx + 28, cy, () => drawOfficeChair(cx + 28, cy, 'right'));
     }
+
     pushItem(cx, cy, () => {
-      // Under-desk blue recycling wastebasket
-      isoPrism(cx - 44, cy + 4, 0, 10, 10, 11, '#8FB8DE', '#6994BC', '#52799E', 1);
-      // Left slender wood panel / legs + open knee well
-      isoPrism(cx - 40, cy - 20, 0, 5, 40, 20, '#9B6E43', '#865B34', '#6E4726', 1.2);
-      // Right 3-drawer oak pedestal cabinet with crisp drawer seams & metallic handles
-      isoPrism(cx + 14, cy - 20, 0, 26, 40, 20, '#B58352', '#9B6E43', '#825832', 1.25);
-      [6, 13].forEach(z => line3(P(cx + 15, cy + 20, z), P(cx + 39, cy + 20, z), INK, 1));
-      [3.5, 9.5, 16.5].forEach(z => line3(P(cx + 24, cy + 20.5, z), P(cx + 30, cy + 20.5, z), '#EAE4D6', 1.6));
-      // Overhanging thin oak tabletop slab (z = 20..23.5)
-      isoPrism(cx - 43, cy - 23, 20, 86, 46, 3.5, '#D9AD7B', '#B88755', '#966A3E', 1.45);
-      // Slim flatscreen monitor on stand (sits cleanly ON tabletop z = 23.5!)
-      drawMonitor(cx - 6, cy - 10, 23.5, seed, 'front');
-      // Flat keyboard + mouse pad + paper stack + tiny mug on desk top
-      isoPrism(cx - 18, cy + 4, 23.5, 22, 8, 1.2, '#4A5159', '#32373D', '#262A2F', 0.9);
-      isoPrism(cx + 18, cy - 12, 23.5, 14, 16, 2.2, '#FFFFFF', '#E5E0D5', '#D2CCC0', 0.9);
-      isoPrism(cx - 34, cy + 5, 23.5, 6, 6, 4.5, '#F9DF9B', '#D9A744', '#B5862A', 0.9);
+      if (horiz) {
+        // Legs + 3-drawer pedestal + overhanging oak slab
+        isoPrism(x0 + 2, y0 + 2, 0, 5, d - 4, 20, '#9B6E43', '#865B34', '#6E4726', 1.15);
+        isoPrism(x0 + w - 26, y0 + 2, 0, 24, d - 4, 20, '#B58352', '#9B6E43', '#825832', 1.2);
+        isoPrism(x0, y0, 20, w, d, 3.5, '#D9AD7B', '#B88755', '#966A3E', 1.4);
+        const my = orient === 'south' ? cy + 8 : cy - 8;
+        const ky = orient === 'south' ? cy - 7 : cy + 7;
+        drawMonitor(cx - 6, my, 23.5, seed, 'front');
+        isoPrism(cx - 17, ky - 4, 23.5, 22, 8, 1.2, '#4A5159', '#32373D', '#262A2F', 0.9);
+        isoPrism(x0 + w - 18, y0 + 8, 23.5, 13, 15, 2, '#FFFFFF', '#E5E0D5', '#D2CCC0', 0.9);
+        isoPrism(x0 + 6, y0 + 8, 23.5, 6, 6, 4.5, '#F9DF9B', '#D9A744', '#B5862A', 0.9);
+      } else {
+        isoPrism(x0 + 2, y0 + 2, 0, w - 4, 5, 20, '#9B6E43', '#865B34', '#6E4726', 1.15);
+        isoPrism(x0 + 2, y0 + d - 26, 0, w - 4, 24, 20, '#B58352', '#9B6E43', '#825832', 1.2);
+        isoPrism(x0, y0, 20, w, d, 3.5, '#D9AD7B', '#B88755', '#966A3E', 1.4);
+        const mx = orient === 'east' ? cx + 8 : cx - 8;
+        const kx = orient === 'east' ? cx - 7 : cx + 7;
+        drawMonitor(mx, cy - 6, 23.5, seed, 'side');
+        isoPrism(kx - 4, cy - 17, 23.5, 8, 22, 1.2, '#4A5159', '#32373D', '#262A2F', 0.9);
+        isoPrism(x0 + 8, y0 + d - 18, 23.5, 15, 13, 2, '#FFFFFF', '#E5E0D5', '#D2CCC0', 0.9);
+        isoPrism(x0 + 8, y0 + 6, 23.5, 6, 6, 4.5, '#F9DF9B', '#D9A744', '#B5862A', 0.9);
+      }
 
       if (isPlayerDesk) {
         const cols = unlockedCollectibles(state);
-        if (cols.includes('duck')) isoPrism(cx - 34, cy - 12, 23.5, 6, 6, 5.5, '#F9DF9B', '#F2C45A', '#D9A744', 1);
-        if (cols.includes('gold_mug')) isoPrism(cx + 28, cy + 8, 23.5, 6, 6, 5.5, '#F2C45A', '#D99E30', '#B37E1E', 1);
-        if (cols.includes('trophy')) isoPrism(cx + 12, cy - 18, 23.5, 7, 7, 9, '#F9DF9B', '#E5B23E', '#B88924', 1);
-        if (cols.includes('mech_kb')) isoPrism(cx - 18, cy + 4, 23.5, 24, 9, 1.8, '#D8CBF2', '#B29EE0', '#9680C7', 1);
-        if (cols.includes('blueprint')) isoPrism(cx - 38, cy + 12, 23.5, 16, 10, 1.4, '#8FB8DE', '#699AC7', '#537FA8', 0.9);
+        if (cols.includes('duck')) isoPrism(cx - 28, cy - 10, 23.5, 6, 6, 5.5, '#F9DF9B', '#F2C45A', '#D9A744', 1);
+        if (cols.includes('gold_mug')) isoPrism(cx + 22, cy + 6, 23.5, 6, 6, 5.5, '#F2C45A', '#D99E30', '#B37E1E', 1);
+        if (cols.includes('trophy')) isoPrism(cx + 10, cy - 14, 23.5, 7, 7, 9, '#F9DF9B', '#E5B23E', '#B88924', 1);
+        if (cols.includes('blueprint')) isoPrism(cx - 32, cy + 8, 23.5, 15, 10, 1.4, '#8FB8DE', '#699AC7', '#537FA8', 0.9);
       }
     });
   };
 
-  // Mitch's Executive Corner Desk (mahogany tones!) + Credenza with small golden trophies
-  addRealDesk(148, 166, null, false, 1, true);
-  pushItem(36, 48, () => {
-    isoPrism(20, 18, 0, 32, 62, 26, '#B88554', '#94653B', '#7A502C', 1.4); // Wooden credenza
-    line3(P(52, 38, 2), P(52, 38, 24), INK, 1.1);
-    line3(P(52, 58, 2), P(52, 58, 24), INK, 1.1);
-    // 3 cute little golden trophies sitting ON top (z = 26..33)
-    [28, 46, 64].forEach(ty => {
-      isoPrism(30, ty, 26, 7, 7, 2, '#3B2D23', '#2A1F18', '#1F1611', 0.9);
-      isoPrism(31, ty + 1, 28, 5, 5, 5.5, '#F9DF9B', '#E5B23E', '#BA8B24', 0.9);
+  // Mitch's Corner Office: Executive Desk moved cleanly BACK to y=108 + 2 Visitor Chairs + Visitor Lounge Table & Corner Plant!
+  addRealDesk(152, 108, 'south', false, 1, true);
+  pushItem(126, 154, () => drawOfficeChair(126, 154, 'front', '#7D5C4A')); // Visitor chair 1
+  pushItem(178, 154, () => drawOfficeChair(178, 154, 'front', '#7D5C4A')); // Visitor chair 2
+  pushItem(242, 178, () => {
+    // Executive visitor side table + lounge chair
+    isoPrism(224, 158, 0, 34, 24, 15, '#D4A878', '#B38252', '#94663B', 1.25);
+    isoPrism(232, 164, 15, 14, 10, 1.5, '#FFFFFF', '#DDD', '#CCC', 0.8);
+    drawOfficeChair(242, 198, 'front', '#5B7062');
+  });
+  pushItem(36, 58, () => {
+    isoPrism(18, 26, 0, 32, 62, 26, '#B88554', '#94653B', '#7A502C', 1.35);
+    [36, 54, 72].forEach(ty => {
+      isoPrism(28, ty, 26, 7, 7, 2, '#3B2D23', '#2A1F18', '#1F1611', 0.9);
+      isoPrism(29, ty + 1, 28, 5, 5, 5.5, '#F9DF9B', '#E5B23E', '#BA8B24', 0.9);
     });
   });
 
@@ -600,16 +632,19 @@ export function drawOfficeScene(ctx, cv, state, world, opts) {
     ctx.beginPath(); ctx.arc(pt.x, pt.y, 4.5 * s, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
   });
 
-  // Bullpen Desk Pods (BOTH Tim's Desk & Dale's Desk right beside each other + HR Annex desk for Neil!)
-  addRealDesk(245, 355, "TIM'S DESK", state.persona === 'tim', 2, true);
-  addRealDesk(348, 355, "DALE'S DESK", state.persona === 'dale', 4, true);
-  addRealDesk(470, 355, 'RENEE · QA', false, 5, true);
-  addRealDesk(642, 346, 'DEVON · OPS', false, 8, true);
-  addRealDesk(356, 472, 'CHLOE · UX', false, 6, true);
-  addRealDesk(525, 452, 'PRIYA · DATA', false, 9, true);
-  addRealDesk(858, 558, 'HR · NEIL', false, 11, true);
-  if (of.desks >= 3) addRealDesk(690, 470, 'OMAR · ARCH', false, 3, true);
-  if (of.desks >= 4) addRealDesk(262, 470, 'KEV · DEV', false, 7, true);
+  // 4 Face-to-Face Bullpen Pods in varied directions (Tim<->Dale N/S, Renee<->Devon E/W, Kev<->Chloe E/W, Priya<->Omar N/S) + Neil in Private HR Annex!
+  addRealDesk(280, 332, 'south', state.persona === 'tim', 2, true);   // Tim faces Dale!
+  addRealDesk(280, 376, 'north', state.persona === 'dale', 4, true);  // Dale faces Tim!
+  addRealDesk(486, 356, 'east', false, 5, true);                      // Renee faces Devon (E/W)!
+  addRealDesk(530, 356, 'west', false, 8, true);                      // Devon faces Renee (E/W)!
+  addRealDesk(266, 500, 'east', false, 7, true);                      // Kev faces Chloe (E/W)!
+  addRealDesk(310, 500, 'west', false, 6, true);                      // Chloe faces Kev (E/W)!
+  addRealDesk(485, 486, 'south', false, 9, true);                     // Priya faces Omar (N/S)!
+  addRealDesk(485, 530, 'north', false, 3, true);                     // Omar faces Priya (N/S)!
+
+  // Private HR Annex Desk (Neil faces West with visitor chair across from him!)
+  addRealDesk(878, 536, 'west', false, 11, true);
+  pushItem(836, 536, () => drawOfficeChair(836, 536, 'left', '#7A6F5D'));
 
   // Real Cushioned Reception Lobby Sofa (legs + cushions + backrest + armrests!)
   pushItem(40, 418, () => {
@@ -639,79 +674,70 @@ export function drawOfficeScene(ctx, cv, state, world, opts) {
     [6, 18.5, 31].forEach(z => line3(P(362, 270.5, z), P(368, 270.5, z), '#EAE4D6', 1.8));
   });
 
-  // Real Break Room: Glass-Front Vending Machines, Kitchen Counter + Sink + Coffee Maker + Microwave + Fridge + Water Cooler!
-  pushItem(855, 315, () => {
-    // Snack & Drink Vending Machines with colorful glass window display!
-    isoPrism(764, 268, 0, 32, 24, 56, '#5A626A', '#3B424A', '#2B3036', 1.45);
-    poly([P(768, 292.3, 20), P(792, 292.3, 20), P(792, 292.3, 50), P(768, 292.3, 50)], '#DCE8F0', INK, 1.1);
-    for (let r = 0; r < 3; r++) line3(P(770, 292.5, 26 + r * 9), P(790, 292.5, 26 + r * 9), ['#D96B27', '#5EA06E', '#E8B44B'][r], 2.5);
-    poly([P(769, 292.3, 6), P(791, 292.3, 6), P(791, 292.3, 14), P(769, 292.3, 14)], '#1F2328', INK, 1);
+  // Cafe / Break Room: Server Room doorway (760..845) is 100% CLEAR!
+  // Vending machines moved cleanly to the EAST wall; Kitchen Counter + Coffee + Microwave + Fridge along the new Cafe/HR wall!
+  pushItem(926, 308, () => {
+    isoPrism(912, 268, 0, 32, 34, 56, '#5A626A', '#3B424A', '#2B3036', 1.4); // Snack Vending
+    isoPrism(912, 310, 0, 32, 34, 56, '#8FB8DE', '#6994BC', '#52799E', 1.4); // Drink Vending
+    // Water Cooler tucked cleanly against north-east wall away from Server door
+    isoPrism(874, 262, 0, 18, 18, 26, '#FFFFFF', '#E2DDD2', '#CCC6BA', 1.25);
+    isoPrism(877, 265, 26, 12, 12, 16, '#BBD8F2', '#8FB8DE', '#6C98C2', 1.15);
+  });
 
-    isoPrism(802, 268, 0, 32, 24, 56, '#8FB8DE', '#6994BC', '#52799E', 1.45);
-    poly([P(806, 292.3, 20), P(830, 292.3, 20), P(830, 292.3, 50), P(806, 292.3, 50)], '#F4F8FC', INK, 1.1);
-
-    // Kitchen Counter + Cream Countertop + Sink + Coffee Maker + Microwave
-    isoPrism(846, 296, 0, 84, 34, 22, '#B88554', '#9B6E43', '#825832', 1.4);
-    isoPrism(844, 294, 22, 88, 38, 2.5, '#F4EFE4', '#DDD6C7', '#C9C1B2', 1.3);
-    // Compact Coffee Maker with steam
-    isoPrism(852, 302, 24.5, 16, 14, 13, '#4A5159', '#32373D', '#22262A', 1.1);
-    const stPt = P(860, 309, 41);
+  pushItem(855, 438, () => {
+    // Kitchen Counter along South Cafe wall (y = 420..456, safely north of y=466 Cafe/HR wall!)
+    isoPrism(774, 422, 0, 116, 34, 22, '#B88554', '#9B6E43', '#825832', 1.35);
+    isoPrism(772, 420, 22, 120, 38, 2.5, '#F4EFE4', '#DDD6C7', '#C9C1B2', 1.25);
+    // Compact Coffee Maker with animated steam
+    isoPrism(826, 428, 24.5, 16, 14, 13, '#4A5159', '#32373D', '#22262A', 1.1);
+    const stPt = P(834, 435, 41);
     ctx.strokeStyle = '#6E747B'; ctx.lineWidth = 1.5;
     for (let st = 0; st < 2; st++) {
       const sy = (tsec * 14 + st * 7) % 14;
       ctx.beginPath(); ctx.moveTo(stPt.x - 4 + st * 7, stPt.y - sy);
       ctx.quadraticCurveTo(stPt.x - 1 + st * 7, stPt.y - 5 - sy, stPt.x - 5 + st * 7, stPt.y - 10 - sy); ctx.stroke();
     }
-    // Compact Microwave with dark glass door
-    isoPrism(884, 300, 24.5, 22, 14, 11, '#F4F1EA', '#D8D2C5', '#C2BBB0', 1.1);
-    poly([P(887, 314.3, 26.5), P(901, 314.3, 26.5), P(901, 314.3, 33.5), P(887, 314.3, 33.5)], '#2E343B', INK, 0.9);
-    // White Refrigerator with freezer split & vertical silver handles
-    isoPrism(904, 342, 0, 34, 32, 58, '#FFFFFF', '#EAE5DA', '#D6D0C4', 1.5);
-    line3(P(904, 374.3, 40), P(938, 374.3, 40), INK, 1.3);
-    line3(P(908, 374.5, 44), P(908, 374.5, 53), '#7A838C', 2);
-    line3(P(908, 374.5, 22), P(908, 374.5, 36), '#7A838C', 2);
-    // Water Cooler with rounded blue water jug
-    isoPrism(784, 332, 0, 18, 18, 26, '#FFFFFF', '#E2DDD2', '#CCC6BA', 1.3);
-    isoPrism(787, 335, 26, 12, 12, 16, '#BBD8F2', '#8FB8DE', '#6C98C2', 1.2);
+    // Compact Microwave
+    isoPrism(858, 428, 24.5, 22, 14, 11, '#F4F1EA', '#D8D2C5', '#C2BBB0', 1.1);
+    // White Refrigerator cleanly at the South-East Cafe corner
+    isoPrism(904, 420, 0, 36, 36, 58, '#FFFFFF', '#EAE5DA', '#D6D0C4', 1.45);
   });
 
-  // Real Pedestal Bistro Table + Cushioned Break Sofa
-  pushItem(838, 412, () => {
-    isoPrism(835, 408, 0, 8, 8, 20, '#5A626A', '#414850', '#31363B', 1.1);
-    isoPrism(820, 393, 20, 38, 38, 3, '#DDB282', '#BA8A59', '#9B6F43', 1.35);
+  // Cafe Pedestal Bistro Table (open center of Cafe) + Lounge Sofa in Bullpen Alcove
+  pushItem(825, 342, () => {
+    isoPrism(821, 338, 0, 8, 8, 20, '#5A626A', '#414850', '#31363B', 1.1);
+    isoPrism(806, 323, 20, 38, 38, 3, '#DDB282', '#BA8A59', '#9B6F43', 1.3);
   });
-  pushItem(840, 480, () => {
+  pushItem(652, 412, () => {
     if (of.sofa) {
-      isoPrism(794, 466, 0, 92, 36, 4, '#5A3D28', '#4A311F', '#382416', 1);
-      isoPrism(792, 464, 4, 96, 40, 10, '#8FB8DE', '#6D9AC2', '#5780A6', 1.35);
-      isoPrism(792, 464, 14, 96, 11, 14, '#7AA5CC', '#5D88B0', '#4B7296', 1.35);
-      isoPrism(790, 464, 10, 8, 40, 9, '#7AA5CC', '#5D88B0', '#4B7296', 1.2);
-      isoPrism(882, 464, 10, 8, 40, 9, '#7AA5CC', '#5D88B0', '#4B7296', 1.2);
+      isoPrism(614, 400, 0, 74, 32, 4, '#5A3D28', '#4A311F', '#382416', 1);
+      isoPrism(612, 398, 4, 78, 34, 10, '#8FB8DE', '#6D9AC2', '#5780A6', 1.3);
+      isoPrism(612, 398, 14, 78, 10, 14, '#7AA5CC', '#5D88B0', '#4B7296', 1.3);
     }
   });
 
-  // Real Office Copier / Copy Station (paper drawer lines + dark scanner lid + cardboard paper box!)
-  pushItem(592, 534, () => {
-    isoPrism(566, 514, 0, 46, 34, 24, '#F4F1EA', '#DBD6CA', '#C5BFB2', 1.45);
-    [8, 16].forEach(z => line3(P(568, 548.3, z), P(610, 548.3, z), INK, 1));
-    isoPrism(568, 516, 24, 42, 30, 5, '#5A626A', '#414850', '#2E3339', 1.2);
-    isoPrism(618, 524, 0, 20, 20, 15, '#D4A878', '#B38252', '#94663B', 1.2); // Box of paper reams
+  // Real Office Copier / Copy Station cleanly placed in lower-right bullpen
+  pushItem(645, 530, () => {
+    isoPrism(618, 510, 0, 46, 34, 24, '#F4F1EA', '#DBD6CA', '#C5BFB2', 1.4);
+    isoPrism(620, 512, 24, 42, 30, 5, '#5A626A', '#414850', '#2E3339', 1.15);
+    isoPrism(670, 520, 0, 20, 20, 15, '#D4A878', '#B38252', '#94663B', 1.15);
   });
 
-  // Real Potted Ficus Plants (terracotta pot + woody trunk + lush layered leaves!)
+  // Real Potted Ficus Plants (Reception + Mitch's Corner Office + Bullpen!)
   const addPlant = (px, py, rad = 14) => {
     pushItem(px, py, () => {
-      isoPrism(px - 10, py - 10, 0, 20, 20, 14, '#C47B57', '#A66343', '#8A4F33', 1.3);
+      isoPrism(px - 10, py - 10, 0, 20, 20, 14, '#C47B57', '#A66343', '#8A4F33', 1.25);
       line3(P(px, py, 14), P(px, py, 26), '#6E4730', 3);
       const c = P(px, py, 32);
       [[-7, 2, 0.72, '#558A63'], [7, 1, 0.72, '#558A63'], [0, -5, 0.85, '#6EA37B'], [-4, -9, 0.65, '#8BC096'], [5, -8, 0.62, '#8BC096']].forEach(([ox, oy, sc, col]) => {
-        ctx.fillStyle = col; ctx.strokeStyle = INK; ctx.lineWidth = 1.4;
+        ctx.fillStyle = col; ctx.strokeStyle = INK; ctx.lineWidth = 1.35;
         ctx.beginPath(); ctx.arc(c.x + ox * s, c.y + oy * s, rad * sc * s, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       });
     });
   };
   addPlant(88, 536, 15);
-  for (let p = 1; p < of.plants; p++) addPlant(310 + p * 145, 550, 12);
+  addPlant(256, 38, 11); // Mitch's corner office plant!
+  for (let p = 1; p < of.plants; p++) addPlant(310 + p * 145, 560, 12);
 
   // Ambient seated colleagues
   AMBIENT_FOLKS.forEach((af, idx) => {
@@ -759,10 +785,10 @@ export function drawOfficeScene(ctx, cv, state, world, opts) {
     }, depthOffset);
   });
 
-  // BOTH Playable Characters (Tim AND Dale) present in the office at the same time!
+  // BOTH Playable Characters (Tim AND Dale) present in the office FACE-TO-FACE across their shared pod!
   const partnerId = state.persona === 'dale' ? 'tim' : 'dale';
   const partnerStyle = PLAYABLE_PERSONAS[partnerId];
-  const partnerPos = state.charPos?.[partnerId] || (partnerId === 'dale' ? { x: 348, y: 315 } : { x: 245, y: 315 });
+  const partnerPos = state.charPos?.[partnerId] || (partnerId === 'dale' ? { x: 280, y: 408 } : { x: 280, y: 300 });
 
   pushItem(partnerPos.x, partnerPos.y, () => {
     const sp = P(partnerPos.x, partnerPos.y, 0);
@@ -770,7 +796,7 @@ export function drawOfficeScene(ctx, cv, state, world, opts) {
     ctx.translate(sp.x, sp.y - 8 * s);
     ctx.scale(s * 0.96, s * 0.96);
     drawHumanCharacter(ctx, 0, 0, partnerStyle, {
-      dir: 'down',
+      dir: partnerId === 'dale' ? 'up' : 'down',
       tsec,
       seated: true,
       typing: true,
