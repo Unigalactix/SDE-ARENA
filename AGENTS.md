@@ -212,93 +212,76 @@ pills etc UI designs."
   serve returns 200 for /, arena4.css, arena4.js. Visual layout verified
   by code, not by a browser screenshot.
 
-## Decisions (2026-12-07, v5 — Triage-ARENA gameplay & professional architecture upgrade)
+## Decisions (2026-12-10, v5 — animated-diagram Academy, Atlas-style)
 
-Rajesh's direction: "Update this Game play based on Triage-ARENA. make it more
-professional" (and commit/push as `Unigalactix`).
+Rajesh's direction: "I want my SDE Arena something similar to this, update my
+AGENTS.md and code according to this" — "this" being AI Atlas
+(aiatlas.codefirsttech.ai), a free course where every lesson is an animated,
+narrated, interactive diagram in the browser. The education layer is rebuilt
+in that format; the game around it is unchanged.
 
-- **Modular ES-module architecture (zero build step, zero runtime deps):**
-  Replaced monolithic `arena4.css` / `arena4.js` with `index.html`,
-  `styles.css`, `assets/favicon.svg`, and `src/{content,engine,office,academy,
-  onboarding,assistant,sfx,app}.js`. Local tooling (`tools/serve.mjs`,
-  `playwright.config.js`, `tests/engine.test.mjs`, `tests/browser/game.spec.js`,
-  `.github/workflows/pages.yml`) matches `Triage-ARENA`'s verification standard.
-- **Full-screen command-center & workstation shell:** `100vw × 100dvh` layout
-  with a dark slate/teal command HUD, collapsible right Office Mission & Queue
-  drawer, bottom 8-station dock (`1`–`8`), native Fullscreen (`F`), Plain-English
-  beginner toggle, WebAudio SFX toggle, reduced-motion support, accessible
-  landmarks, `aria-live` announcer, and native `<dialog>` modals.
-- **Isometric walkable SVG office (`src/office.js`):** Crisp vector isometric
-  office floor transforming visually across all 6 career ranks (QA Lab ->
-  Principal Executive Office), animated SVG avatars for the player and 3
-  coworkers (Priya, Marco, Ana) with emotes, 5 clickable/walk-to stations
-  (WASD/Arrows + click-to-walk + `E` to interact), and 4 interactive office props.
-- **Gameplay upgrades modeled on Triage-ARENA:**
-  - **Sprint Board Kanban (`Backlog -> In Progress -> In Review -> Done`):**
-    Drag-and-drop plus accessible buttons, workflow guards with coaching debriefs,
-    Plain-English step tracker & everyday analogies, and concept mastery on all
-    36 preserved tickets.
-  - **Code & CLI Lab:** Interactive simulated developer CLI (`help`, `status`,
-    `npm test`, `git status`, `git bisect`, `explain query`, `kubectl get pods`,
-    `tail app.log`, `feature-flag status`, `sop <cat>`, `explain <term>`, `hint`)
-    paired with all 6 PR Code Review practice snippets.
-  - **Trade-Off Lab:** 25-second timed engineering decision drills (8 scenarios,
-    +15 XP once per career, no XP farming).
-  - **5-Tab SDE Academy:** Interactive 6-Layer Engineering Stack blueprint
-    (L1 SDET -> L6 Principal), SOP Handbook + Cheat Sheets + Interview Corner,
-    15 interactive lessons (+5 XP checks), 12 Certification Quizzes (+10 XP each),
-    and searchable 40-term glossary.
-  - **Onboarding Tour & Multi-Level Shadow Mode:** 5-step interactive onboarding
-    (+20 XP) and 3-track Shadow Mode (Priya SDET, Ana Senior SDE, David Principal
-    SDE) with Auto-Play, mentor thought bubbles, common mistakes, and +15 XP
-    Shadow Checks.
-  - **Live SDE Mentor:** Floating context-aware assistant watching the live
-    workday, active ticket, promotion gap, and glossary/architecture links.
-- **Persistence & compatibility:** Primary save key `sde-arena.career.v5` with
-  strict corrupt-save validation (never overwrites corrupt saves) and automatic
-  non-destructive migration from legacy `sde-arena-save-v2` careers. Restored
-  active workdays pause automatically until resumed.
-- **Verification (v5):** 9/9 Node unit tests (`npm test`) and 8/8 Playwright
-  Microsoft Edge (`channel: 'msedge'`) E2E tests (`npm run test:browser`),
-  covering desktop and mobile (`390×844`) zero-overflow rendering plus visual
-  screenshot inspection.
-
-## Decisions (2026-12-10, v6 — All-in-One Visual Concept Atlas & DSA Sandbox)
-
-Rajesh's direction: "Update this repo with Data Structure concepts with
-graphical visual explantions, system design concepts, data modeling concepts,
-SQL, Devops, AI concepts, Protocol concepts (Reference make everything free
-though) etc etc everything needed for Today's market for SDE. Make this a all
-in one place to learn all software concepts. and in the end commit and pus as
-Unigalactix."
-
-- **All-in-One Visual SDE Concept Atlas (`src/atlas.js` + `src/visuals.js`):**
-  Added 37 inline-SVG graphical visual concept deep dives across 8 modern SDE
-  market domains — Data Structures & Algorithms (8), System Design (6), Data
-  Modeling & Storage Engines (4), SQL & Databases (4), Networking & Protocols
-  (4), DevOps, Cloud & Kubernetes (4), Modern AI, LLMs & Agents (4), and
-  Security, Concurrency & Clean Architecture (3). Every card pairs a bespoke
-  SVG diagram with a plain-English analogy, complexity/trade-off facts, a
-  production code/SQL/YAML snippet, interviewer rubric, and 100% free
-  curated reference links (zero paywalls).
-- **Interactive DSA Visual Sandbox (`src/visuals.js`):** Added a real-time SVG
-  playground inside SDE Academy supporting live operations (`Insert/Push`,
-  `Pop/Dequeue/Extract-Min`, `Search/Get`, `Reset`) on 6 core structures:
-  Dynamic Array, Stack (LIFO), Queue (FIFO), Hash Map (Chaining), Binary Search
-  Tree, and Min-Heap (synchronized tree + backing array view).
-- **Expanded Curriculum, Rewards & Free Resources:**
-  - Upgraded **SDE Academy** to 8 tabs with **Concept Atlas** as the default
-    landing tab, plus **DSA Sandbox** and **Free Resources** (24 curated zero-cost
-    books, interactive labs, official docs, and open courses across 6 tracks).
-  - Expanded **Glossary** from 40 to 80 terms and **Certification Quizzes**
-    from 12 to 20 covering all modern SDE market topics.
-  - Added `+5 XP` once per studied Concept Atlas guide (`atlas-study`, persisted
-    in `game.academy.atlasStudied`, backward-compatible with v5 saves) and the
-    10th badge (**Atlas Explorer** at 8 studied visual concepts).
-  - Enhanced CLI (`atlas <topic>`) and **Live SDE Mentor** to deep-link
-    directly to matching Concept Atlas visual diagrams and the DSA Sandbox.
-- **Verification (v6):** 11/11 Node unit tests (`npm test`) and 8/8 Playwright
-  Microsoft Edge (`channel: 'msedge'`) E2E tests (`npm run test:browser`),
-  plus visual screenshot verification of Concept Atlas (DSA & AI/RAG), DSA
-  Sandbox (Min-Heap), and Free Resources. Pushed to both `main` and `gh-pages`
-  as `Unigalactix`.
+- **Originality (hard rule):** the FORMAT is inspired-by (short modules,
+  animated narrated diagrams, packets/tokens moving between components step
+  by step); all lesson text, narration scripts, diagrams, branding, and
+  assets are original to SDE ARENA. Do NOT copy AI Atlas (or any course's)
+  text, scripts, or assets. Generic topic names (agent loop, MCP, RAG…) are
+  facts and fine.
+- **File bump (v5):** assets are now `arena5.css` / `arena5.js`; `index.html`
+  references only those. `arena4.*` were deleted from the local project in
+  this change (parent removes the remote copies too — the snapshot push does
+  not delete files by itself).
+- **Diagram lesson engine:** data-driven. A lesson is
+  `{id, module, lv, t, blurb, minutes, template, concept, nodes, steps, q, o,
+  a, x, b}`; nodes are labeled component boxes with glyph icons and a one-line
+  role (tap a node to see it); each step has 1–2 sentence narration, active
+  node(s), and an optional edge along which a glowing packet animates (SVG +
+  rAF, eased, looping). Five templates: pipeline, loop, hub, stack, sequence
+  (actors + lifelines). Controls are pills: Play/Pause (auto-advance timed to
+  narration length), Prev/Next, Restart, 1×/1.5× speed, step dots + progress
+  bar. Keyboard: arrows = steps, Space = play/pause, Esc = close.
+- **Narration:** optional `speechSynthesis` voice-over of the caption text,
+  **default OFF**, persisted in the save (`academyNarrate`), cancelled on
+  close/step change, guarded when the browser lacks it. Captions always show.
+- **Curriculum:** 39 lessons across 14 modules (Quality & Testing,
+  Engineering Foundations, LLM Foundations, AI Agents, MCP, Agent Memory,
+  Agentic Patterns, Azure AI, Azure Platform, DevOps & Delivery, System
+  Design, Incidents & AIOps, Architecture & Platforms, Leadership &
+  Strategy). The 15 v3 career lessons are converted to diagram lessons
+  (same titles/quizzes; original text kept as "Read the lesson notes");
+  24 new original lessons cover LLMs/tokens/context/RAG, agent loop, tool
+  calling, multi-agent, MCP architecture + primitives, memory types +
+  pipeline, ReAct/planning, guardrails/HITL, Azure OpenAI/Foundry, AI Search
+  RAG, Azure compute/data/identity-observability, CI/CD, deployment
+  strategies, containers/Kubernetes, alert correlation, root-cause analysis,
+  queues, and load balancing. Every lesson ends with the 1-question quiz.
+- **Academy home:** full-screen; module cards with progress pills and bars,
+  search, module + role-level filter pills, "Continue where you left off"
+  and role-based recommended-next pills. Glossary (40 terms) and Interview
+  Corner live on the Academy home. Opened from the hamburger drawer AND the
+  laptop Learn app — both go straight to the full-screen Academy (no walk).
+- **Rewards/integration:** completing a lesson pays +5 XP once and its quiz
+  +5 XP once (+10 total), masters the lesson's concept, and records the
+  lesson in `lessonsToday` for the day summary's "Today you learned".
+  Ticket/event feedback gains a "See it animated" pill linking to the
+  matching diagram lesson (`CONCEPT_LESSON` map). Profile shows Academy
+  progress (total + per-module mini-bars). Badges: Bookworm (5 lessons),
+  Quiz Ace (5 quizzes), Scholar (10 concepts) keep working; two new —
+  Diagram Reader (10 lessons) and Systems Thinker (25 lessons); 11 total.
+  Lesson completion is a toast pill, never a modal (v4 popup rule intact;
+  promotion popup still outranks the Academy if XP crosses a threshold).
+- **Persistence:** save key stays `sde-arena-save-v2`. v5 adds `academyDone`,
+  `academyQuiz` (lesson-id arrays), `academyLast`, `academyNarrate`,
+  `academySpeed`, `lessonsToday` — all defaulted by the freshState merge.
+  `load()` migrates old index-based `stats.lessonsRead`/`quizDone` into
+  lesson ids via `LEGACY_LESSON_IDS`, so v3/v4 lesson progress survives.
+- **Verification (v5):** `node --check arena5.js`; a DOM-stub harness
+  (53/53: 39 lessons, 14 modules incl. all required topic modules, 5
+  templates, every lesson ≥3 steps with valid node/edge references and quiz
+  schema, unique ids, 36 tickets + concepts + glossary terms, 40 glossary
+  terms, 8 events, 11 badges, save key, narration default-off, feedback
+  "See it animated" link, lesson completion +10 XP with no double-pay,
+  badge awards at 5/10 lessons, profile/HUD render, and v4-save migration
+  preserving career + lesson progress); grep confirms zero `arena4`
+  references in index.html/arena5.css/arena5.js (historical mentions in this
+  file remain); local HTTP serve returns 200 for /, arena5.css, arena5.js.
+  Visual layout verified by code, not by a browser screenshot.

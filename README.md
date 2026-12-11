@@ -1,84 +1,75 @@
 # SDE ARENA — SDET to Principal
 
-**Ship with judgment. Climb the ladder. Master real engineering craft.**
-
-An original, static software-engineering career simulator inspired by the gameplay and professional command-center UX of [Triage-ARENA](https://github.com/Unigalactix/Triage-ARENA). Start as an **SDET** in the QA Lab, move sprint tickets through Kanban delivery, review PRs in an interactive developer CLI, survive live Sev alerts, and climb all the way to **Principal SDE**.
+An original pixel-art browser game about climbing the software-engineering career ladder — one workday, one ticket, one office at a time. It plays like a job and teaches like a course.
 
 **Play it live:** https://unigalactix.github.io/SDE-ARENA/
 
-## What's new in v6 — All-in-One Visual Software Engineering Concept Atlas
+## The idea
 
-SDE ARENA is now a complete, 100% free, zero-paywall learning hub covering every core concept needed for today's SDE market:
+Inspired by helpdesk-simulator games generally: you start at the bottom of the ladder in a shared QA lab, and how you handle the work decides how fast you rise. Instead of printers and password resets, your world is flaky tests, code reviews, production outages, design reviews, and executive trade-offs — in a living pixel office you walk around in, with coworkers who wander off for coffee and windows that change with the time of day.
 
-- **37 Graphical Visual Concept Guides (`Concept Atlas`):** Original inline-SVG diagrams, plain-English analogies, complexity/trade-off tables, production code/SQL/YAML snippets, interview talking points, and `+5 XP` mastery tracking across **8 core domains**:
-  1. **Data Structures & Algorithms (8):** Dynamic Arrays, Linked Lists, Stacks/Queues/Monotonic Deques, Hash Maps, BST & B+ Trees, Heaps/Priority Queues, Graphs/Dijkstra/Topo Sort, Tries & Bloom Filters.
-  2. **System Design & Distributed Systems (6):** Load Balancing/CDN/Consistent Hashing, Caching & Stampede Mitigation, Sharding/Replication/CAP & PACELC, Kafka/Outbox Event-Driven Systems, Rate Limiting & Circuit Breakers, Microservices/API Gateway/Sagas.
-  3. **Data Modeling & Storage Engines (4):** 3NF Relational ERDs, OLAP Star vs Snowflake Schema & SCD Type 2, NoSQL Access-Pattern Modeling, B+ Tree vs LSM-Tree + WAL.
-  4. **SQL & Databases (4):** Visual SQL Joins & Execution Order, Window Functions & CTEs, Composite Indexes & `EXPLAIN ANALYZE`, ACID/MVCC Isolation Levels.
-  5. **Networking & Protocols (4):** TCP 3-Way Handshake & TLS 1.3, DNS & HTTP/1.1 → HTTP/2 → HTTP/3 (QUIC), REST vs GraphQL vs gRPC vs WebSockets/SSE, OAuth 2.0 (PKCE) + OIDC + JWT + mTLS.
-  6. **DevOps, Cloud & Kubernetes (4):** CI/CD & Canary/Blue-Green Delivery, Kubernetes Control Plane & Probes, IaC (Terraform/Bicep) & GitOps, OpenTelemetry Observability & SLO Burn Rates.
-  7. **Modern AI, LLMs & Agent Engineering (4):** Transformers & Self-Attention, Hybrid RAG & Vector DBs with ACL Security, AI Agents / Tool Calling / MCP, LLM Evals, LoRA/DPO & KV Cache Optimization.
-  8. **Security, Concurrency & Craft (3):** OWASP Top 10 & Zero Trust (IDOR/SQLi/XSS/SSRF), Async Event Loops vs Threads/Locks, Hexagonal Clean Architecture & SOLID Patterns.
-- **Interactive DSA Visual Sandbox (`LIVE`):** Hands-on SVG playground inside SDE Academy to insert, pop, dequeue, search, and step through **Dynamic Arrays, Stacks, Queues, Hash Maps (Chaining), Binary Search Trees, and Min-Heaps** in real time.
-- **100% Free Resource Library (24 curated links):** Zero-paywall directory linking directly to VisuAlgo, NeetCode Roadmap, MIT OCW, System Design Primer, Google SRE Book, Use The Index Luke, PostgreSQL Docs, High Performance Browser Networking, Kubernetes Docs, OWASP, PortSwigger Academy, Hugging Face Free LLM/Agent Courses, MCP Docs, and roadmap.sh.
-- **Expanded Assessment & Search:** **20 Certification Quizzes** (`+10 XP` each), **80-term searchable Glossary**, **10 Career Badges** (including *Atlas Explorer*), CLI `atlas <topic>` lookup, and **Live SDE Mentor** deep links straight into visual diagrams.
+## What's new in v5 — the SDE Academy: animated diagram lessons
 
-## What's in v5 — Triage-ARENA gameplay & professional upgrade
+The education layer is now a full visual course, in the spirit of modern animated-diagram learning (format inspired by AI Atlas; every lesson, script, and diagram here is original):
 
-- **Full-screen walkable isometric office (`100vw × 100dvh`):** Vector SVG isometric engineering office that upgrades visually across all 6 career levels (QA Lab → Principal Executive Office), with animated human avatars (`YOU`, `Priya`, `Marco`, `Ana`), WASD/Arrow + click-to-walk movement, `E` to interact, collapsible Mission & Sprint Queue drawer, and native Fullscreen (`F`).
-- **Sprint Board Kanban (`Backlog → In Progress → In Review → Done`):** Drag-and-drop cards or accessible action buttons across all **36 original engineering tickets** (6 per level). Includes **Plain-English Beginner Mode (`Plain English: ON`)** with everyday analogies, a 3-step visual tracker, free Coach Hints, and a **"What you learned"** concept breakdown on every ticket.
-- **Code & CLI Lab:** Interactive simulated developer terminal (`npm test`, `git status`, `git bisect`, `explain query`, `kubectl get pods`, `tail app.log`, `feature-flag status`, `sop <category>`, `explain <term>`, `hint`, `help`) alongside **6 PR Code Review practice snippets** catching N+1 loops, SQL injection, loose auth, fixed sleeps, and swallowed exceptions.
-- **Trade-Off Lab:** 25-second timed engineering decision drills (8 scenarios, `+15 XP` once per career) testing incident order, security review, scope negotiation, strangler-fig migrations, and executive comms under pressure.
-- **Station Hub & Live Sudden Events:** Pulsing top-bar pager alerts for 8 sudden scenarios (Sev-1/Sev-2 outages, impossible admin logins, broken main builds, urgent VP pings, blocked teammates, exec walkthroughs) plus once-a-day Teammate Desk, Whiteboard, Server Room, Manager 1:1, and Office Props (Coffee Bar, SOP Printer, Break Sofa, Office Plant).
-- **5-Tab SDE Academy:**
-  1. **Engineering Stack:** Interactive 6-layer architecture explorer (`L1 SDET` → `L6 Principal`) with everyday analogies, failure modes, and detection guides.
-  2. **SOP & Interview Prep:** 8-category SOP Handbook, 3 distilled engineering cheat sheets, and 6-level Interview Corner Q&As.
-  3. **Interactive Lessons:** 60-second newcomer primer + 15 level-organized lessons with real patterns, common pitfalls, and `+5 XP` checks.
-  4. **Certification Quiz:** 12 realistic engineering questions worth `+10 XP` each.
-  5. **SDE Glossary:** All 40 engineering terms with instant live search and category filters.
-- **Interactive Onboarding Tour & Multi-Level Shadow Mode:** 5-step tracked onboarding tour (`+20 XP`) plus a 3-track **Shadow Mode** (Priya SDET, Ana Senior SDE, David Principal SDE) with Auto-Play, simulated CLI playback, mentor thought bubbles, common mistakes to avoid, and `+15 XP` Shadow Checks.
-- **Live SDE Mentor Assistant:** Floating context-aware mentor watching your active workday, ticket stage, promotion gap, and deep-linking directly to matching Academy layers, lessons, and glossary entries.
-- **Career Profile, Badges & Safe Persistence:** Full 6-rung Career Ladder, day-end Reputation History chart, 9 career achievements, Learning Journal, automatic migration of v2/v4 browser saves into `sde-arena.career.v5`, and non-destructive corrupt-save warnings.
+- **39 animated lessons across 14 modules** — LLM Foundations (tokens, context window, embeddings & RAG), AI Agents (agent loop, tool calling, multi-agent), MCP, Agent Memory, Agentic Patterns (ReAct, guardrails), Azure AI (OpenAI/Foundry, AI Search), Azure Platform (compute, data, identity & observability), DevOps (CI/CD, deployment strategies, containers/Kubernetes), System Design (contracts, indexes, caching, queues, load balancing), Incidents & AIOps (alert correlation, root-cause analysis) — plus the original career lessons (test pyramid, Git, Big-O, incident command, paved roads, RFCs, org design…) converted to diagrams.
+- **Watch systems move.** Each lesson is a diagram of labeled components; press **Play** and a glowing packet travels the edges step by step while a caption explains each move. Step through manually with Prev/Next or arrow keys, tap any component to see its role, switch 1×/1.5× speed, and optionally turn on spoken **narration** (off by default). Five diagram shapes: pipeline, loop, hub, stack, and sequence.
+- **A real course home.** Module cards with progress pills, search, module/role filters, "Continue where you left off," and a recommendation for your current role. The 40-term glossary and Interview Corner live there too. Open it from the hamburger menu or the laptop's Learn app.
+- **Wired into the game.** Finishing a lesson + quiz pays +10 XP (once each), masters a concept, and shows up in your day summary and Profile progress bars. Ticket feedback now has a **"See it animated"** pill that jumps to the matching lesson. Two new badges — Diagram Reader (10 lessons) and Systems Thinker (25) — for 11 total.
+- Your save carries over: v5 migrates your old lesson progress into the new Academy automatically.
+
+## What's new in v4 — a full-screen game with a pill + hamburger UX
+
+- **Full-screen office.** The game fills the whole viewport — no page scroll, no side panels, no page chrome. The office scales to your screen, and a fullscreen toggle (top bar, or in the menu) uses the real Fullscreen API. The start screen is full-screen too.
+- **Pills, not panels.** A slim floating top bar carries the hamburger button, the wordmark, and compact pill chips — Day, Clock, current Role, XP (with a mini progress bar inside the pill), Reputation, Concepts. A single floating pill at the bottom shows context hints. Toasts are small corner pills.
+- **Hamburger menu.** Everything else lives in a slide-in drawer: Profile, SOP Handbook, Badges, Learn Academy, How to Play, station shortcuts, Settings (pause, sound, fullscreen, replay tutorial, reset save) — and the Event Log.
+- **Career info lives in your Profile only.** The ladder, progress to the next role, stats, badges, and your day-end reputation history are in the Profile view (menu, or tap the Role pill). The main screen shows just your current role — promotions are occasional milestones, never a nagging banner.
+- **Popups only for promotions and emotes.** Promotion gets a celebration popup with confetti and a new-office reveal. Everything else is in-world: NPCs react with emote bubbles over their heads (`!` when an outage hits, `★` when it's handled), sudden events arrive as a slim pulsing alert pill (plus a red screen-edge glow for Sevs) that you walk to resolve, station tasks open as a bottom action sheet, and talking to a coworker is a speech moment plus a log entry — no dialog boxes.
+- Everything from v3 — the living office, the laptop, the education layer — is unchanged underneath.
+
+## What's in v3 — professional, smooth, immersive, interactive, educational
+
+- **A proper start screen** — logo, the pitch, New Game / Continue, a how-to-play summary, and the full career ladder before you take a step.
+- **A living office.** Your character walks smoothly (accelerating, decelerating, turning in 4 directions, routed around the desks) while a camera glides after you. Coworkers type at their desks, stroll to the coffee machine or whiteboard, and chat. Monitors scroll code, server lights blink, the wall clock shows game time, and the light through the windows shifts from morning to golden evening.
+- **Sound, synthesized live.** Tiny WebAudio blips — clicks, success chimes, alert stings, footsteps — with a Sound On/Off toggle in the top bar. No audio files.
+- **Everything is clickable.** Beyond the 5 stations, the coffee machine (focus boost, once a day), the break sofa (a real rest with a real time cost), the printer (an SOP cheat sheet), and the office plant all do something. Click any coworker to walk over and talk — they give tips, hints about live alerts, and gossip.
+- **A guided first day.** A 4-step tutorial (walk to your desk → open the laptop → close a ticket → watch for alerts) that new players can finish or skip.
+- **Achievements.** 11 badges — First Steps, Incident Hero, Flawless Day, Climber, Coffee Powered, Mentor, Bookworm, Quiz Ace, Scholar, Diagram Reader, Systems Thinker — in the Badges panel.
+
+## The education layer (new in v3)
+
+- **Learn-as-you-play tickets.** Every one of the 36 tickets ends with a **"What you learned"** box: a short concept lesson (flaky tests, idempotency thinking, caching, CAP-style trade-offs, incident command, tech-debt pricing…) plus its key term.
+- **SDE Academy.** Originally 15 bite-size text lessons by level; in v5 it became the 39-lesson animated-diagram course above (the original 15 are converted, notes and quizzes intact).
+- **Glossary.** 40 engineering terms in plain language, searchable from the Learn app.
+- **Interview Corner.** A rotating interview question per day with a model-answer outline — the game's content doubles as interview prep.
+- **Learning recap.** The day summary lists what you learned that day, and the HUD tracks **Concepts mastered** across your whole career.
+
+## How to play
+
+- **Walk** by clicking stations, people, and objects (or the GO TO shortcuts in the menu), with **WASD / arrow keys**; press **E** to interact, **L** to head to your laptop, **M** to open the menu, **Space** to pause, **Esc** to close. Tap works on mobile.
+- **Tickets** live in the laptop's Ticket app. Each has 3 possible actions — one is best; the others are plausible but weaker or costly. Every answer gives XP, a Reputation effect, coaching feedback, and a concept lesson.
+- **Stations:** your laptop desk, teammate desk (help & review requests), whiteboard (design sessions), server room (health checks and incidents), manager's office (1:1s and promotion reviews).
+- **Sudden events.** Production outages and Sev incidents (get to the server room — fast), security alerts, urgent VP chat pings, broken builds, surprise demo requests, blocked teammates, and exec walkthroughs moved up — announced by an alert pill on response timers, for bonus XP and reputation.
+- **The day** runs 9 AM–5 PM in real time (1 game hour ≈ 60 real seconds, pausable, auto-paused while menus and the laptop are open). A standup briefing opens each morning (in the menu's Event Log); the day summary closes it with your learning recap.
+- Stuck? Consult the **SOP Handbook** or open the **SDE Academy** — from the hamburger menu or the laptop's Learn app. In a lesson: **Play/Pause**, **←/→** for steps, **Space** to play/pause, **Esc** to close. Wrong answers never end the game — they cost time and reputation and come with coaching. This is a learning loop, not a firing simulator.
 
 ## The career ladder
 
-| Level | XP to reach | Office | Engineering Focus |
-|---|---|---|---|
-| SDET | 0 | QA Lab | Flaky tests, test pyramid, deterministic bug reproduction |
-| SDE I | 100 | Open-Plan Dev Floor | Acceptance criteria, small PRs, bisect debugging, first on-call |
-| SDE II | 220 | Team Pod — Platform | Scoped APIs, query plans & indexes, security, retry backoff |
-| Senior SDE | 360 | Senior Corner Office Row | System design, mentoring, Sev-1 incident command, error budgets |
-| Staff SDE | 520 | Staff Floor — Architecture Wing | Paved roads, cross-team RFCs, sponsorship, org reliability |
-| Principal SDE | 700 | Principal Executive Office | Five-year bets, org design, bus factor, AI rails, executive trade-offs |
+| Level | XP to reach | Ticket flavour |
+|---|---|---|
+| SDET | 0 | Flaky tests, test automation, bug reproduction |
+| SDE I | 100 | Small features, bug fixes, code review basics |
+| SDE II | 220 | Feature delivery, API design, debugging production |
+| Senior SDE | 360 | System design, mentoring, incident leadership |
+| Staff SDE | 520 | Cross-team architecture, tech strategy, org patterns |
+| Principal SDE | 700 | Org-wide design reviews, multi-year roadmap, executive trade-offs |
 
-## Run & verify locally
+Reach **Principal SDE** to win. The game contains **36 original tickets** (6 per level), **8 random event scenarios**, **39 animated diagram lessons** in 14 modules, and a **40-term glossary**. Progress is saved automatically in your browser via `localStorage` (the v2 save key is kept — v3 reads and extends your existing save).
 
-Zero build step and zero runtime dependencies — native browser ES modules, CSS, and inline SVG ready for GitHub Pages.
+## Tech
 
-```powershell
-npm ci
-npm start
-```
-
-Open http://127.0.0.1:4174.
-
-```powershell
-npm test
-npm run test:browser
-```
-
-`npm test` runs the DOM-independent simulation engine tests with Node's built-in test runner. `npm run test:browser` runs Playwright E2E regression tests using locally installed **Microsoft Edge** (`channel: 'msedge'`).
-
-## Project layout
-
-- `index.html` & `styles.css`: Responsive full-screen command-center & workstation UI with reduced-motion support.
-- `src/atlas.js` & `src/visuals.js`: 37 graphical inline-SVG concept guides across 8 SDE market domains, 24 curated 100% free resources, and the 6-structure Interactive DSA Visual Sandbox.
-- `src/content.js`: Career ladder, 36 tickets, 6-layer stack, 15 lessons, 20 quizzes, 80 glossary terms, 8 events, code reviews, Trade-Off cards, SOPs, and 10 badges.
-- `src/engine.js`: Pure simulation engine, Sprint Board lifecycle, CLI (`atlas`, `explain`, `npm test`, `git bisect`, `explain query`), Trade-Off Lab, promotions, and save validation/migration.
-- `src/office.js`: Interactive isometric SVG engineering office and animated avatars.
-- `src/academy.js`, `src/onboarding.js`, `src/assistant.js`, `src/sfx.js`, `src/app.js`: 8-tab Academy & Concept Atlas, Onboarding & Shadow Mode, Live SDE Mentor, WebAudio SFX, and application orchestration.
-- `tests/`: Unit (`engine.test.mjs`) and Microsoft Edge E2E (`browser/game.spec.js`) test suites.
+Vanilla HTML, CSS, and JavaScript — no build step, no dependencies, no external images, fonts, or audio. `index.html` loads `arena5.css` and `arena5.js` (versioned filenames, so GitHub Pages never serves a stale mix). The office, characters, and lighting are drawn with canvas pixel art generated in code; movement runs on a `requestAnimationFrame` loop with delta timing and grid pathfinding; Academy diagrams are inline SVG with rAF-animated packets and optional `speechSynthesis` narration. It runs on GitHub Pages and works on mobile.
 
 ## Credits
 
-Created by [Unigalactix](https://github.com/Unigalactix). All scenarios, art, code, and educational content are original.
+Game, code, ticket writing, lessons, and design by Rajesh Kodaganti ([Unigalactix](https://github.com/Unigalactix)). All scenarios, text, art, and styling are original. The concept was inspired by helpdesk-simulator games as a genre.
