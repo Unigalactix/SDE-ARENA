@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { ATLAS_CONCEPTS, ATLAS_DOMAINS, FREE_RESOURCE_TRACKS } from '../src/atlas.js';
 import {
   ACHIEVEMENTS,
   CODE_TASKS,
@@ -28,29 +29,77 @@ import {
   tickTradeoff,
 } from '../src/engine.js';
 import { askAssistant } from '../src/assistant.js';
+import { conceptVisualSvg, createDsaSandboxState, dsaSandboxSvg, runDsaSandboxOp } from '../src/visuals.js';
 
-test('content integrity: career ladder, 36 tickets, 40 glossary terms, 15 lessons, 12 quizzes, 8 events', () => {
+test('content integrity: career ladder, 36 tickets, 80 glossary terms, 15 lessons, 20 quizzes, 37 visual atlas guides', () => {
   assert.deepEqual(LEVELS.map(l => l.xp), [0, 100, 220, 360, 520, 700]);
   assert.equal(TICKETS.length, 36);
   for (let lv = 0; lv < 6; lv++) {
     assert.equal(TICKETS.filter(t => t.lv === lv).length, 6, `level ${lv} must have 6 tickets`);
   }
   const glossaryTerms = new Set(GLOSSARY.map(g => g.term));
-  assert.equal(GLOSSARY.length, 40);
+  assert.equal(GLOSSARY.length, 80);
   for (const t of TICKETS) {
     assert.ok(glossaryTerms.has(t.conceptTerm), `ticket "${t.t}" concept "${t.conceptTerm}" must exist in GLOSSARY`);
     assert.equal(t.c.length, 3);
     assert.ok(t.bestIndex >= 0, `ticket "${t.t}" must have a best choice`);
   }
   assert.equal(LESSONS.length, 15);
-  assert.equal(QUIZZES.length, 12);
+  assert.equal(QUIZZES.length, 20);
   assert.equal(EVENTS.length, 8);
   assert.equal(CODE_TASKS.length, 6);
   assert.equal(TRADEOFF_CARDS.length, 8);
   assert.equal(ENG_ARCHITECTURE.length, 6);
   assert.equal(INTERVIEW.length, 6);
-  assert.equal(ACHIEVEMENTS.length, 9);
+  assert.equal(ACHIEVEMENTS.length, 10);
   assert.equal(Object.keys(SOP).length, 8);
+
+  // Concept Atlas + SVG visual diagrams + 100% free references integrity
+  assert.equal(ATLAS_DOMAINS.length, 8);
+  assert.equal(ATLAS_CONCEPTS.length, 37);
+  for (const domain of ATLAS_DOMAINS) {
+    assert.ok(ATLAS_CONCEPTS.some(c => c.domain === domain.id), `domain ${domain.id} must have concepts`);
+  }
+  for (const concept of ATLAS_CONCEPTS) {
+    const svg = conceptVisualSvg(concept.id);
+    assert.ok(svg.startsWith('<svg') && svg.includes('</svg>'), `concept ${concept.id} must render an inline SVG diagram`);
+    assert.ok(concept.refs.length >= 2, `concept ${concept.id} must include free references`);
+    for (const ref of concept.refs) {
+      assert.ok(ref.url.startsWith('https://'), `reference ${ref.label} must use https://`);
+    }
+  }
+  assert.equal(FREE_RESOURCE_TRACKS.length, 6);
+});
+
+test('Concept Atlas study awards +5 XP once per concept, unlocks Atlas Explorer badge, and CLI atlas lookup works', () => {
+  const game = newGame();
+  const first = command(game, null, 'atlas-study', { conceptId: 'dsa-heap' });
+  assert.ok(first.ok);
+  assert.equal(game.xp, 5);
+  // Repeating the same concept does not farm XP
+  command(game, null, 'atlas-study', { conceptId: 'dsa-heap' });
+  assert.equal(game.xp, 5);
+
+  for (const c of ATLAS_CONCEPTS.slice(0, 8)) {
+    command(game, null, 'atlas-study', { conceptId: c.id });
+  }
+  assert.ok(game.badges.includes('atlas_master'));
+
+  const cliHit = runCli(game, game.tickets[0].id, 'atlas rag');
+  assert.ok(cliHit.ok);
+  assert.match(cliHit.output, /RAG, HYBRID SEARCH/);
+});
+
+test('Interactive DSA Visual Sandbox supports all 6 structures and renders live SVG', () => {
+  const sb = createDsaSandboxState();
+  for (const kind of ['array', 'stack', 'queue', 'hashmap', 'bst', 'heap']) {
+    runDsaSandboxOp(sb, 'switch', kind);
+    runDsaSandboxOp(sb, 'push', kind === 'hashmap' ? 'redis' : '42');
+    if (['array', 'hashmap', 'bst'].includes(kind)) runDsaSandboxOp(sb, 'search', kind === 'hashmap' ? 'redis' : '42');
+    if (kind !== 'bst') runDsaSandboxOp(sb, 'pop', kind === 'hashmap' ? 'redis' : '');
+    const svg = dsaSandboxSvg(sb);
+    assert.ok(svg.startsWith('<svg') && svg.includes('</svg>'), `DSA sandbox ${kind} must produce valid SVG`);
+  }
 });
 
 test('workday clock stays frozen pre-start and respects pause/resume', () => {

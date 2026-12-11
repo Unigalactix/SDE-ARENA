@@ -1,14 +1,56 @@
+import { ATLAS_CONCEPTS } from './atlas.js';
 import { ENG_ARCHITECTURE, GLOSSARY, LESSONS, LEVELS } from './content.js';
 import { getHint, levelFor, nextLevelFor, ticketFinished, ticketInfo } from './engine.js';
 
 const escape = text => String(text).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
 
 export const QUICK_QUESTIONS = [
-  'What is my next step?',
-  'Explain in plain English',
+  'Visual DSA Sandbox',
+  'Explain RAG & AI Agents',
+  'Explain SQL Joins & Indexes',
+  'Explain Kafka & System Design',
   'How do I get promoted?',
-  'Explain flaky tests or RFCs',
-  'Show engineering stack',
+  'Free SDE Resources',
+];
+
+const ATLAS_KEYWORDS = [
+  ['dsa-array', /\b(array|sliding window|two pointer)\b/],
+  ['dsa-linked-list', /\b(linked list|lru cache)\b/],
+  ['dsa-stack-queue', /\b(stack|queue|deque|lifo|fifo)\b/],
+  ['dsa-hashmap', /\b(hash ?map|hash ?table|collision)\b/],
+  ['dsa-trees', /\b(bst|binary tree|avl|red-black|traversal)\b/],
+  ['dsa-heap', /\b(heap|priority queue|top-k)\b/],
+  ['dsa-graph', /\b(graph|dijkstra|topo sort|union-find|bfs|dfs)\b/],
+  ['dsa-trie-bloom', /\b(trie|prefix tree|bloom filter)\b/],
+  ['sd-lb-chash', /\b(load balanc\w*|consistent hash\w*|cdn)\b/],
+  ['sd-caching', /\b(cache-aside|redis|eviction|stampede)\b/],
+  ['sd-sharding-cap', /\b(shard\w*|replicat\w*|cap theorem|pacelc)\b/],
+  ['sd-event-kafka', /\b(kafka|outbox|event-driven|pub\/sub|dlq)\b/],
+  ['sd-resilience', /\b(rate limit\w*|token bucket|circuit breaker)\b/],
+  ['sd-microservices', /\b(microservice\w*|saga|api gateway|idempoten\w*)\b/],
+  ['dm-normalization', /\b(normaliz\w*|3nf|erd|foreign key)\b/],
+  ['dm-star-schema', /\b(star schema|snowflake|olap|dimensional|scd)\b/],
+  ['dm-nosql', /\b(nosql|dynamodb|mongodb|cassandra|wide-column)\b/],
+  ['dm-btree-lsm', /\b(lsm|b\+ ?tree|storage engine|wal|sstable)\b/],
+  ['sql-joins', /\b(sql join\w*|left join|inner join|anti-join)\b/],
+  ['sql-windows', /\b(window function\w*|cte|dense_rank|row_number)\b/],
+  ['sql-indexes', /\b(composite index|leftmost prefix|sargable|explain analyze)\b/],
+  ['sql-acid', /\b(acid|mvcc|isolation level\w*|deadlock|write skew)\b/],
+  ['proto-tcp-tls', /\b(tcp|tls|handshake|udp)\b/],
+  ['proto-http-dns', /\b(http\/?[123]|quic|dns)\b/],
+  ['proto-api', /\b(rest|graphql|grpc|protobuf|websocket\w*|sse)\b/],
+  ['proto-oauth-jwt', /\b(oauth|oidc|pkce|jwt|mtls)\b/],
+  ['devops-cicd', /\b(ci\/cd|canary|blue-green|dora)\b/],
+  ['devops-k8s', /\b(kubernetes|k8s|container\w*|docker|kubelet|pod)\b/],
+  ['devops-iac-gitops', /\b(terraform|bicep|iac|gitops|argocd)\b/],
+  ['devops-observability', /\b(observability|opentelemetry|otel|tracing|slo)\b/],
+  ['ai-transformer', /\b(transformer\w*|attention|tokeniz\w*|embedding\w*|llm)\b/],
+  ['ai-rag', /\b(rag|vector db|vector database|hnsw|bm25|rerank\w*)\b/],
+  ['ai-agents-mcp', /\b(ai agent\w*|mcp|tool calling|prompt injection)\b/],
+  ['ai-evals-ops', /\b(eval\w*|fine-tun\w*|lora|dpo|kv cache|quantiz\w*)\b/],
+  ['sec-owasp', /\b(owasp|idor|xss|csrf|ssrf|zero trust)\b/],
+  ['sec-concurrency', /\b(concurren\w*|event loop|mutex|race condition|thread\w*)\b/],
+  ['sec-clean-arch', /\b(clean arch\w*|hexagonal|solid|design pattern\w*)\b/],
 ];
 
 export function askAssistant(game, selectedTicketId, currentView, rawQuestion) {
@@ -17,10 +59,14 @@ export function askAssistant(game, selectedTicketId, currentView, rawQuestion) {
   const item = game.tickets.find(t => t.id === selectedTicketId) || game.tickets.find(t => !ticketFinished(t));
   const info = item ? ticketInfo(item) : null;
 
-  if (game.phase === 'ready' && (!lower || /next|start|begin|help|stuck/.test(lower))) {
+  if (game.phase === 'ready' && (!lower || /^next$|^start$|^begin$|^help$|^stuck$/.test(lower))) {
     return {
-      answer: `Day ${game.day} is ready in the **${levelFor(game.xp).office}**! Click **Start workday** in the top HUD to open your sprint board, or launch the **Onboarding Tour** / **Shadow Mode** first.`,
-      actions: [{ label: 'Workday Briefing', action: 'briefing' }, { label: 'Open Shadow Mode', view: 'shadow' }],
+      answer: `Day ${game.day} is ready in the **${levelFor(game.xp).office}**! Click **Start workday** in the top HUD, or jump straight into the **Visual Concept Atlas** & **Interactive DSA Sandbox** inside SDE Academy.`,
+      actions: [
+        { label: 'Open Visual Concept Atlas', material: { tab: 'atlas', atlasDomain: 'all' } },
+        { label: 'Interactive DSA Sandbox', material: { tab: 'sandbox' } },
+        { label: 'Workday Briefing', action: 'briefing' },
+      ],
     };
   }
 
@@ -34,16 +80,26 @@ export function askAssistant(game, selectedTicketId, currentView, rawQuestion) {
   if (/plain english|simple|eli5|beginner|analog/.test(lower) && item && info) {
     return {
       answer: `**In plain English (${item.id} — ${info.t}):** ${info.analogy} **Key concept (${info.conceptTerm}):** ${info.conceptLesson}`,
-      actions: [{ label: 'Open Sprint Board', view: 'board' }, { label: 'Open SDE Academy', view: 'academy' }],
+      actions: [{ label: 'Open Sprint Board', view: 'board' }, { label: 'Open Visual Concept Atlas', material: { tab: 'atlas', atlasDomain: 'all' } }],
     };
   }
 
-  if (/stack|architect|layer|blueprint|ladder|career/.test(lower) && !/promot|xp|how much/.test(lower)) {
+  if (/sandbox|visual dsa|interactive dsa|playground/.test(lower)) {
     return {
-      answer: 'The **6-Layer Engineering Stack** maps your entire climb: **L1 Quality (SDET)** -> **L2 Delivery (SDE I)** -> **L3 Data & APIs (SDE II)** -> **L4 Reliability (Senior)** -> **L5 Paved Roads (Staff)** -> **L6 Strategy (Principal)**.',
+      answer: 'Open the **Interactive DSA Visual Sandbox** to step through live **Arrays, Stacks, Queues, Hash Maps, Binary Search Trees, and Min-Heaps** with real-time SVG pointers and buckets!',
       actions: [
-        { label: 'Explore 6-Layer Stack', material: { tab: 'architecture', archLayer: 'quality' } },
-        { label: 'View Career Profile', view: 'profile' },
+        { label: 'Launch DSA Visual Sandbox', material: { tab: 'sandbox' } },
+        { label: 'Browse All 8 DSA Visual Guides', material: { tab: 'atlas', atlasDomain: 'dsa' } },
+      ],
+    };
+  }
+
+  if (/free resource|roadmap|book|course|learn all/.test(lower)) {
+    return {
+      answer: 'Every single concept in SDE ARENA links to **100% free, zero-paywall references** (VisuAlgo, System Design Primer, Use The Index Luke, PostgreSQL Docs, High Performance Browser Networking, Kubernetes Docs, OWASP, Hugging Face Free LLM/Agent Courses, and roadmap.sh).',
+      actions: [
+        { label: 'Open Free Resource Library', material: { tab: 'resources' } },
+        { label: 'Open Visual Concept Atlas', material: { tab: 'atlas', atlasDomain: 'all' } },
       ],
     };
   }
@@ -53,14 +109,14 @@ export function askAssistant(game, selectedTicketId, currentView, rawQuestion) {
     const next = nextLevelFor(game.xp);
     if (!next) {
       return {
-        answer: `You reached **Principal SDE** (${game.xp} XP) in the **${lv.office}**! Keep mastering concepts, badges, and quizzes to sharpen every skill.`,
+        answer: `You reached **Principal SDE** (${game.xp} XP) in the **${lv.office}**! Keep mastering visual concepts, quizzes, and badges to sharpen every skill.`,
         actions: [{ label: 'Open Career Profile', view: 'profile' }],
       };
     }
     const gap = next.xp - game.xp;
     return {
-      answer: `You are **${lv.name}** (${game.xp} XP in ${lv.office}). You need **${gap} more XP** to unlock **${next.name}** (${next.office}). Best XP sources: strong ticket calls (**+20 XP** + **+3 XP** ship), live alerts (**+20–25 XP**), Trade-Off Lab (**+15 XP**), Code Reviews (**+15 XP**), Shadow Checks (**+15 XP**), and Academy Quizzes (**+10 XP**).`,
-      actions: [{ label: 'Open Career Profile', view: 'profile' }, { label: 'Trade-Off Lab (+15 XP)', view: 'tradeoff' }],
+      answer: `You are **${lv.name}** (${game.xp} XP in ${lv.office}). You need **${gap} more XP** to unlock **${next.name}** (${next.office}). Best XP sources: strong ticket calls (**+20 XP** + **+3 XP** ship), live alerts (**+20–25 XP**), Trade-Off Lab (**+15 XP**), Code Reviews (**+15 XP**), Shadow Checks (**+15 XP**), Academy Quizzes (**+10 XP**), and Concept Atlas guides (**+5 XP** each).`,
+      actions: [{ label: 'Open Career Profile', view: 'profile' }, { label: 'Concept Atlas (+5 XP each)', material: { tab: 'atlas', atlasDomain: 'all' } }],
     };
   }
 
@@ -75,6 +131,33 @@ export function askAssistant(game, selectedTicketId, currentView, rawQuestion) {
     return {
       answer: 'No live alert right now! Sudden events (Sev-2/Sev-1 outages, broken main builds, urgent VP pings, blocked teammates) arrive dynamically during your workday.',
       actions: [{ label: 'Open Station Hub', view: 'stations' }],
+    };
+  }
+
+  // Match any of the 33 Visual Concept Atlas deep dives!
+  for (const [conceptId, rx] of ATLAS_KEYWORDS) {
+    if (rx.test(lower)) {
+      const c = ATLAS_CONCEPTS.find(entry => entry.id === conceptId);
+      if (c) {
+        return {
+          answer: `**${c.title}** (${c.domain.toUpperCase()}): ${c.summary} **Analogy:** ${c.analogy}`,
+          actions: [
+            { label: `Open Visual Diagram: ${c.title}`, material: { tab: 'atlas', atlasDomain: c.domain, atlasId: c.id } },
+            ...(c.domain === 'dsa' ? [{ label: 'Try Live DSA Sandbox', material: { tab: 'sandbox' } }] : []),
+            { label: 'Free References', material: { tab: 'resources' } },
+          ],
+        };
+      }
+    }
+  }
+
+  if (/stack|architect|layer|blueprint|ladder|career/.test(lower)) {
+    return {
+      answer: 'The **6-Layer Engineering Stack** maps your entire climb: **L1 Quality (SDET)** -> **L2 Delivery (SDE I)** -> **L3 Data & APIs (SDE II)** -> **L4 Reliability (Senior)** -> **L5 Paved Roads (Staff)** -> **L6 Strategy (Principal)**.',
+      actions: [
+        { label: 'Explore 6-Layer Stack', material: { tab: 'architecture', archLayer: 'quality' } },
+        { label: 'Open Visual Concept Atlas', material: { tab: 'atlas', atlasDomain: 'all' } },
+      ],
     };
   }
 
@@ -96,14 +179,14 @@ export function askAssistant(game, selectedTicketId, currentView, rawQuestion) {
     if (info) {
       return {
         answer: `**${item.id} teaches ${info.conceptTerm}:** ${info.conceptLesson}`,
-        actions: [{ label: 'Browse 40-Term Glossary', material: { tab: 'glossary', glossaryQuery: info.conceptTerm } }],
+        actions: [{ label: 'Browse 80-Term Glossary', material: { tab: 'glossary', glossaryQuery: info.conceptTerm } }],
       };
     }
   }
 
-  if (/code|cli|terminal|review|git|sql|explain/.test(lower)) {
+  if (/code|cli|terminal|review|git/.test(lower)) {
     return {
-      answer: 'Open **Code & CLI Lab** to run simulated engineering commands (`npm test`, `git bisect`, `explain query`, `kubectl get pods`, `feature-flag status`) and review 6 real-world code snippets for +15 XP each.',
+      answer: 'Open **Code & CLI Lab** to run simulated engineering commands (`npm test`, `git bisect`, `explain query`, `kubectl get pods`, `atlas rag`) and review 6 real-world code snippets for +15 XP each.',
       actions: [{ label: 'Open Code & CLI Lab', view: 'code' }],
     };
   }
@@ -112,7 +195,7 @@ export function askAssistant(game, selectedTicketId, currentView, rawQuestion) {
   const actions = [];
   if (game.activeEvent) actions.push({ label: 'Handle Live Alert', action: 'open-event' });
   else if (item && !ticketFinished(item)) actions.push({ label: `Work ${item.id} on Board`, view: 'board' });
-  if (currentView !== 'academy') actions.push({ label: 'Open SDE Academy', view: 'academy' });
+  actions.push({ label: 'Open Visual Concept Atlas', material: { tab: 'atlas', atlasDomain: 'all' } });
   if (currentView !== 'shadow') actions.push({ label: 'Watch Shadow Mode', view: 'shadow' });
 
   const layer = ENG_ARCHITECTURE[levelFor(game.xp).id] || ENG_ARCHITECTURE[0];

@@ -1,4 +1,5 @@
 import { academyMarkup } from './academy.js';
+import { ATLAS_CONCEPTS } from './atlas.js';
 import { askAssistant, assistantMarkup } from './assistant.js';
 import {
   ACHIEVEMENTS,
@@ -30,6 +31,7 @@ import {
 import { nearestOfficeTarget, officeFloorMarkup } from './office.js';
 import { ONBOARDING_STEPS, onboardingBannerMarkup, SHADOW_LEVELS, shadowModeMarkup } from './onboarding.js';
 import { isMuted, playSfx, setMuted, toggleMute } from './sfx.js';
+import { createDsaSandboxState, runDsaSandboxOp } from './visuals.js';
 
 const STORAGE = 'sde-arena.career.v5';
 const LEGACY_STORAGE = 'sde-arena-save-v2';
@@ -50,7 +52,12 @@ let player = { x: 245, y: 270, tx: 245, ty: 270 };
 let emotes = {};
 let keys = new Set();
 let academyState = {
-  tab: 'architecture',
+  tab: 'atlas',
+  atlasDomain: 'all',
+  atlasId: 'dsa-array',
+  atlasQuery: '',
+  resourcesQuery: '',
+  dsaSandbox: createDsaSandboxState(),
   archLayer: 'quality',
   openLessonId: '',
   glossaryQuery: '',
@@ -433,7 +440,7 @@ function officeStage(m) {
             ${button(icon('bulb') + (game.academy?.onboardingDone ? ' Replay Tour' : ' Onboarding Tour'), 'ob-start', 'btn secondary')}
             <button class="btn secondary" data-view="shadow">${icon('eye')} Shadow Mode</button>
           </div>
-          <button class="btn secondary full-w" data-view="academy">${icon('book')} Open SDE Academy &amp; Quizzes</button>
+          <button class="btn secondary full-w" data-view="academy">${icon('book')} Visual Concept Atlas &amp; Academy</button>
         </div>
       </div>
     </aside>
@@ -446,7 +453,7 @@ function workstationStage() {
     code: ['Code Craft & Developer CLI.', 'Run simulated engineering commands and catch real security, performance, and reliability defects in PRs.'],
     tradeoff: ['Trade-Off Lab · Timed Decisions.', 'Practice senior engineering judgment under a 25-second clock (+15 XP per unique scenario).'],
     stations: ['Office Station Hub & Live Alerts.', 'Handle sudden Sev incidents, pair with teammates, run whiteboard design reviews, and recharge at office props.'],
-    academy: ['SDE Academy & Field Guide.', '6-layer engineering stack, SOP Handbook, Interview Corner, 15 interactive lessons, 12 quizzes, and 40-term glossary.'],
+    academy: ['All-in-One SDE Concept Atlas & Academy.', 'Visual diagrams for DSA, System Design, Data Modeling, SQL, Protocols, DevOps, AI/LLMs & Security — plus interactive DSA Sandbox, 20 quizzes, 80-term glossary & 100% free resources.'],
     shadow: ['Shadow Mode · Watch SDET, Senior & Principal Mentors.', 'Step through real scenarios with mentor thought bubbles, CLI playback, and +15 XP Shadow Checks.'],
     profile: ['Engineer Profile & Career Ladder.', 'Your complete career ladder, promotion progress, reputation history, achievements, and learning journal.'],
   };
@@ -564,7 +571,7 @@ function codeView() {
         <button type="submit" class="cli-run">Run</button>
       </form>
       <div class="cli-chips">
-        ${['help', 'status', 'npm test', 'git status', 'git bisect', 'explain query', 'kubectl get pods', 'feature-flag status', 'hint'].map(cmd => `<button type="button" class="cli-chip" data-cli-chip="${cmd}">${cmd}</button>`).join('')}
+        ${['help', 'status', 'npm test', 'git bisect', 'explain query', 'kubectl get pods', 'atlas rag', 'atlas heap', 'hint'].map(cmd => `<button type="button" class="cli-chip" data-cli-chip="${cmd}">${cmd}</button>`).join('')}
       </div>
     </section>
 
@@ -852,7 +859,77 @@ document.addEventListener('click', event => {
   }
 
   const academyTab = event.target.closest('[data-academy-tab]');
-  if (academyTab) { playSfx('click'); academyState.tab = academyTab.dataset.academyTab; render(); return; }
+  if (academyTab) {
+    playSfx('click');
+    academyState.tab = academyTab.dataset.academyTab;
+    if (academyTab.dataset.atlasDomain) {
+      academyState.atlasDomain = academyTab.dataset.atlasDomain;
+      const first = ATLAS_CONCEPTS.find(c => academyState.atlasDomain === 'all' || c.domain === academyState.atlasDomain);
+      if (first) academyState.atlasId = first.id;
+    }
+    render();
+    return;
+  }
+
+  const atlasDomainBtn = event.target.closest('[data-atlas-domain]');
+  if (atlasDomainBtn) {
+    playSfx('click');
+    academyState.atlasDomain = atlasDomainBtn.dataset.atlasDomain;
+    const first = ATLAS_CONCEPTS.find(c => academyState.atlasDomain === 'all' || c.domain === academyState.atlasDomain);
+    if (first) academyState.atlasId = first.id;
+    render();
+    return;
+  }
+
+  const atlasItemBtn = event.target.closest('[data-atlas-id]');
+  if (atlasItemBtn) {
+    playSfx('click');
+    academyState.atlasId = atlasItemBtn.dataset.atlasId;
+    render();
+    return;
+  }
+
+  const atlasStepBtn = event.target.closest('[data-atlas-step]');
+  if (atlasStepBtn) {
+    const q = academyState.atlasQuery.trim().toLowerCase();
+    const list = ATLAS_CONCEPTS.filter(c => {
+      const domOk = academyState.atlasDomain === 'all' || c.domain === academyState.atlasDomain;
+      const textOk = !q || c.title.toLowerCase().includes(q) || c.summary.toLowerCase().includes(q) || c.domain.toLowerCase().includes(q) || c.interview.toLowerCase().includes(q);
+      return domOk && textOk;
+    });
+    const idx = list.findIndex(c => c.id === academyState.atlasId);
+    const nextIdx = atlasStepBtn.dataset.atlasStep === 'next' ? idx + 1 : idx - 1;
+    if (list[nextIdx]) {
+      playSfx('click');
+      academyState.atlasId = list[nextIdx].id;
+      render();
+    }
+    return;
+  }
+
+  const atlasStudyBtn = event.target.closest('[data-atlas-study]');
+  if (atlasStudyBtn) {
+    const res = command(game, null, 'atlas-study', { conceptId: atlasStudyBtn.dataset.atlasStudy });
+    handleResult(res);
+    return;
+  }
+
+  const dsaKindBtn = event.target.closest('[data-dsa-kind]');
+  if (dsaKindBtn) {
+    playSfx('click');
+    runDsaSandboxOp(academyState.dsaSandbox, 'switch', dsaKindBtn.dataset.dsaKind);
+    render();
+    return;
+  }
+
+  const dsaOpBtn = event.target.closest('[data-dsa-op]');
+  if (dsaOpBtn) {
+    playSfx('click');
+    const rawVal = $('#dsa-input')?.value || '';
+    runDsaSandboxOp(academyState.dsaSandbox, dsaOpBtn.dataset.dsaOp, rawVal);
+    render();
+    return;
+  }
 
   const archLayerBtn = event.target.closest('[data-arch-layer]');
   if (archLayerBtn) { playSfx('click'); academyState.archLayer = archLayerBtn.dataset.archLayer; render(); return; }
@@ -873,6 +950,8 @@ document.addEventListener('click', event => {
       const mat = JSON.parse(materialBtn.dataset.material);
       playSfx('click');
       if (mat.tab) academyState.tab = mat.tab;
+      if (mat.atlasDomain) academyState.atlasDomain = mat.atlasDomain;
+      if (mat.atlasId) academyState.atlasId = mat.atlasId;
       if (mat.archLayer) academyState.archLayer = mat.archLayer;
       if (mat.lessonId) academyState.openLessonId = mat.lessonId;
       if (mat.glossaryQuery !== undefined) academyState.glossaryQuery = mat.glossaryQuery;
@@ -1084,7 +1163,20 @@ document.addEventListener('click', event => {
     saveError = '';
     view = 'office';
     cliHistory = [];
-    academyState = { tab: 'architecture', archLayer: 'quality', openLessonId: '', glossaryQuery: '', glossaryCategory: 'All', quizFeedback: {}, lessonFeedback: {} };
+    academyState = {
+      tab: 'atlas',
+      atlasDomain: 'all',
+      atlasId: 'dsa-array',
+      atlasQuery: '',
+      resourcesQuery: '',
+      dsaSandbox: createDsaSandboxState(),
+      archLayer: 'quality',
+      openLessonId: '',
+      glossaryQuery: '',
+      glossaryCategory: 'All',
+      quizFeedback: {},
+      lessonFeedback: {},
+    };
     $('#modal').close();
     save();
     render();
@@ -1111,6 +1203,16 @@ document.addEventListener('input', event => {
     academyState.glossaryQuery = event.target.value;
     render();
     const input = $('#glossary-search');
+    if (input) { input.focus(); input.setSelectionRange(input.value.length, input.value.length); }
+  } else if (event.target.id === 'atlas-search') {
+    academyState.atlasQuery = event.target.value;
+    render();
+    const input = $('#atlas-search');
+    if (input) { input.focus(); input.setSelectionRange(input.value.length, input.value.length); }
+  } else if (event.target.id === 'resources-search') {
+    academyState.resourcesQuery = event.target.value;
+    render();
+    const input = $('#resources-search');
     if (input) { input.focus(); input.setSelectionRange(input.value.length, input.value.length); }
   }
 });

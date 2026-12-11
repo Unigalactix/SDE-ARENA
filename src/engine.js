@@ -1,3 +1,4 @@
+import { ATLAS_CONCEPTS } from './atlas.js';
 import {
   ACHIEVEMENTS,
   CODE_TASKS,
@@ -110,6 +111,7 @@ export function newGame() {
       lessons: [],
       quizzes: [],
       shadowed: [],
+      atlasStudied: [],
       onboardingDone: false,
     },
     tradeoff: {
@@ -395,7 +397,8 @@ export function runCli(game, ticketId, rawInput) {
         '  kubectl get pods      - Check production service pods & restart counts (+2 XP/day)',
         '  tail app.log          - Tail recent structured production logs (+2 XP/day)',
         '  feature-flag status   - Inspect live rollout flags & kill-switches (+2 XP/day)',
-        '  explain <term>        - Look up any of 40 engineering glossary terms',
+        '  atlas <topic>         - Look up any visual SDE Concept Atlas guide (DSA, SQL, K8s, RAG...)',
+        '  explain <term>        - Look up any of 80 engineering glossary terms',
         '  sop <category>        - Print SOP Handbook rules (Testing, Debugging, Production...)',
         '  whoami                - Check your current engineering rank & office',
       ].join('\n'),
@@ -433,6 +436,23 @@ export function runCli(game, ticketId, rawInput) {
       output: `EXPLAIN ANALYZE SELECT * FROM orders WHERE user_id = $1;\n  Seq Scan on orders  (cost=0.00..98420.00 rows=4012000 width=128) (actual time=8912.4ms)\n  Filter: (user_id = 48219)\n  DIAGNOSIS: Missing B-tree index on orders(user_id) + N+1 caller loop. Batch lookup & add index.${bonus}`,
       promoted,
       badges: newlyEarned,
+    });
+  }
+
+  if (lower.startsWith('atlas ')) {
+    const query = lower.slice(6).trim();
+    const escRe = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const wordRe = new RegExp(`\\b${escRe}\\b`, 'i');
+    const match = ATLAS_CONCEPTS.find(c => wordRe.test(c.title) || wordRe.test(c.id))
+      || ATLAS_CONCEPTS.find(c => c.title.toLowerCase().includes(query) || c.id.toLowerCase().includes(query))
+      || ATLAS_CONCEPTS.find(c => c.domain.toLowerCase().includes(query) || c.summary.toLowerCase().includes(query));
+    if (!match) {
+      return result(false, `No Concept Atlas guide for "${query}".`, {
+        output: `No Atlas guide matched "${query}". Try: atlas heap, atlas kafka, atlas sql, atlas tls, atlas k8s, atlas rag.`,
+      });
+    }
+    return result(true, `Atlas: ${match.title}`, {
+      output: `CONCEPT ATLAS — ${match.title.toUpperCase()} [${match.domain}]\n${match.summary}\nAnalogy: ${match.analogy}\n${match.facts.map(([k, v]) => `  • ${k}: ${v}`).join('\n')}\nInterview tip: ${match.interview}`,
     });
   }
 
@@ -553,6 +573,25 @@ export function command(game, targetId, action, value) {
       return result(true, 'Onboarding complete! +20 XP earned.', { promoted, badges: newlyEarned });
     }
     return result(true, 'Onboarding tour already completed.');
+  }
+
+  if (action === 'atlas-study') {
+    const concept = ATLAS_CONCEPTS.find(c => c.id === value?.conceptId);
+    if (!concept) return result(false, 'Concept not found in Atlas.');
+    game.academy.atlasStudied ||= [];
+    const fresh = !game.academy.atlasStudied.includes(concept.id);
+    let promoted = null;
+    if (fresh) {
+      game.academy.atlasStudied.push(concept.id);
+      learnTerm(game, concept.title, newlyEarned);
+      promoted = grantXp(game, 5, 1, newlyEarned);
+      if (game.academy.atlasStudied.length >= 8) awardBadge(game, 'atlas_master', newlyEarned);
+      logEvent(game, `Studied visual concept "${concept.title}" (+5 XP).`, 'good');
+    }
+    return result(true, fresh ? `Marked "${concept.title}" studied! +5 XP earned.` : `"${concept.title}" already marked studied.`, {
+      promoted,
+      badges: newlyEarned,
+    });
   }
 
   if (action === 'lesson-check') {
