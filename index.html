@@ -8,9 +8,9 @@
   <title>Somehow We Manage — SDET to Principal</title>
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./styles/theme.css">
-  <link rel="stylesheet" href="./styles/office.css">
-  <link rel="stylesheet" href="./styles/academy.css">
+  <link rel="stylesheet" href="./styles/theme.css?v=10">
+  <link rel="stylesheet" href="./styles/office.css?v=10">
+  <link rel="stylesheet" href="./styles/academy.css?v=10">
 </head>
 <body>
 <div id="app">
@@ -35,15 +35,15 @@
   <div id="alertPill" class="hidden"></div>
   <div id="sevGlow" class="hidden"></div>
 
-  <!-- Full-screen office stage + collapsible desktop Staff Directory -->
+  <!-- Full-screen office stage + collapsible desktop Staff Directory (starts collapsed for 100% floor focus) -->
   <main id="stage">
     <div id="canvasWrap">
       <canvas id="office" width="1280" height="800"></canvas>
       <div id="hoverLabel" class="hidden"></div>
       <div id="roomBanner" class="hidden"></div>
-      <button id="staffDirOpen" class="pill pill-btn hidden" type="button" title="Show Staff Directory">Staff ◂</button>
+      <button id="staffDirOpen" class="pill pill-btn" type="button" title="Show Staff Directory">Staff ◂</button>
     </div>
-    <aside id="staffDir" aria-label="Office Staff Directory">
+    <aside id="staffDir" class="collapsed" aria-label="Office Staff Directory">
       <div class="staff-dir-head">
         <span>STAFF DIRECTORY</span>
         <button id="staffDirCollapse" class="staff-dir-btn" type="button" title="Collapse Staff Directory" aria-label="Collapse Staff Directory">✕</button>
@@ -58,7 +58,7 @@
     <button class="btn small ghost" id="tutSkip" type="button">Skip</button>
   </div>
 
-  <!-- Compact floating Quick-Jump room pill bar + 360° Office Rotation -->
+  <!-- Compact floating Quick-Jump room pill bar + circular 360° Office Rotation -->
   <nav id="quickJump" aria-label="Quick room navigation">
     <button type="button" data-qjump="laptop">Desk</button>
     <button type="button" data-qjump="reception">Reception</button>
@@ -66,9 +66,18 @@
     <button type="button" data-qjump="whiteboard">Whiteboard</button>
     <button type="button" data-qjump="server">Servers</button>
     <button type="button" id="qWarRoom" class="qj-sev">Sev-1 Drill</button>
-    <button type="button" id="rotLeftBtn" title="Rotate office left (Q)">⟲</button>
-    <button type="button" id="rotRightBtn" title="Rotate office right (R)">⟳</button>
+    <button type="button" id="rotLeftBtn" class="qj-circle" title="Rotate office left (Q)" aria-label="Rotate office left">↺</button>
+    <button type="button" id="rotRightBtn" class="qj-circle" title="Rotate office right (R)" aria-label="Rotate office right">↻</button>
   </nav>
+
+  <!-- Bottom-right HR Email Notification Card (Neil · HR) -->
+  <div id="hrNotifCard" class="hr-notif-card hidden" role="status">
+    <button type="button" id="hrNotifOpen" class="hr-notif-body">
+      <span class="hr-notif-tag">HR</span>
+      <span id="hrNotifText">HR Email from Neil: Team Birthday Card — Sign Before 3 PM</span>
+    </button>
+    <button type="button" id="hrNotifClose" class="hr-notif-close" aria-label="Dismiss HR notification">×</button>
+  </div>
 
   <!-- Bottom floating hint pill -->
   <div id="hintPill"><span id="hintText">WASD / arrows or click to walk</span></div>
@@ -350,6 +359,6 @@
 
 <div id="toasts"></div>
 
-<script type="module" src="./src/main.js"></script>
+<script type="module" src="./src/main.js?v=10"></script>
 </body>
 </html>

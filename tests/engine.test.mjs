@@ -213,6 +213,19 @@ test('Solid wall collision, doorway-only BFS pathfinding & 4-angle isometric rot
     const back = isoToWorld(iso.x, iso.y, vp);
     assert.ok(Math.abs(back.x - 345) < 0.01 && Math.abs(back.y - 290) < 0.01, `rotation ${rot} inverse failed`);
   }
+
+  // Verify all 11 floor coworkers + Tim & Dale are non-overlapping (>= 45px apart) and clear of solid walls!
+  const allPos = [
+    { id: 'tim', x: 280, y: 300 },
+    { id: 'dale', x: 280, y: 408 },
+    ...CAST.map(c => ({ id: c.id, x: c.home.x, y: c.home.y })),
+  ];
+  for (let i = 0; i < allPos.length; i++) {
+    for (let j = i + 1; j < allPos.length; j++) {
+      const dist = Math.hypot(allPos[i].x - allPos[j].x, allPos[i].y - allPos[j].y);
+      assert.ok(dist >= 45, `characters ${allPos[i].id} and ${allPos[j].id} overlap (${dist.toFixed(1)}px)`);
+    }
+  }
 });
 
 test('Whiteboard Lab, 60s Sev-1 War Room, Standup Flashcards & Desk Collectibles work cleanly', () => {

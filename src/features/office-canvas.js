@@ -288,7 +288,7 @@ export function drawOfficeScene(ctx, cv, state, world, opts) {
   const { player, npcs } = world;
   const lv = currentRoleIdx(state);
   const of = OFFICES[lv];
-  const INK = '#23201E';
+  const INK = '#1F1F1D';
 
   const W = cssW || cv.width / dpr;
   const H = cssH || cv.height / dpr;
@@ -305,7 +305,7 @@ export function drawOfficeScene(ctx, cv, state, world, opts) {
   };
 
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.fillStyle = '#EFEAD9';
+  ctx.fillStyle = '#F3EFE6';
   ctx.fillRect(0, 0, W, H);
 
   const poly = (pts, fill, stroke = INK, lw = 1.45) => {
@@ -405,14 +405,14 @@ export function drawOfficeScene(ctx, cv, state, world, opts) {
   poly([P(0, 0, -18), P(WORLD_W, 0, -18), P(WORLD_W, WORLD_H, -18), P(0, WORLD_H, -18)], '#1A1A1A', null);
   ctx.restore();
 
-  isoPrism(0, 0, -16, WORLD_W, WORLD_H, 16, '#A6B9A0', '#C5BCA9', '#A89F8D', 1.8);
+  isoPrism(0, 0, -16, WORLD_W, WORLD_H, 16, '#B8C4B0', '#CFC7B6', '#B5AD9C', 1.8);
 
   // ---- 2. Distinct Room Floor Zones ----
-  floorQuad(0, 0, 290, 250, '#B9C7B0', INK, 1.3);            // Mitch's sage corner office
-  floorQuad(290, 0, 385, 235, '#CFC9B8', INK, 1.3);          // Conference room carpet
-  floorQuad(675, 0, 285, 250, '#C7CDD1', INK, 1.3);          // Server room slate floor
-  floorQuad(750, 250, 210, 218, '#ECE4D2', INK, 1.3);        // Cafe / Break room cream tile
-  floorQuad(750, 468, 210, 132, '#DDD7C8', INK, 1.3);        // Private HR Annex carpet
+  floorQuad(0, 0, 290, 250, '#D8C29E', INK, 1.3);            // Mitch's warm tan executive office
+  floorQuad(290, 0, 385, 235, '#D8C29E', INK, 1.3);          // Conference room tan/wood floor
+  floorQuad(675, 0, 285, 250, '#D6D3CB', INK, 1.3);          // Server room light gray-beige tile
+  floorQuad(750, 250, 210, 218, '#EAE4D7', INK, 1.3);        // Cafe / Break room kitchen tile
+  floorQuad(750, 468, 210, 132, '#DFD8C8', INK, 1.3);        // Private HR Annex carpet
 
   for (let gx = 750; gx <= 960; gx += 35) line3(P(gx, 250), P(gx, 468), 'rgba(35,32,30,0.1)', 1);
   for (let gy = 250; gy <= 468; gy += 35) line3(P(750, gy), P(960, gy), 'rgba(35,32,30,0.1)', 1);

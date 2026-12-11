@@ -1,7 +1,7 @@
 /* SDE ARENA — Full-Screen Office Stage, HUD Pills, Character Picker, Drawer & Laptop. */
 
 #app { position: fixed; inset: 0; }
-#stage { position: absolute; inset: 0; display: flex; align-items: stretch; justify-content: stretch; background: #EFEAD9; }
+#stage { position: absolute; inset: 0; display: flex; align-items: stretch; justify-content: stretch; background: #F3EFE6; }
 #canvasWrap { position: relative; flex: 1; min-width: 0; height: 100%; line-height: 0; overflow: hidden; }
 
 #staffDir {
@@ -106,7 +106,7 @@
   display: block;
   width: 100%;
   height: 100%;
-  background: #EFEAD9;
+  background: #F3EFE6;
   touch-action: manipulation;
 }
 
@@ -156,20 +156,21 @@
 }
 .wordmark span { color: var(--brand-blue); margin-left: 6px; }
 
-.pills { margin-left: auto; display: flex; gap: 7px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+.pills { margin-left: auto; display: flex; gap: 6px; align-items: center; flex-wrap: nowrap; justify-content: flex-end; overflow-x: auto; scrollbar-width: none; }
 .pill {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 6px;
+  white-space: nowrap;
   background: var(--panel);
-  border: 2.5px solid var(--ink);
+  border: 2.2px solid #1F1F1D;
   border-radius: 9999px;
-  padding: 0 13px;
-  min-height: 39px;
-  font-size: 13px;
+  padding: 0 11px;
+  min-height: 36px;
+  font-size: 12.5px;
   font-weight: 600;
   color: var(--muted);
-  box-shadow: 3px 3px 0px var(--ink);
+  box-shadow: 2.5px 2.5px 0px #1F1F1D;
 }
 .pill b { font-size: 13px; color: var(--ink); font-weight: 800; }
 button.pill { color: var(--ink); transition: transform .08s ease, box-shadow .08s ease, background .12s ease; }
@@ -657,8 +658,75 @@ pre.code { background: #222634; border: 1px solid #353b50; border-radius: 8px; p
   transition: transform .08s ease, box-shadow .08s ease, background .12s ease;
 }
 #quickJump button:hover { background: var(--brand-blue-soft); transform: translate(1px, 1px); box-shadow: 1.5px 1.5px 0px var(--ink); }
-#quickJump button.qj-sev { background: #F6C3B8; }
+#quickJump button.qj-sev { background: #F6C3B8; box-shadow: 0 0 0 2px #F3EFE6, 0 0 0 4px #D95B4A, 2.5px 2.5px 0px var(--ink); }
 #quickJump button.qj-sev:hover { background: #EC9C8B; }
+#quickJump button.qj-circle {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  font-weight: 900;
+}
+
+/* ---------- Bottom-Right Crisp HR Email Notification Card (Neil) ---------- */
+.hr-notif-card {
+  position: fixed;
+  right: max(14px, env(safe-area-inset-right));
+  bottom: calc(56px + env(safe-area-inset-bottom));
+  z-index: 23;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #FFFDF8;
+  color: #1F1F1D;
+  border: 2.5px solid #1F1F1D;
+  border-radius: 14px;
+  padding: 8px 10px 8px 12px;
+  max-width: min(460px, 90vw);
+  box-shadow: 4px 4px 0px #1F1F1D;
+}
+.hr-notif-body {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  background: none;
+  border: 0;
+  padding: 0;
+  text-align: left;
+  color: #1F1F1D;
+  font-size: 12.8px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+.hr-notif-tag {
+  background: #141414;
+  color: #FFFFFF;
+  border-radius: 99px;
+  padding: 2px 8px;
+  font-size: 10.5px;
+  font-weight: 900;
+  letter-spacing: .6px;
+  flex: 0 0 auto;
+}
+.hr-notif-close {
+  background: #F3EFE6;
+  color: #1F1F1D;
+  border: 1.8px solid #1F1F1D;
+  border-radius: 50%;
+  width: 24px;
+  height: 24px;
+  font-size: 14px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+}
+.hr-notif-close:hover { background: #F6C3B8; }
 
 /* ---------- Whiteboard Lab, War Room, Quests, Code Challenges & Share Card ---------- */
 .sheet.lab-sheet { max-width: 1240px; width: min(1240px, 95vw); }
